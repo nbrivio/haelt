@@ -1,0 +1,15 @@
+{
+  "name": "haelt",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "vitest run",
+    "typecheck": "tsc -p packages/domain --noEmit && tsc -p packages/data --noEmit && tsc -p apps/web --noEmit"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.1",
+    "fake-indexeddb": "^6.0.0"
+  }
+}

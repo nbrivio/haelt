@@ -1,0 +1,132 @@
+import { z } from "zod";
+
+export const Role = z.enum(["lead", "caretaker", "cleaning"]);
+export type Role = z.infer<typeof Role>;
+
+export const LocationType = z.enum(["site", "building", "zone", "floor", "room"]);
+export const Condition = z.enum(["unknown", "good", "fair", "poor", "unsafe"]);
+export const AssetLifecycle = z.enum(["active", "outOfService", "retired"]);
+export const TaskStatus = z.enum(["open", "assigned", "inProgress", "blocked", "review", "completed", "cancelled"]);
+export const Priority = z.enum(["low", "normal", "high", "critical"]);
+export const IssueStatus = z.enum(["new", "triaged", "linked", "resolved", "dismissed"]);
+export type LocationType = z.infer<typeof LocationType>;
+export type Condition = z.infer<typeof Condition>;
+export type AssetLifecycle = z.infer<typeof AssetLifecycle>;
+export type TaskStatus = z.infer<typeof TaskStatus>;
+export type Priority = z.infer<typeof Priority>;
+export type IssueStatus = z.infer<typeof IssueStatus>;
+
+const Base = z.object({
+  id: z.string().min(1),
+  orgId: z.string().min(1),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  version: z.number().int().nonnegative(),
+});
+
+export const Organization = Base.omit({ orgId: true }).extend({
+  name: z.string().min(1),
+  locale: z.string(),
+  timezone: z.string(),
+  isDemo: z.boolean(),
+});
+export type Organization = z.infer<typeof Organization>;
+
+export const Member = Base.extend({
+  displayName: z.string().min(1),
+  role: Role,
+  active: z.boolean(),
+});
+export type Member = z.infer<typeof Member>;
+
+export const Location = Base.extend({
+  parentId: z.string().nullable(),
+  type: LocationType,
+  name: z.string().min(1),
+  code: z.string().min(1),
+  archivedAt: z.string().nullable(),
+});
+export type Location = z.infer<typeof Location>;
+
+export const Asset = Base.extend({
+  assetTag: z.string().min(1),
+  qrToken: z.string().min(16),
+  name: z.string().min(1),
+  category: z.string().min(1),
+  locationId: z.string().min(1),
+  serialNumber: z.string().nullable(),
+  manufacturer: z.string().nullable(),
+  condition: Condition,
+  assessedAt: z.string().nullable(),
+  lifecycle: AssetLifecycle,
+  notes: z.string().nullable(),
+});
+export type Asset = z.infer<typeof Asset>;
+
+/** Eingabe für ein neues Objekt: bewusst wenige Pflichtfelder (J02). */
+export const AssetDraft = z.object({
+  name: z.string().trim().min(1, "Name fehlt"),
+  category: z.string().trim().min(1, "Kategorie fehlt"),
+  locationId: z.string().min(1, "Standort fehlt"),
+  condition: Condition,
+  serialNumber: z.string().trim().nullable(),
+  manufacturer: z.string().trim().nullable(),
+  notes: z.string().trim().nullable(),
+});
+export type AssetDraft = z.infer<typeof AssetDraft>;
+
+export const AssetEvent = Base.extend({
+  assetId: z.string(),
+  type: z.enum(["created", "moved", "conditionChanged", "issueReported", "orderCompleted", "edited", "retired"]),
+  summary: z.string(),
+  actorId: z.string(),
+  relatedOrderId: z.string().nullable(),
+});
+export type AssetEvent = z.infer<typeof AssetEvent>;
+
+export const Issue = Base.extend({
+  locationId: z.string(),
+  assetId: z.string().nullable(),
+  reporterId: z.string(),
+  description: z.string().min(1),
+  hazard: z.boolean(),
+  status: IssueStatus,
+  photoIds: z.array(z.string()),
+  relatedOrderId: z.string().nullable(),
+});
+export type Issue = z.infer<typeof Issue>;
+
+export const IssueDraft = z.object({
+  locationId: z.string().min(1, "Ort fehlt"),
+  assetId: z.string().nullable(),
+  description: z.string().trim().min(3, "Bitte kurz beschreiben, was los ist"),
+  hazard: z.boolean(),
+});
+export type IssueDraft = z.infer<typeof IssueDraft>;
+
+export const WorkOrder = Base.extend({
+  sourceIssueId: z.string().nullable(),
+  locationId: z.string(),
+  assetId: z.string().nullable(),
+  title: z.string().min(1),
+  priority: Priority,
+  status: TaskStatus,
+  ownerId: z.string().nullable(),
+  dueAt: z.string().nullable(),
+  blockedReason: z.string().nullable(),
+  completionSummary: z.string().nullable(),
+  evidencePhotoIds: z.array(z.string()),
+  reviewedById: z.string().nullable(),
+  cancelReason: z.string().nullable(),
+});
+export type WorkOrder = z.infer<typeof WorkOrder>;
+
+export const OrderEvent = Base.extend({
+  orderId: z.string(),
+  action: z.string(),
+  fromStatus: TaskStatus.nullable(),
+  toStatus: TaskStatus,
+  actorId: z.string(),
+  note: z.string().nullable(),
+});
+export type OrderEvent = z.infer<typeof OrderEvent>;

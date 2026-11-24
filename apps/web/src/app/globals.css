@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/* Industrial Humanism: Graphit, Signalorange, Beton, Papier. Nur semantische Tokens verwenden. */
+:root {
+  --brand-graphite: #202520;
+  --brand-signal: #f96832;
+  --canvas: #faf9f5;
+  --surface: #ffffff;
+  --surface-2: #e8e6df;
+  --ink: #202520;
+  --muted: #565d55;
+  --line: #d9dad3;
+  --accent: #f96832;
+  --accent-on: #202520;
+  --success: #237047;
+  --warning: #925514;
+  --danger: #a52c36;
+  --unknown: #626962;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #141814;
+    --surface: #202520;
+    --surface-2: #303630;
+    --ink: #faf9f5;
+    --muted: #b9bfb6;
+    --line: #414841;
+    --success: #8ddaa6;
+    --warning: #f2c779;
+    --danger: #ff9d9d;
+    --unknown: #a7b0a9;
+  }
+}
+@theme inline {
+  --color-graphite: var(--brand-graphite);
+  --color-signal: var(--brand-signal);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-on: var(--accent-on);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-unknown: var(--unknown);
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html { color-scheme: light dark; }
+body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0 auto auto 0; }
+}
