@@ -103,9 +103,9 @@ function Areal() {
 
   const selected = elements.find((e) => e.id === selectedId) ?? null;
   const panelLeft = wide && todayOpen;
-  const pads = wide ? { padTop: 96, padBottom: 120, padLeft: panelLeft ? 412 : 24, padRight: selected ? 412 : 24 } : { padTop: 76, padBottom: selected ? 260 : 40, padLeft: 0, padRight: 0 };
+  const pads = wide ? { padTop: 96, padBottom: 120, padLeft: panelLeft ? 396 : 24, padRight: selected ? 412 : 24 } : { padTop: 76, padBottom: selected ? 260 : 40, padLeft: 0, padRight: 0 };
   const stageProps = { elements, selectedId, onSelect: select, ...pads };
-  const today = <Today data={{ ...data, members }} alerts={alerts} onFocus={focus} onCollapse={wide ? () => setTodayOpen(false) : undefined} />;
+  const today = <Today data={{ ...data, members }} alerts={alerts} onFocus={focus} onCollapse={wide ? () => setTodayOpen(false) : undefined} panel={wide} />;
   const source = real ? "Karte © swisstopo · Gebäude: BFS (GWR)" : "Schematisches Modell, keine amtliche Gebäudegeometrie";
   const openCount = data.orders.filter((o) => o.status !== "completed" && o.status !== "cancelled").length;
   const place = site.point ? site.addresses[0]?.split(",").at(-1)?.trim() ?? site.name : DEMO_WEATHER_POINT.label;
@@ -185,12 +185,12 @@ function Areal() {
             <Profile />
           </div>
         </div>
-        {attribution("bottom-5 left-6 max-w-[300px]")}
+        {attribution("right-6 top-[76px] max-w-[320px] text-right")}
       </div>
 
       {/* Heute: links über dem Areal */}
       {todayOpen
-        ? <div className="absolute bottom-24 left-6 top-20 z-[3400] w-[380px] overflow-auto overscroll-contain rounded-lg [scrollbar-width:thin] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">{today}</div>
+        ? <div className="absolute bottom-24 left-6 top-20 z-[3400] w-[360px] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] xl:bottom-6">{today}</div>
         : (
           <button type="button" onClick={() => setTodayOpen(true)} aria-label="Heute ausklappen"
             className="absolute left-6 top-20 z-[3400] flex h-12 items-center gap-2 rounded-full border border-ground bg-surface pl-4 pr-3 text-[15px] font-semibold shadow-[0_6px_18px_rgb(22_27_25/0.15)] hover:bg-selected">

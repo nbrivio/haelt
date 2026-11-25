@@ -39,3 +39,15 @@ Alle offenen Hypothesen wurden von Hauswarten bestätigt: Handy unterwegs, Table
 - **Früher Arbeitsbeginn:** Glätte- oder Schneehinweis für heute steht bis 10 Uhr direkt nach Gefahren, vor «Als Nächstes». Begrüssung ab 4 Uhr «Guten Morgen».
 - **Geteilte Geräte:** ADR 0012. **Orte und Tagesende:** ADR 0013.
 - Die Befehlsleiste rangiert nach Punktzahl (exakte Nummer und Rufname zuerst), Enter springt zum ersten Treffer.
+
+## Nachtrag 26.11.2026: «Heute» als eine Leiste in fünf Zonen
+
+Rückmeldung Product Owner: Die Leiste über dem Areal war unübersichtlich (lose Karten, nachts verschmilzt «Als Nächstes» mit der Szene, unten abgeschnitten, «<» las sich wie «zurück»). Neu ist «Heute» eine durchgehende Fläche (360 px, volle Höhe zwischen Kopf und Dock, ab 1280 px bis unten) mit eigenem Scrollbereich:
+
+1. **Kopf:** Datum, Begrüssung, Kennzahlen als Chips; «Ausblenden» als Text statt Pfeil.
+2. **Hinweisstreifen:** ein Wetterhinweis als Zeile mit Sofortmassnahme (gelb bei Gefahr oder heute, sonst hell), ein Tipp zeigt Details, «Auftrag anlegen» (Leitung) und weitere Hinweise («+2 weitere»).
+3. **Gefahr bzw. «Als Nächstes»:** der einzige dunkle Block, auf heller Fläche, daher bei Tag und Nacht gleich lesbar.
+4. **Listen im Einheitsformat:** Eingang (Leitung), Kontrollen fällig, Zur Prüfung, Danach für dich, Ohne Zuständigkeit, Im Team. Jede Zeile: Ortsnummer (zeigt den Ort auf dem Areal), Titel, Status, rechts Aktion («Sichten», «Starten») oder Pfeil. Abschnittstitel bleiben in der Leiste beim Scrollen stehen.
+5. **Feste Fusszeile:** «Alle Aufträge» mit offenen Aufträgen und Kontrollen; die Leiste wirkt nie abgeschnitten.
+
+Dieselben Zonen gelten auf dem Handy (ohne eigenen Scrollbereich, Kopf ohne Karte). Die Quellenangabe der Bühne steht oben rechts unter Wetter und Person.
