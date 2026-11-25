@@ -8,6 +8,7 @@ export type Permission =
   | "order.viewAll"
   | "team.view"
   | "site.configure"
+  | "location.name"
   | "control.run"
   | "control.plan";
 
@@ -19,6 +20,7 @@ const MATRIX: Record<Permission, Role[]> = {
   "order.viewAll": ["lead", "caretaker"],
   "team.view": ["lead", "caretaker", "cleaning"],
   "site.configure": ["lead"],
+  "location.name": ["lead", "caretaker"],
   "control.run": ["lead", "caretaker"],
   "control.plan": ["lead"],
 };

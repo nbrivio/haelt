@@ -1,18 +1,18 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Location } from "@a-real/domain";
+import { normalize, rankBy, type Location } from "@a-real/domain";
 import { locationPath } from "@/lib/format";
 import { cx, Icon, type IconName } from "./ui";
 
 const RECENT_KEY = "a-real.orte.zuletzt";
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as string[]; } catch { return []; } };
 const remember = (id: string) => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...readRecent().filter((x) => x !== id)].slice(0, 5))); } catch { /* privat */ } };
 const iconOf = (l: Location): IconName => (l.type === "building" ? "building" : l.type === "zone" ? "grounds" : "room");
 
 /**
- * Ort wählen wie man ihn nennt: Nummer oder Name tippen («104», «halle»).
+ * Ort wählen wie man ihn nennt: Nummer, Name oder Rufname tippen («104», «halle», «Altbau»).
+ * Exakte Nummer und Rufname stehen zuoberst; Enter nimmt den ersten Treffer.
  * Zuletzt genutzte Orte zuerst, sonst nach Gebäude gruppiert. Gebäude selbst sind wählbar.
  */
 export function LocationPicker({ locations, value, onChange, label = "Ort", error }: {
@@ -38,8 +38,8 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
           </>
         ) : (
           <>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-concrete text-ground"><Icon name="pin" size={20} /></span>
-            <span id={`${id}-v`} className="flex-1 text-muted">Wo ist es? Raum, Nummer oder Gebäude</span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-concrete text-ground dark:bg-surface-2 dark:text-ink"><Icon name="pin" size={20} /></span>
+            <span id={`${id}-v`} className="flex-1 text-muted">Wo ist es? Nummer, Raum oder Rufname</span>
             <Icon name="chevron-right" size={20} className="text-muted" />
           </>
         )}
@@ -69,8 +69,8 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
     walk(top.id);
     return out;
   };
-  const needle = norm(q.trim());
-  const hits = needle ? live.filter((l) => norm(`${l.code} ${l.name} ${locationPath(l.id, locations)}`).includes(needle)) : [];
+  const needle = normalize(q);
+  const hits = needle ? rankBy(needle, live, (l) => ({ code: l.code, name: l.name, aliases: l.aliases, extra: locationPath(l.id, locations) })) : [];
   const recents = recent.map((rid) => live.find((l) => l.id === rid)).filter((l): l is Location => !!l);
 
   const row = (l: Location, indent?: boolean) => (
@@ -80,7 +80,8 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
         <Icon name={iconOf(l)} size={20} className="text-muted" />
         <span className="min-w-0 flex-1">
           <span className={cx("block truncate", l.type === "building" || l.type === "zone" ? "font-semibold" : "font-medium")}>{l.name}</span>
-          {!indent && <span className="block truncate text-[13px] text-muted">{locationPath(l.id, locations)}</span>}
+          {!indent && <span className="block truncate text-[13px] text-muted">{locationPath(l.id, locations)}{l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}</span>}
+          {indent && !!l.aliases?.length && <span className="block truncate text-[13px] text-muted">auch «{l.aliases.join("», «")}»</span>}
         </span>
         <span className="font-mono text-[12px] text-muted">{l.code}</span>
         {l.id === value && <Icon name="check" size={20} />}
@@ -89,19 +90,20 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-ground/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-[#161B19]/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Ort wählen" onMouseDown={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[20px] border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] sm:rounded-lg">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Icon name="search" className="text-muted" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Raum, Nummer oder Gebäude"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Raum oder Rufname" enterKeyHint="go"
+            onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { e.preventDefault(); onPick(hits[0].id); } }}
             aria-label="Ort suchen" className="h-16 min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-muted focus-visible:outline-none" />
           <button type="button" onClick={onClose} aria-label="Schliessen" className="grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-selected hover:text-ink"><Icon name="close" size={20} /></button>
         </div>
         <div className="overflow-auto overscroll-contain p-2 pb-[max(env(safe-area-inset-bottom),8px)]">
           {needle ? (
             hits.length ? <ul>{hits.slice(0, 40).map((l) => row(l))}</ul>
-              : <p className="px-3 py-6 text-[15px] text-muted">Kein Ort passt zu «{q.trim()}». Versuch es mit der Nummer, z. B. «104».</p>
+              : <p className="px-3 py-6 text-[15px] text-muted">Kein Ort passt zu «{q.trim()}». Versuch es mit der Nummer, z. B. «104». Fehlt ein Rufname, kann ihn die Hauswartung unter «Gebäude und Räume» ergänzen.</p>
           ) : (
             <>
               {recents.length > 0 && (

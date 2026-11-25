@@ -202,3 +202,25 @@ describe("Kontrollen", () => {
     expect((await repo.controlPlans()).some((x) => x.id === p.id)).toBe(true);
   });
 });
+
+describe("Version 0.9: Rufnamen und Tagesende", () => {
+  it("setzt Rufnamen bereinigt, mit Version und Postausgang", async () => {
+    const l = (await repo.locations()).find((x) => x.id === "b04-h2")!;
+    const next = val(await repo.setLocationAliases(l.id, l.version, [" Halle zwei ", "halle zwei", "Halle 2"], care));
+    expect(next.aliases).toEqual(["Halle zwei"]);
+    expect(next.version).toBe(l.version + 1);
+    expect((await repo.outbox()).some((o) => o.entityId === l.id && o.kind === "aliases")).toBe(true);
+    expect(await repo.setLocationAliases(l.id, l.version, ["x"], care)).toMatchObject({ ok: false, error: "conflict" });
+    expect(await repo.setLocationAliases(l.id, next.version, ["x"], clean)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+  it("Demo kennt Rufnamen und eine zweite Hauswartin", async () => {
+    expect((await repo.locations()).find((x) => x.id === "b01")?.aliases).toEqual(["Altbau"]);
+    expect((await repo.members()).filter((m) => m.role === "caretaker")).toHaveLength(2);
+  });
+  it("Tagesende nur durch die Leitung und nur im Format HH:MM", async () => {
+    expect(val(await repo.updateOrg({ dayEnd: "15:30" }, lead)).dayEnd).toBe("15:30");
+    expect((await repo.org()).dayEnd).toBe("15:30");
+    expect(await repo.updateOrg({ dayEnd: "15:30" }, care)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await repo.updateOrg({ dayEnd: "25:00" }, lead)).toMatchObject({ ok: false, error: "validation" });
+  });
+});

@@ -1,10 +1,10 @@
 import { openDB, type IDBPDatabase } from "idb";
 import {
-  AssetDraft, ControlPlanDraft, IssueDraft, can, checkResults, conditionLabel, nextDue, transitionOrder, type Condition, type ControlPlan, type ControlRun, validateSiteDraft, type SiteDraft,
+  AssetDraft, cleanAliases, dueAtFor, ControlPlanDraft, IssueDraft, can, checkResults, conditionLabel, nextDue, transitionOrder, type Condition, type ControlPlan, type ControlRun, validateSiteDraft, type SiteDraft,
   type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderAction, type OrderEvent,
   type Organization, type WorkOrder,
 } from "@a-real/domain";
-import { DEMO_ORG_ID, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg } from "./seed";
+import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg } from "./seed";
 import type { NewOrderDraft, OrderDraft, Repository, Result, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
 const DB_VERSION = 3;
@@ -58,6 +58,17 @@ export class LocalRepository implements Repository {
         const tx = db.transaction(["controlPlans", "meta"], "readwrite");
         for (const p of demoControlPlans(now())) await tx.objectStore("controlPlans").put(p);
         await tx.objectStore("meta").put(true, "controlsSeeded");
+        await tx.done;
+      }
+      // Version 0.9: Rufnamen und eine zweite Person für geteilte Geräte, einmalig und ohne eigene Änderungen zu überschreiben.
+      if (orgId === DEMO_ORG_ID && !(await db.get("meta", "v09Seeded"))) {
+        const tx = db.transaction(["locations", "members", "meta"], "readwrite");
+        for (const [id, aliases] of Object.entries(demoAliases)) {
+          const l = (await tx.objectStore("locations").get(id)) as Location | undefined;
+          if (l && l.aliases === undefined) await tx.objectStore("locations").put({ ...l, aliases });
+        }
+        for (const m of demoMembers) if (!(await tx.objectStore("members").get(m.id))) await tx.objectStore("members").put(m);
+        await tx.objectStore("meta").put(true, "v09Seeded");
         await tx.done;
       }
       return db;
@@ -133,6 +144,35 @@ export class LocalRepository implements Repository {
     }
     await tx.done;
     return ok({ site, children });
+  }
+
+  async setLocationAliases(locationId: string, expectedVersion: number, aliases: string[], actor: Member): Promise<Result<Location>> {
+    if (!this.mine(actor) || !can(actor.role, "location.name")) return err("forbidden");
+    const db = await this.dbp;
+    const tx = db.transaction(["locations", "outbox"], "readwrite");
+    const loc = (await tx.objectStore("locations").get(locationId)) as Location | undefined;
+    if (!loc) return err("notFound");
+    if (loc.version !== expectedVersion) return err("conflict", "Der Ort wurde inzwischen geändert. Bitte neu laden.");
+    const clean = cleanAliases(aliases, loc);
+    if (!clean.ok) return err("validation", clean.message);
+    const next: Location = { ...loc, aliases: clean.value, version: loc.version + 1, updatedAt: this.now().toISOString() };
+    await tx.objectStore("locations").put(next);
+    await tx.objectStore("outbox").put(this.op("location", loc.id, "aliases", loc.version, { aliases: clean.value }));
+    await tx.done;
+    return ok(next);
+  }
+
+  async updateOrg(patch: { dayEnd?: string }, actor: Member): Promise<Result<Organization>> {
+    if (!this.mine(actor) || !can(actor.role, "site.configure")) return err("forbidden");
+    if (patch.dayEnd !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.dayEnd)) return err("validation", "Uhrzeit im Format HH:MM.");
+    const db = await this.dbp;
+    const tx = db.transaction(["org", "outbox"], "readwrite");
+    const org = (await tx.objectStore("org").get(this.orgId)) as Organization;
+    const next: Organization = { ...org, ...patch, version: org.version + 1, updatedAt: this.now().toISOString() };
+    await tx.objectStore("org").put(next);
+    await tx.objectStore("outbox").put(this.op("organization", org.id, "settings", org.version, patch));
+    await tx.done;
+    return ok(next);
   }
 
   async createAsset(input: AssetDraft, actor: Member): Promise<Result<Asset>> {
@@ -353,6 +393,7 @@ export class LocalRepository implements Repository {
 
   async completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member): Promise<Result<{ run: ControlRun; orders: WorkOrder[] }>> {
     if (!this.mine(actor) || !can(actor.role, "control.run")) return err("forbidden");
+    const dayEnd = (await this.org())?.dayEnd;
     const db = await this.dbp;
     const tx = db.transaction(["controlPlans", "controlRuns", "orders", "orderEvents", "photos", "outbox"], "readwrite");
     const plan = (await tx.objectStore("controlPlans").get(planId)) as ControlPlan | undefined;
@@ -368,7 +409,7 @@ export class LocalRepository implements Repository {
       stored.push({ itemId: r.itemId, result: r.result, note: r.note?.trim() || null, photoIds });
       if (r.result !== "defect") continue;
       const item = plan.items.find((i) => i.id === r.itemId)!;
-      const due = new Date(finished); due.setDate(due.getDate() + 1); due.setHours(12, 0, 0, 0);
+      const due = new Date(dueAtFor("tomorrow", finished, dayEnd)!);
       const order = this.newOrder({
         title: `${r.note!.trim().slice(0, 70)}`, locationId: plan.locationId, assetId: null,
         priority: item.critical ? "critical" : "high", sourceIssueId: null, ownerId: null, dueAt: item.critical ? null : due.toISOString(),

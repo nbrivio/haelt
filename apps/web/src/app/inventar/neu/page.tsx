@@ -48,7 +48,7 @@ export default function NewAssetPage() {
         <div className="mb-2 flex flex-wrap gap-1.5">
           {CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}
-              className={cx("inline-flex min-h-10 items-center rounded-full border px-3 text-[14px] font-medium transition-colors duration-[120ms]", category === c ? "border-ground bg-ground text-concrete" : "border-line bg-surface hover:bg-selected")}>{c}</button>
+              className={cx("inline-flex min-h-10 items-center rounded-full border px-3 text-[14px] font-medium transition-colors duration-[120ms]", category === c ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected")}>{c}</button>
           ))}
         </div>
         <input className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="oder eigene Kategorie" aria-label="Eigene Kategorie" list="ar-categories" required />

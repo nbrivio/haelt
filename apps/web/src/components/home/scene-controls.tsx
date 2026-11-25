@@ -20,7 +20,7 @@ export function SceneControls({ mood, override, setOverride, tour, setTour, onZo
     return () => document.removeEventListener("mousedown", off);
   }, [open]);
   const b = "grid h-11 w-11 place-items-center text-ink transition-colors duration-[120ms] hover:bg-selected";
-  const chip = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors", on ? "border-ground bg-ground text-concrete" : "border-line bg-surface hover:bg-selected");
+  const chip = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors", on ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected");
 
   return (
     <div ref={ref} className={cx("z-[3000] flex items-end gap-2", className)} style={style} onPointerDown={(e) => e.stopPropagation()}>

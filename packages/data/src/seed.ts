@@ -19,10 +19,17 @@ export const demoMembers: Member[] = [
   { ...base, id: "m-lead", displayName: "M. Keller", role: "lead", active: true },
   { ...base, id: "m-care", displayName: "A. Brunner", role: "caretaker", active: true },
   { ...base, id: "m-clean", displayName: "S. Meier", role: "cleaning", active: true },
+  { ...base, id: "m-care2", displayName: "L. Rossi", role: "caretaker", active: true },
 ];
 
+/** Rufnamen der Demo: so nennt das Team die Orte im Alltag. */
+export const demoAliases: Record<string, string[]> = {
+  b01: ["Altbau"], b02: ["Neubau"], b03: ["Kindergarten", "Verwaltung"], b04: ["Turnhalle", "TH"], z01: ["Pausenplatz", "Spielplatz"],
+  "b01-werk": ["Werken"], "b02-104": ["3. Klasse"], "b03-kueche": ["Küche"], "b04-gr": ["GR"], "b04-g2": ["Garderobe Mädchen"],
+};
+
 const loc = (id: string, parentId: string | null, type: Location["type"], code: string, name: string): Location =>
-  ({ ...base, id, parentId, type, code, name, archivedAt: null, egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null });
+  ({ ...base, id, parentId, type, code, name, archivedAt: null, egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null, aliases: demoAliases[id] ?? [] });
 
 export const demoLocations: Location[] = [
   loc("site", null, "site", "ROG", "Schulanlage Roggwil"),

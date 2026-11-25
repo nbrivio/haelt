@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { can, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
 import { cx, Empty, Icon, LinkButton, Loading, PageHeader, type IconName } from "@/components/ui";
+import { AliasSheet } from "@/components/aliases";
 
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
 const sourceLabel = (l: Location) => {
@@ -17,9 +19,17 @@ const sourceLabel = (l: Location) => {
 export default function ArealPage() {
   const { me } = useApp();
   const data = useData(async (r) => ({ locations: await r.locations(), assets: await r.assets(), orders: await r.orders() }));
+  const [editing, setEditing] = useState<string | null>(null);
   if (!data) return <Loading />;
   const { locations, assets, orders } = data;
   const mayConfigure = can(me.role, "site.configure");
+  const mayName = can(me.role, "location.name");
+  const editLoc = editing ? locations.find((l) => l.id === editing) : undefined;
+  const aka = (l: Location) => (l.aliases?.length ? `auch «${l.aliases.join("», «")}»` : null);
+  const editBtn = (l: Location) => mayName && (
+    <button type="button" onClick={() => setEditing(l.id)} aria-label={`Rufnamen für ${l.name} bearbeiten`} title="Rufnamen bearbeiten"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink"><Icon name="edit" size={20} /></button>
+  );
   const kids = (id: string | null) => locations.filter((l) => l.parentId === id && !l.archivedAt).sort((a, b) => a.code.localeCompare(b.code, "de-CH", { numeric: true }));
   const subtree = (id: string): string[] => [id, ...kids(id).flatMap((k) => subtree(k.id))];
   const roots = kids(null);
@@ -51,14 +61,16 @@ export default function ArealPage() {
               const inner = rooms(b.id);
               return (
                 <li key={b.id} className="overflow-hidden rounded-lg border border-line bg-surface">
-                  <div className="flex items-start gap-3 p-4">
+                  <div className="flex items-start gap-3 py-4 pl-4 pr-2">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[13px] text-muted">{b.code}</p>
-                      <h3 className="truncate text-[19px] font-semibold leading-tight tracking-[-0.01em]">{b.name}</h3>
+                      <h3 className="text-[19px] font-semibold leading-tight tracking-[-0.01em]">{b.name}</h3>
+                      {aka(b) && <p className="mt-0.5 truncate text-[14px] font-medium">{aka(b)}</p>}
                       {detail && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{detail}</p>}
                     </div>
-                    <span className={cx("tnum shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold", s0.o ? "bg-signal text-ground" : "bg-concrete text-muted")}>{s0.o} offen</span>
+                    <span className={cx("tnum shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold", s0.o ? "bg-signal text-[#161B19]" : "bg-surface-2 text-muted")}>{s0.o} offen</span>
+                    {editBtn(b)}
                   </div>
                   <div className="flex flex-wrap gap-2 px-4 pb-4">
                     <LinkButton href={`/?ort=${b.id}`} className="min-h-11 text-[14px]"><Mark size={20} />Auf dem Areal</LinkButton>
@@ -69,12 +81,16 @@ export default function ArealPage() {
                       {inner.map((r) => {
                         const sr = stat(r);
                         return (
-                          <li key={r.id} className="border-b border-line last:border-b-0">
-                            <Link href={`/inventar?ort=${r.id}`} className="flex min-h-12 items-center gap-3 px-4 py-2 transition-colors duration-[120ms] hover:bg-selected">
+                          <li key={r.id} className="flex items-center border-b border-line pr-1 last:border-b-0">
+                            <Link href={`/inventar?ort=${r.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 transition-colors duration-[120ms] hover:bg-selected">
                               <span className="w-16 shrink-0 font-mono text-[12px] text-muted">{r.code}</span>
-                              <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium">{r.name}</span>
+                                {aka(r) && <span className="block truncate text-[13px] text-muted">{aka(r)}</span>}
+                              </span>
                               {sr.o > 0 && <span className="tnum shrink-0 text-[13px] font-semibold text-warning">{sr.o} offen</span>}
                             </Link>
+                            {editBtn(r)}
                           </li>
                         );
                       })}
@@ -86,6 +102,7 @@ export default function ArealPage() {
           </ul>
         </section>
       ))}
+      {editLoc && <AliasSheet key={editLoc.id} location={editLoc} onClose={() => setEditing(null)} />}
     </>
   );
 }

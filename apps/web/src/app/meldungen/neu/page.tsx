@@ -90,18 +90,18 @@ function Capture() {
         <textarea className={inputCls} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={tried && !description.trim() || undefined} placeholder="z. B. Wasserhahn tropft, Becken links" />
       </Field>
 
-      <label className={cx("mb-6 flex min-h-16 cursor-pointer items-center gap-4 rounded-md border-2 p-4 transition-colors duration-[120ms]", hazard ? "border-danger bg-[#fbeeee]" : "border-line bg-surface hover:bg-selected")}>
+      <label className={cx("mb-6 flex min-h-16 cursor-pointer items-center gap-4 rounded-md border-2 p-4 transition-colors duration-[120ms]", hazard ? "border-danger bg-[#fbeeee] dark:bg-[#3a2222]" : "border-line bg-surface hover:bg-selected")}>
         <span className="min-w-0 flex-1">
           <span className={cx("flex items-center gap-1.5 font-semibold", hazard && "text-danger")}><Icon name="alert" size={20} />Gefahr für Personen</span>
           <span className="mt-0.5 block text-[14px] text-muted">{hazard ? "Erzeugt sofort einen kritischen Auftrag. Bei akuter Gefahr zuerst den Notfallprozess vor Ort auslösen; a—real ist kein Notfallkanal." : "Nur wenn sich jemand verletzen könnte."}</span>
         </span>
         <input type="checkbox" role="switch" className="peer sr-only" checked={hazard} onChange={(e) => setHazard(e.target.checked)} />
-        <span aria-hidden className={cx("relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors duration-[200ms] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ar-ui-focus)]", hazard ? "border-danger bg-danger" : "border-control bg-concrete")}>
+        <span aria-hidden className={cx("relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors duration-[200ms] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ar-ui-focus)]", hazard ? "border-danger bg-danger" : "border-control bg-concrete dark:bg-surface-2")}>
           <span className={cx("absolute top-0.5 h-6 w-6 rounded-full bg-surface shadow transition-[left] duration-[200ms] ease-ar", hazard ? "left-[26px]" : "left-0.5")} />
         </span>
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a]")}>
+        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#161B19] dark:hover:!bg-[#ffb3ac]")}>
           {busy ? "Wird gespeichert …" : hazard ? "Gefahr melden" : "Meldung senden"}
         </Button>
         <Button variant="quiet" onClick={() => router.back()} className="w-full sm:w-auto">Abbrechen</Button>

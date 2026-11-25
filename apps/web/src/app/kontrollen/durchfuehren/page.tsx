@@ -106,7 +106,7 @@ function Run() {
               <li key={it.id} className="flex-1">
                 <button type="button" onClick={() => go(n)} aria-label={`Prüfpunkt ${n + 1}${a ? `, ${a.result === "ok" ? "in Ordnung" : a.result === "defect" ? "Mangel" : "trifft nicht zu"}` : ""}`}
                   className={cx("block h-2.5 w-full rounded-full transition-colors duration-[200ms]",
-                    n === current ? "bg-ground" : a?.result === "defect" ? "bg-danger" : a ? "bg-growth" : "bg-surface-2")} />
+                    n === current ? "bg-ink" : a?.result === "defect" ? "bg-danger" : a ? "bg-growth" : "bg-surface-2")} />
               </li>
             );
           })}
@@ -124,7 +124,7 @@ function Run() {
         };
         return (
           <section key={it.id} className="rounded-lg bg-surface p-4 md:p-6 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
-            {it.critical && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#fbeeee] px-2.5 py-1 text-[12px] font-semibold text-danger"><Icon name="alert" size={16} />sicherheitsrelevant</p>}
+            {it.critical && <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#fbeeee] dark:bg-[#3a2222] px-2.5 py-1 text-[12px] font-semibold text-danger"><Icon name="alert" size={16} />sicherheitsrelevant</p>}
             <h2 className="text-[20px] font-semibold leading-snug tracking-[-0.01em] md:text-[22px]">{it.text}</h2>
             {it.hint && <p className="mt-1 text-[15px] text-muted">{it.hint}</p>}
             <div className="mt-5 grid gap-2">
@@ -133,7 +133,7 @@ function Run() {
                 <Icon name="check" />In Ordnung
               </button>
               <button type="button" onClick={() => choose("defect")} aria-pressed={a?.result === "defect"}
-                className={cx("flex min-h-16 items-center gap-3 rounded-full border-2 px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "defect" ? "border-danger bg-danger text-white" : "border-danger bg-surface text-danger hover:bg-[#fbeeee]")}>
+                className={cx("flex min-h-16 items-center gap-3 rounded-full border-2 px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "defect" ? "border-danger bg-danger text-white dark:text-[#161B19]" : "border-danger bg-surface text-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]")}>
                 <Icon name="alert" />Mangel
               </button>
               <button type="button" onClick={() => choose("na")} aria-pressed={a?.result === "na"}

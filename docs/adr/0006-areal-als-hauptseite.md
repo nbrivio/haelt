@@ -16,3 +16,7 @@ Die Startseite ist eine 3D-Bühne des Areals. Alle Informationen kommen dort zus
 - Open-Meteo frei nur für nicht-kommerzielle Nutzung: vor dem Verkauf Abo oder MeteoSwiss-Daten über das Backend.
 - Die echte 3D-Ansicht ist mit Testdaten gebaut; im Browser mit Live-Karte noch zu prüfen. Ohne WebGL oder Netz erscheint ein Hinweis, die Panels bleiben nutzbar.
 - Schematische Modelle für Kunden ohne EGID-Daten bräuchten einen Editor; heute nur für die Demo.
+
+## Nachtrag 25.11.2026, Version 0.9
+
+Mit Hauswarten bestätigt: unterwegs zählt das Handy, und die 3D-Ansicht ist dort nur Kulisse. Unter 1024 px steht deshalb «Heute» zuerst. Das Areal ist eine Zeile «Areal in 3D», die das Modell im Vollbild öffnet; WebGL lädt erst dann. Ab 1024 px (Desktop, Tablet quer) bleibt das Areal die Bühne. Siehe Nachtrag ADR 0008.

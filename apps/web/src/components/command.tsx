@@ -1,16 +1,15 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { can, statusLabel } from "@a-real/domain";
+import { can, normalize, searchScore, statusLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { locationPath } from "@/lib/format";
 import { cx, Icon, type IconName } from "./ui";
 
-interface Item { id: string; group: string; label: string; meta?: string; icon: IconName; href: string; keywords?: string }
+interface Item { id: string; group: string; label: string; meta?: string; icon: IconName; href: string; keywords?: string; code?: string; aliases?: string[] }
 const Ctx = createContext<{ open(q?: string): void }>({ open: () => {} });
 export const useCommand = () => useContext(Ctx);
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /**
  * Befehlsleiste statt Menü: ein Feld für alles. Springen, finden, handeln.
@@ -63,7 +62,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
     const { locations, orders, assets, plans } = data;
     if (can(me.role, "control.run")) for (const p of plans) out.push({ id: `k-${p.id}`, group: "Kontrollen", label: `${p.name} durchführen`, meta: locationPath(p.locationId, locations), icon: "checklist", href: `/kontrollen/durchfuehren?id=${p.id}`, keywords: "kontrolle prüfen rundgang" });
     for (const l of locations.filter((x) => x.type !== "site" && !x.archivedAt)) {
-      out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/?ort=${l.id}`, keywords: l.code });
+      out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}${l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/?ort=${l.id}`, code: l.code, aliases: l.aliases, keywords: locationPath(l.id, locations) });
     }
     const seeAll = can(me.role, "order.viewAll");
     for (const o of orders.filter((x) => x.status !== "completed" && x.status !== "cancelled" && (seeAll || x.ownerId === me.id))) {
@@ -73,10 +72,12 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
     return out;
   }, [data, me]);
 
-  const needle = norm(q.trim());
-  const shown = needle
-    ? items.filter((i) => norm(`${i.label} ${i.meta ?? ""} ${i.keywords ?? ""}`).includes(needle))
-    : items.filter((i) => i.group === "Handeln" || i.group === "Springen");
+  const needle = normalize(q);
+  // Treffer nach Punktzahl: exakte Nummer oder Rufname zuerst, Gruppen nach ihrem besten Treffer (Enter nimmt den ersten).
+  const scored = needle
+    ? items.map((i, n) => ({ i, n, s: searchScore(needle, { code: i.code, name: i.label, aliases: i.aliases, extra: `${i.meta ?? ""} ${i.keywords ?? ""}` }) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.n - b.n)
+    : items.filter((i) => i.group === "Handeln" || i.group === "Springen").map((i, n) => ({ i, n, s: 0 }));
+  const shown = scored.map((x) => x.i);
   const groups = [...new Set(shown.map((i) => i.group))].map((g) => ({ g, list: shown.filter((i) => i.group === g).slice(0, needle ? 6 : 10) }));
   const flat = groups.flatMap((g) => g.list);
   const go = (i: Item | undefined) => { if (!i) return; onClose(); router.push(i.href); };
@@ -86,12 +87,12 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
   useEffect(() => { setActive(0); }, [q]);
 
   return (
-    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-ground/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-[#161B19]/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Suchen und springen" onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-xl overflow-hidden rounded-lg border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Icon name="search" className="text-muted" />
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Was steht an? Ort, Auftrag, Objekt, Aktion …"
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Ort, Auftrag, Objekt …" enterKeyHint="go"
             role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={flat[active] ? `${listId}-${flat[active]!.id}` : undefined}
             className="h-16 min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-muted focus-visible:outline-none"
             onKeyDown={(e) => {
@@ -113,7 +114,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
                   <div key={i.id} id={`${listId}-${i.id}`} role="option" aria-selected={n === active}
                     onMouseEnter={() => setActive(n)} onClick={() => go(i)}
                     className={cx("mx-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-2", n === active && "bg-selected")}>
-                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-ground text-growth" : "bg-concrete text-ground")}><Icon name={i.icon} size={20} /></span>
+                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-ground text-growth" : "bg-concrete text-ground dark:bg-surface-2 dark:text-ink")}><Icon name={i.icon} size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{i.label}</span>
                       {i.meta && <span className="block truncate text-[13px] text-muted">{i.meta}</span>}

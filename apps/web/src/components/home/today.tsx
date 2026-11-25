@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePersisted } from "@/lib/persist";
-import { availableActions, can, dueState, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
+import { availableActions, can, dueState, greetingFor, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { workRank } from "@/lib/next";
 import { ControlRow } from "@/components/controls";
 import type { WeatherAlert } from "@a-real/data";
@@ -13,7 +13,6 @@ import { cx, Icon, StatusPill, type IconName } from "@/components/ui";
 
 export interface TodayData { orders: WorkOrder[]; issues: Issue[]; locations: Location[]; assets: Asset[]; members: Member[]; plans: ControlPlan[] }
 
-const greeting = (h: number) => (h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 14 ? "Guten Tag" : h < 18 ? "Guten Nachmittag" : "Guten Abend");
 
 /**
  * «Heute»: was jetzt zählt, in der Reihenfolge der Dringlichkeit. Jede Karte führt zu einer Handlung.
@@ -40,6 +39,9 @@ export function Today({ data, alerts, onFocus, onCollapse }: { data: TodayData; 
   const now = new Date();
   const date = new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const duePlans = can(me.role, "control.run") ? data.plans.filter((p) => ["overdue", "today"].includes(dueState(p.nextDueAt))) : [];
+  // Früher Arbeitsbeginn: Glätte oder Schnee von heute steht bis 10 Uhr vor allem anderen ausser Gefahr.
+  const early = alerts.filter((a) => a.dayIndex === 0 && (a.kind === "snow" || a.kind === "frost") && now.getHours() < 10);
+  const later = alerts.filter((a) => !early.includes(a));
   const calm = !critical.length && !next && !inbox.length && !review.length && !alerts.length && !duePlans.length;
 
   const stats: { n: number; label: string; href: string; bad?: boolean }[] = [
@@ -58,7 +60,7 @@ export function Today({ data, alerts, onFocus, onCollapse }: { data: TodayData; 
           </button>
         )}
         <p className="pl-1 text-[13px] font-medium capitalize text-muted">{date}</p>
-        <h1 className="pl-1 pr-10 text-[22px] font-bold leading-[1.15] tracking-[-0.025em]">{greeting(now.getHours())}, {me.displayName}.</h1>
+        <h1 className="pl-1 pr-10 text-[22px] font-bold leading-[1.15] tracking-[-0.025em]">{greetingFor(now.getHours())}, {me.displayName}.</h1>
         <ul className={cx("mt-2.5 grid gap-px overflow-hidden rounded-md border border-line bg-line", lead ? "grid-cols-3" : "grid-cols-2")}>
           {stats.map((st) => (
             <li key={st.label}>
@@ -78,6 +80,8 @@ export function Today({ data, alerts, onFocus, onCollapse }: { data: TodayData; 
         </Card>
       ))}
 
+      {early.map((a) => <AlertCard key={`${a.kind}-${a.date}`} alert={a} data={data} />)}
+
       {next && <Next order={next} data={data} onFocus={onFocus} />}
 
       {duePlans.length > 0 && (
@@ -90,7 +94,7 @@ export function Today({ data, alerts, onFocus, onCollapse }: { data: TodayData; 
         </section>
       )}
 
-      {alerts.map((a) => <AlertCard key={`${a.kind}-${a.date}`} alert={a} data={data} />)}
+      {later.map((a) => <AlertCard key={`${a.kind}-${a.date}`} alert={a} data={data} />)}
 
       {lead && inbox.length > 0 && (
         <Card tone="plain" badge icon="message" kicker={`${inbox.length} ${inbox.length === 1 ? "neue Meldung" : "neue Meldungen"}`} title={inbox[0]!.description}
@@ -248,7 +252,7 @@ function AlertCard({ alert: a, data }: { alert: WeatherAlert; data: TodayData })
       {existing ? (
         <Link href={`/auftraege/detail?id=${existing.id}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold"><Icon name="check" size={20} />Auftrag ist angelegt<Icon name="arrow-right" size={20} /></Link>
       ) : can(me.role, "issue.triage") && target ? (
-        <button type="button" onClick={create} className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-md bg-ground px-4 text-[15px] font-semibold text-concrete hover:bg-[#2a312e]">
+        <button type="button" onClick={create} className="mt-3 inline-flex min-h-12 items-center gap-2 rounded-md bg-ground px-4 text-[15px] font-semibold text-concrete hover:bg-[#2a312e] dark:hover:bg-[#d4e87a]">
           <Icon name="work-order" size={20} />Auftrag «{title}» anlegen
         </button>
       ) : null}

@@ -4,10 +4,10 @@ import { conditionLabel, type Condition } from "@a-real/domain";
 import { cx, Icon, type IconName } from "./ui";
 
 const meta: Record<Condition, { icon: IconName; hint: string; on: string }> = {
-  good: { icon: "check", hint: "Keine Mängel", on: "border-success bg-[#e7f1ea] text-success" },
-  fair: { icon: "inspection", hint: "Gebrauchsspuren", on: "border-warning bg-[#f6eedd] text-warning" },
-  poor: { icon: "alert", hint: "Reparatur nötig", on: "border-warning bg-[#f6eedd] text-warning" },
-  unsafe: { icon: "alert", hint: "Nicht benutzen", on: "border-danger bg-[#fbeeee] text-danger" },
+  good: { icon: "check", hint: "Keine Mängel", on: "border-success bg-[#e7f1ea] dark:bg-[#1d3326] text-success" },
+  fair: { icon: "inspection", hint: "Gebrauchsspuren", on: "border-warning bg-[#f6eedd] dark:bg-[#3a2f1a] text-warning" },
+  poor: { icon: "alert", hint: "Reparatur nötig", on: "border-warning bg-[#f6eedd] dark:bg-[#3a2f1a] text-warning" },
+  unsafe: { icon: "alert", hint: "Nicht benutzen", on: "border-danger bg-[#fbeeee] dark:bg-[#3a2222] text-danger" },
   unknown: { icon: "inspection", hint: "Noch offen", on: "border-ground bg-selected text-ink" },
 };
 

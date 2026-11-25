@@ -16,7 +16,7 @@ const startAt = (k: (typeof START)[number][0]) => {
   d.setHours(7, 0, 0, 0);
   return d.toISOString();
 };
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-ground bg-ground text-concrete" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 let seq = 0;
 const newId = () => `p${Date.now().toString(36)}${(seq++).toString(36)}`;
 
@@ -98,7 +98,7 @@ export default function NewControlPage() {
                     onChange={(e) => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, text: e.target.value } : y)))} />
                   <button type="button" aria-pressed={!!it.critical} title="Sicherheitsrelevant: Mangel wird ein kritischer Auftrag"
                     onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, critical: !y.critical } : y)))}
-                    className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.critical ? "bg-[#fbeeee] text-danger" : "text-muted hover:bg-selected")}>
+                    className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.critical ? "bg-[#fbeeee] dark:bg-[#3a2222] text-danger" : "text-muted hover:bg-selected")}>
                     <Icon name="alert" size={16} /><span className="hidden sm:inline">{it.critical ? "kritisch" : "normal"}</span>
                   </button>
                   <button type="button" aria-label={`Prüfpunkt ${n + 1} entfernen`} onClick={() => setItems((x) => x.filter((y) => y.id !== it.id))}

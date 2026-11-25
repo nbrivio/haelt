@@ -28,3 +28,19 @@ Tailwind-Namen (`ground`, `growth`, `concrete`) bleiben, damit der Code stabil i
 
 - Brand Kit auf 1.1 nachführen (Abschnitt «Produkt»), sonst gilt dieses ADR als Ausnahme.
 - Kontraste der neuen Kombinationen sind berechnet, die vollständige Prüfung aller Zustände steht aus.
+
+## Nachtrag 25.11.2026, Version 0.9: Darstellung «Dunkel»
+
+Weil der Arbeitstag vor 7 Uhr beginnt, gibt es eine dunkle Darstellung, wählbar pro Gerät unter «Team und Gerät» (Hell, Dunkel, Wie das Gerät). **Standard bleibt Hell**; die dunkle Variante ist ein Vorschlag zur Freigabe durch den Product Owner.
+
+| Rolle | Token | Dunkel |
+|---|---|---|
+| Grund | `--ar-ui-canvas` | #0F1312 |
+| Karten | `--ar-ui-surface` | #181D1B |
+| Dunkle Flächen (Dock, Kacheln) | `--ar-ui-ink-strong` | #2B3330 |
+| Hauptaktion, Auswahl | `--ar-ui-primary` | #E2F296 (Lime), Text #161B19 |
+| Text / Sekundärtext | `--ar-ui-text` / `--ar-ui-text-muted` | #F2F1EC / #AEABA2 |
+| Linien / Eingabegrenzen | `--ar-ui-border` / `--ar-ui-control` | #2E3532 / #7C7970 |
+| Status | success, warning, danger, info | #7FD1A0, #F0B350, #FF8F86, #8EC3EC |
+
+Kontraste berechnet: Text 15:1, Sekundärtext 7,4:1, Eingabegrenzen 3,9:1, Statusfarben über 7:1 auf Karten. Die Wahl wird vor dem ersten Zeichnen gesetzt (kein Aufblitzen). Ausgewählte Chips nutzen neu `primary` statt `ground`: hell unverändert, dunkel Lime. Die 3D-Bühne folgt weiter der Tageszeit, nicht der Darstellung.

@@ -24,9 +24,9 @@ export function Icon({ name, size = 24, className, label }: { name: IconName; si
 /* ── Buttons ───────────────────────────────────────────────────────────────── */
 type Variant = "primary" | "secondary" | "danger" | "quiet";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-[#2a312e]",
+  primary: "bg-primary text-on-primary hover:bg-[#2a312e] dark:hover:bg-[#d4e87a]",
   secondary: "bg-surface text-ink border border-control hover:bg-selected",
-  danger: "bg-surface text-danger border border-danger hover:bg-[#fbeeee]",
+  danger: "bg-surface text-danger border border-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]",
   quiet: "text-ink hover:bg-selected",
 };
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors duration-[120ms] ease-ar disabled:pointer-events-none disabled:opacity-45";
@@ -108,19 +108,19 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
 export function List({ children, label }: { children: ReactNode; label?: string }) {
   return <ul aria-label={label} className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{children}</ul>;
 }
-export function RowLink({ href, title, meta, lead, children }: { href: string; title: string; meta?: ReactNode; lead?: ReactNode; children?: ReactNode }) {
+export function RowLink({ href, title, meta, lead, children, current, compact }: { href: string; title: string; meta?: ReactNode; lead?: ReactNode; children?: ReactNode; current?: boolean; compact?: boolean }) {
   return (
-    <li>
-      <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-selected">
+    <li className={cx(current && "bg-selected shadow-[inset_4px_0_0_var(--ar-ui-primary)]")}>
+      <Link href={href} aria-current={current || undefined} scroll={!compact} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-selected">
         {lead}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-semibold">{title}</span>
           {meta && <span className="block truncate text-[14px] text-muted">{meta}</span>}
         </span>
-        <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">{children}</span>
+        <span className={cx("hidden flex-wrap justify-end gap-1.5", !compact && "sm:flex")}>{children}</span>
         <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
       </Link>
-      {children && <span className="flex flex-wrap gap-1.5 px-4 pb-3 sm:hidden">{children}</span>}
+      {children && <span className={cx("flex flex-wrap gap-1.5 px-4 pb-3", !compact && "sm:hidden")}>{children}</span>}
     </li>
   );
 }
@@ -182,7 +182,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
 /** Zähler in Tabs und Listen: ruhig, tabellarisch, nie nur Farbe. */
 export function Count({ n }: { n: number }) {
   if (!n) return null;
-  return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-growth px-1.5 text-[12px] font-semibold text-ground">{n}</span>;
+  return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-growth px-1.5 text-[12px] font-semibold text-ground dark:in-aria-selected:bg-[#161B19] dark:in-aria-selected:text-[#E2F296]">{n}</span>;
 }
 
 export function Loading() {
@@ -199,7 +199,7 @@ export function Photo({ id, alt }: { id: string; alt: string }) {
     repo.photo(id).then((b) => { if (b && alive) { u = URL.createObjectURL(b); setUrl(u); } });
     return () => { alive = false; if (u) URL.revokeObjectURL(u); };
   }, [repo, id]);
-  if (!url) return <div className="h-24 w-32 rounded-md bg-concrete" aria-label="Foto lädt" />;
+  if (!url) return <div className="h-24 w-32 rounded-md bg-concrete dark:bg-surface-2" aria-label="Foto lädt" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={alt} className="h-24 w-32 rounded-md border border-line object-cover" />;
 }

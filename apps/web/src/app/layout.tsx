@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { AppProvider } from "@/lib/app";
 import { Shell } from "@/components/shell";
+import { themeBoot } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: "a—real", template: "%s · a—real" },
@@ -18,7 +19,10 @@ export const viewport: Viewport = { themeColor: "#161B19", width: "device-width"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="de-CH">
+    <html lang="de-CH" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
+      </head>
       <body>
         <AppProvider>
           <Shell>{children}</Shell>

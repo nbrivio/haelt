@@ -13,7 +13,7 @@ import type { MapTapUnregistered } from "@/components/onboarding/building-map";
 
 const BuildingMap = dynamic(() => import("@/components/onboarding/building-map"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center bg-concrete text-[15px] text-muted" aria-busy="true">Karte lädt …</div>,
+  loading: () => <div className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 text-[15px] text-muted" aria-busy="true">Karte lädt …</div>,
 });
 
 const ZONE_SUGGESTIONS = ["Pausenplatz", "Sportplatz", "Parkplatz", "Grünanlage", "Wege und Zufahrt"];

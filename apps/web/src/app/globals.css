@@ -52,18 +52,31 @@
   --ar-motion-normal: 200ms;
   --ar-easing: cubic-bezier(0.2, 0, 0, 1);
 }
+/*
+ * Darstellung «Dunkel» (Nachtrag ADR 0009, Version 0.9): wählbar pro Gerät, Standard bleibt hell.
+ * Graphit als Grund, weiches Lime als Hauptaktion, Statusfarben aufgehellt für Kontrast auf Dunkel.
+ */
 [data-theme="dark"] {
-  --ar-ui-canvas: #0b2d24;
-  --ar-ui-surface: #173b32;
-  --ar-ui-text: #f3f1e8;
-  --ar-ui-text-muted: #c8d8e6;
-  --ar-ui-primary: #d7ff2e;
-  --ar-ui-on-primary: #0b2d24;
-  --ar-ui-selected: #245143;
-  --ar-ui-border: #557369;
-  --ar-ui-control: #c8d8e6;
-  --ar-ui-focus: #d7ff2e;
+  color-scheme: dark;
+  --ar-ui-ink-strong: #2b3330;
+  --ar-ui-light: #f2f1ec;
+  --ar-ui-canvas: #0f1312;
+  --ar-ui-surface: #181d1b;
+  --ar-ui-surface-2: #222826;
+  --ar-ui-text: #f2f1ec;
+  --ar-ui-text-muted: #aeaba2;
+  --ar-ui-primary: #e2f296;
+  --ar-ui-on-primary: #161b19;
+  --ar-ui-selected: #252d22;
+  --ar-ui-border: #2e3532;
+  --ar-ui-control: #7c7970;
+  --ar-ui-focus: #e2f296;
+  --ar-success: #7fd1a0;
+  --ar-warning: #f0b350;
+  --ar-danger: #ff8f86;
+  --ar-info: #8ec3ec;
 }
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   /* UI-Namen bleiben, Werte kommen aus der UI-Palette 1.1 */
@@ -96,6 +109,7 @@
 }
 
 html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+html[data-theme="dark"] { color-scheme: dark; }
 body {
   margin: 0;
   background: var(--ar-ui-canvas);
@@ -106,7 +120,9 @@ body {
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
-:focus-visible { outline: 2px solid var(--ar-ui-focus); outline-offset: 3px; }
+@layer base {
+  :focus-visible { outline: 2px solid var(--ar-ui-focus); outline-offset: 3px; }
+}
 ::selection { background: var(--ar-ui-accent); color: var(--ar-ui-ink-strong); }
 .tnum { font-variant-numeric: tabular-nums; }
 @keyframes ar-fade { from { opacity: 0; } to { opacity: 1; } }

@@ -1,7 +1,10 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type DependencyList, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type DependencyList, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { LocalRepository, type Repository } from "@a-real/data";
 import type { Member, Organization } from "@a-real/domain";
+import { needsPerson, readMode, readSession, writeMode, writeSession, type DeviceSession, type ShareMode } from "./device";
+import { WhoWorks } from "@/components/who";
 
 interface AppState {
   repo: Repository;
@@ -9,20 +12,31 @@ interface AppState {
   members: Member[];
   me: Member;
   switchUser(id: string): void;
+  /** Gerät übergeben: fragt sofort «Wer arbeitet?». */
+  handOver(): void;
+  shareMode: ShareMode;
+  setShareMode(m: ShareMode): void;
   /** Nach jeder Änderung aufrufen: alle Ansichten laden neu. */
   refresh(): void;
   tick: number;
 }
 const Ctx = createContext<AppState | null>(null);
-const USER_KEY = "a-real.demo.user";
+const ACTIVITY_SAVE_MS = 60_000;
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [repo, setRepo] = useState<Repository | null>(null);
   const [org, setOrg] = useState<Organization | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [shareMode, setMode] = useState<ShareMode>("geteilt");
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
+  const session = useRef<DeviceSession | null>(null);
+  const [sessionState, setSessionTick] = useState<DeviceSession | null>(null);
+  useEffect(() => { if (sessionState) session.current = sessionState; }, [sessionState]);
+  const lastSaved = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -31,8 +45,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const r = new LocalRepository();
         const [o, ms] = await Promise.all([r.org(), r.members()]);
         if (!alive) return;
-        setRepo(r); setOrg(o); setMembers(ms);
-        setMeId(sessionStorage.getItem(USER_KEY) ?? (ms.find((m) => m.role === "lead") ?? ms[0])?.id ?? null);
+        const mode = readMode();
+        const s = readSession();
+        const active = ms.filter((m) => m.active).map((m) => m.id);
+        session.current = s;
+        setRepo(r); setOrg(o); setMembers(ms); setMode(mode);
+        // Kein Rückfall auf die Leitung: ohne gültige Person wird gefragt.
+        setMeId(s && active.includes(s.personId) ? s.personId : null);
+        setAsking(needsPerson(mode, s, active, new Date()));
       } catch (e) {
         if (alive) setFailed(e instanceof Error ? e.message : "Unbekannter Fehler");
       }
@@ -40,10 +60,62 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, []);
 
+  // Team-Einstellungen und Personen nach Änderungen neu lesen (Tagesende, Demo zurücksetzen).
+  useEffect(() => {
+    if (!repo || tick === 0) return;
+    let alive = true;
+    Promise.all([repo.org(), repo.members()]).then(([o, ms]) => { if (alive) { setOrg(o); setMembers(ms); } });
+    return () => { alive = false; };
+  }, [repo, tick]);
+
+  // Bedienung merken; nach einer Pause (geteilt) oder an einem neuen Tag (pro Schicht) erneut fragen.
+  useEffect(() => {
+    if (!members.length) return;
+    const active = members.filter((m) => m.active).map((m) => m.id);
+    const touch = () => {
+      const s = session.current;
+      if (!s || asking) return;
+      const now = new Date();
+      if (needsPerson(shareMode, s, active, now)) { setAsking(true); return; }
+      s.activeAt = now.toISOString();
+      if (now.getTime() - lastSaved.current > ACTIVITY_SAVE_MS) { writeSession(s); lastSaved.current = now.getTime(); }
+    };
+    const check = () => {
+      const s = session.current;
+      if (!asking && needsPerson(shareMode, s, active, new Date())) setAsking(true);
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") check(); else if (session.current) writeSession(session.current); };
+    window.addEventListener("pointerdown", touch, { capture: true });
+    window.addEventListener("keydown", touch, { capture: true });
+    document.addEventListener("visibilitychange", onVisible);
+    const iv = window.setInterval(check, 60_000);
+    return () => {
+      window.removeEventListener("pointerdown", touch, { capture: true });
+      window.removeEventListener("keydown", touch, { capture: true });
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearInterval(iv);
+    };
+  }, [members, shareMode, asking]);
+
   const refresh = useCallback(() => setTick((t) => t + 1), []);
-  const switchUser = useCallback((id: string) => { sessionStorage.setItem(USER_KEY, id); setMeId(id); setTick((t) => t + 1); }, []);
-  const me = members.find((m) => m.id === meId) ?? members[0];
-  const value = useMemo(() => (repo && org && me ? { repo, org, members, me, switchUser, refresh, tick } : null), [repo, org, members, me, switchUser, refresh, tick]);
+  const switchUser = useCallback((id: string) => {
+    const now = new Date().toISOString();
+    const prev = readSession();
+    const next = { personId: id, since: prev && prev.personId === id ? prev.since : now, activeAt: now };
+    writeSession(next);
+    setSessionTick(next);
+    // Andere Person: zurück zum Start, damit keine halbfertige Eingabe der vorherigen Person stehen bleibt.
+    if (meId && meId !== id) router.push("/");
+    setMeId(id);
+    setAsking(false);
+    setTick((t) => t + 1);
+  }, [router, meId]);
+  const handOver = useCallback(() => setAsking(true), []);
+  const setShareMode = useCallback((m: ShareMode) => { writeMode(m); setMode(m); }, []);
+
+  const me = members.find((m) => m.id === meId && m.active);
+  const value = useMemo(() => (repo && org && me ? { repo, org, members, me, switchUser, handOver, shareMode, setShareMode, refresh, tick } : null),
+    [repo, org, members, me, switchUser, handOver, shareMode, setShareMode, refresh, tick]);
 
   if (failed) {
     return (
@@ -53,15 +125,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (!value) {
+  if (!repo || !org) {
     return (
       <div className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="a—real lädt">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logos/mark-ground.svg" alt="" width={48} height={48} className="animate-pulse" />
+        <img src="/brand/logos/mark-ground.svg" alt="" width={48} height={48} className="animate-pulse dark:invert" />
       </div>
     );
   }
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const who = <WhoWorks repo={repo} org={org} members={members} current={meId} mode={shareMode} onPick={switchUser} onCancel={me ? () => setAsking(false) : undefined} />;
+  // Ohne Person gibt es nichts darunter; mit Person bleibt die Arbeit stehen (gleiche Person: weiter, wo sie war).
+  if (!me || !value) return who;
+  return (
+    <Ctx.Provider value={value}>
+      <div inert={asking || undefined} aria-hidden={asking || undefined}>{children}</div>
+      {asking && who}
+    </Ctx.Provider>
+  );
 }
 
 export function useApp(): AppState {

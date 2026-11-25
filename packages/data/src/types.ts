@@ -10,7 +10,7 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: RepoError; 
 export interface SyncOperation {
   clientOperationId: string;
   orgId: string;
-  entity: "asset" | "issue" | "workOrder" | "attachment" | "location" | "controlPlan" | "controlRun";
+  entity: "asset" | "issue" | "workOrder" | "attachment" | "location" | "controlPlan" | "controlRun" | "organization";
   entityId: string;
   kind: string;
   expectedVersion: number | null;
@@ -36,6 +36,10 @@ export interface Repository {
   locations(): Promise<Location[]>;
   /** Legt Standort, Gebäude und Aussenzonen in einem Schritt an (Onboarding). Nur Leitung. */
   createSite(draft: SiteDraft, actor: Member): Promise<Result<{ site: Location; children: Location[] }>>;
+  /** Rufnamen eines Orts setzen (wie das Team ihn nennt). Leitung und Hauswartung. */
+  setLocationAliases(locationId: string, expectedVersion: number, aliases: string[], actor: Member): Promise<Result<Location>>;
+  /** Einstellungen des Teams, z. B. Tagesende. Nur Leitung. */
+  updateOrg(patch: { dayEnd?: string }, actor: Member): Promise<Result<Organization>>;
   assets(): Promise<Asset[]>;
   asset(id: string): Promise<Asset | undefined>;
   assetByToken(token: string): Promise<Asset | undefined>;

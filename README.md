@@ -49,6 +49,8 @@ docs/adr/            Architekturentscheide
 _Design/             Brand Kit (Quelle der Wahrheit für Gestaltung)
 ```
 
+Version 0.9 (Test mit Hauswarten): Handy zeigt «Heute» zuerst und das Areal auf Abruf, Tablet zweispaltig, «Wer arbeitet?» für geteilte Geräte (ADR 0012), Rufnamen und Tagesende (ADR 0013), Darstellung «Dunkel» wählbar (Nachtrag ADR 0009), Rückmeldungen in der App. Testablauf: `docs/geraetetest-0-9.md`.
+
 Navigation (Dock, immer beschriftet): Areal, Aufträge, Scannen, Suchen und die Handlung «Melden». Meldungen liegen als «Eingang» bei den Aufträgen. Inventar, Gebäude und Räume sowie Team über Suchen (⌘K) und über das Areal. Siehe ADR 0008. Farben und Masse nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
 
 ## Demo-Daten

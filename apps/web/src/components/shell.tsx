@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { roleLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { CommandProvider, useCommand } from "./command";
+import { FeedbackSheet } from "./feedback";
+import { Sheet } from "./sheet";
 import { cx, Icon } from "./ui";
+import { initials } from "./who";
 
-export const initials = (name: string) => name.split(/[\s.]+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+export { initials };
 
 /**
  * Kein klassisches Menü. Das Areal ist der Ausgangspunkt, alles andere sind Ebenen darüber.
@@ -56,25 +59,76 @@ export function Lockup({ org, demo, invert, compact }: { org: string; demo: bool
   return (
     <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zum Areal`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={invert ? "/brand/logos/wordmark-concrete.svg" : "/brand/logos/wordmark-ground.svg"} alt="" width={96} height={27} className="shrink-0" />
+      <img src={invert ? "/brand/logos/wordmark-concrete.svg" : "/brand/logos/wordmark-ground.svg"} alt="" width={96} height={27} className={cx("shrink-0", !invert && "dark:hidden")} />
+      {!invert && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src="/brand/logos/wordmark-concrete.svg" alt="" width={96} height={27} className="hidden shrink-0 dark:block" />
+      )}
       <span className={cx("h-6 w-px shrink-0", compact && "hidden sm:block", invert ? "bg-concrete/40" : "bg-ground/30")} aria-hidden />
       <span className={cx("truncate text-[15px] font-medium", compact && "hidden sm:block", invert ? "text-concrete" : "text-ink")}>{org}</span>
-      {demo && <span className="shrink-0 rounded-sm bg-signal px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-ground">Demo</span>}
+      {demo && <span className="shrink-0 rounded-sm bg-signal px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#161B19]">Demo</span>}
     </Link>
   );
 }
 
+/**
+ * Person oben rechts: zeigt immer, wer arbeitet. Ein Tipp öffnet Wechseln, Gerät übergeben und Rückmeldung.
+ */
 export function Profile({ className }: { className?: string }) {
-  const { me } = useApp();
+  const { me, members, switchUser, handOver } = useApp();
+  const [open, setOpen] = useState<"menu" | "feedback" | null>(null);
   const pending = useData(async (r) => (await r.outbox()).filter((o) => o.status === "pending").length);
   const n = pending ?? 0;
+  const others = members.filter((m) => m.active && m.id !== me.id);
   return (
-    <Link href="/team" className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-1 transition-colors hover:bg-selected", n > 0 && "sm:pr-3", className)}
-      aria-label={`${me.displayName}, ${roleLabel[me.role]}.${n ? ` ${n} ${n === 1 ? "Änderung liegt" : "Änderungen liegen"} nur auf diesem Gerät.` : ""} Team öffnen`}
-      title={n ? `${n} ${n === 1 ? "Änderung liegt" : "Änderungen liegen"} nur auf diesem Gerät, bis ein Server verbunden ist` : me.displayName}>
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-ground text-[13px] font-semibold text-concrete">{initials(me.displayName)}</span>
-      {n > 0 && <span className="hidden items-center gap-1 text-[13px] font-medium text-ink sm:flex"><Icon name="offline" size={16} /><span className="tnum">{n} lokal</span></span>}
-    </Link>
+    <>
+      <button type="button" onClick={() => setOpen("menu")} aria-haspopup="dialog"
+        className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-1 transition-colors hover:bg-selected sm:pr-3", className)}
+        aria-label={`Du arbeitest als ${me.displayName}, ${roleLabel[me.role]}.${n ? ` ${n} ${n === 1 ? "Änderung liegt" : "Änderungen liegen"} nur auf diesem Gerät.` : ""} Person wechseln oder Gerät übergeben`}>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-ground text-[13px] font-semibold text-concrete">{initials(me.displayName)}</span>
+        <span className="hidden max-w-[9rem] truncate text-[14px] font-semibold sm:block">{me.displayName}</span>
+        {n > 0 && <span className="hidden items-center gap-1 border-l border-line pl-2 text-[13px] font-medium text-muted md:flex"><Icon name="offline" size={16} /><span className="tnum">{n}</span></span>}
+      </button>
+      {open === "menu" && (
+        <Sheet title="Wer arbeitet" onClose={() => setOpen(null)}>
+          <div className="flex items-center gap-3 rounded-md bg-selected px-3 py-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-growth text-[15px] font-semibold text-[#161B19]">{initials(me.displayName)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[17px] font-semibold">{me.displayName}</span>
+              <span className="block text-[14px] text-muted">{roleLabel[me.role]} · arbeitet gerade</span>
+            </span>
+          </div>
+          {others.length > 0 && (
+            <>
+              <p className="px-3 pb-1 pt-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Wechseln zu</p>
+              <ul>
+                {others.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" onClick={() => { setOpen(null); switchUser(m.id); }} className="flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left hover:bg-selected">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ground text-[13px] font-semibold text-concrete">{initials(m.displayName)}</span>
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.displayName}</span><span className="block text-[13px] text-muted">{roleLabel[m.role]}</span></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="mt-3 grid gap-1 border-t border-line pt-3">
+            <button type="button" onClick={() => { setOpen(null); handOver(); }} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
+              <Icon name="users" size={20} />Gerät übergeben<span className="ml-auto text-[13px] font-normal text-muted">fragt «Wer arbeitet?»</span>
+            </button>
+            <button type="button" onClick={() => setOpen("feedback")} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
+              <Icon name="message" size={20} />Rückmeldung geben
+            </button>
+            <Link href="/team" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected">
+              <Icon name="settings" size={20} />Team und Gerät
+              {n > 0 && <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
+            </Link>
+          </div>
+        </Sheet>
+      )}
+      {open === "feedback" && <FeedbackSheet onClose={() => setOpen(null)} />}
+    </>
   );
 }
 

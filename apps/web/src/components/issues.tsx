@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
+import { DEFAULT_DAY_END, dueAtFor, issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { Button, cx, Field, Icon, inputCls, Photo, Pill, type IconName } from "./ui";
@@ -12,7 +12,7 @@ const statusStyle: Record<IssueStatus, ["warning" | "ink" | "success" | "muted",
 
 export const isInbox = (i: Issue) => i.status === "new" || i.status === "triaged";
 
-export function IssueCard({ issue: i, locations, triage }: { issue: Issue; locations: Location[]; triage: boolean }) {
+export function IssueCard({ issue: i, locations, triage, open = false, onDone }: { issue: Issue; locations: Location[]; triage: boolean; open?: boolean; onDone?(): void }) {
   const { members } = useApp();
   const [tone, icon] = statusStyle[i.status];
   const reporter = members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt";
@@ -34,27 +34,18 @@ export function IssueCard({ issue: i, locations, triage }: { issue: Issue; locat
           Zum Auftrag<Icon name="arrow-right" size={16} />
         </Link>
       )}
-      {triage ? <Triage issue={i} /> : i.status === "new" && <p className="mt-3 text-[14px] text-muted">Die Leitung macht daraus einen Auftrag.</p>}
+      {triage ? <Triage issue={i} startOpen={open} onDone={onDone} /> : i.status === "new" && <p className="mt-3 text-[14px] text-muted">Die Leitung macht daraus einen Auftrag.</p>}
     </li>
   );
 }
 
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-ground bg-ground text-concrete" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 
-/** Fälligkeit als Tageswahl statt Kalender: so wird im Alltag geplant. */
-function dueFor(k: "none" | "today" | "tomorrow" | "week"): string | null {
-  if (k === "none") return null;
-  const d = new Date();
-  if (k === "tomorrow") d.setDate(d.getDate() + 1);
-  if (k === "week") d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7));
-  d.setHours(k === "today" ? 17 : 12, 0, 0, 0);
-  return d.toISOString();
-}
 
 /** Sichten: Auftrag daraus machen (wer, wie dringend, bis wann) oder begründet schliessen. Alles mit Tippen. */
-function Triage({ issue }: { issue: Issue }) {
-  const { repo, me, members, refresh } = useApp();
-  const [mode, setMode] = useState<"idle" | "order" | "dismiss">("idle");
+function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?: boolean; onDone?(): void }) {
+  const { repo, me, members, refresh, org } = useApp();
+  const [mode, setMode] = useState<"idle" | "order" | "dismiss">(startOpen ? "order" : "idle");
   const [title, setTitle] = useState(issue.description.slice(0, 80));
   const [ownerId, setOwnerId] = useState<string>("");
   const [priority, setPriority] = useState<Priority>(issue.hazard ? "critical" : "normal");
@@ -74,10 +65,10 @@ function Triage({ issue }: { issue: Issue }) {
   const save = async () => {
     setBusy(true); setError(null);
     const res = mode === "order"
-      ? await repo.convertIssue(issue.id, { title, priority, ownerId: ownerId || null, dueAt: dueFor(due) }, me)
+      ? await repo.convertIssue(issue.id, { title, priority, ownerId: ownerId || null, dueAt: dueAtFor(due, new Date(), org.dayEnd) }, me)
       : await repo.dismissIssue(issue.id, reason, me);
     setBusy(false);
-    if (res.ok) refresh(); else setError(res.message ?? "Das hat nicht geklappt.");
+    if (res.ok) { onDone?.(); refresh(); } else setError(res.message ?? "Das hat nicht geklappt.");
   };
 
   if (mode === "dismiss") {
@@ -115,13 +106,13 @@ function Triage({ issue }: { issue: Issue }) {
         <div className="flex flex-wrap gap-1.5">
           {(["low", "normal", "high", "critical"] as const).map((p) => (
             <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
-              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
+              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#161B19]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
           ))}
         </div>
         {priority === "critical" && <p className="mt-1.5 text-[13px] text-muted">Kritisch heisst: Abschluss nur mit Foto und Prüfung durch eine zweite Person.</p>}
       </fieldset>
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[14px] font-medium">Bis wann?</legend>
+        <legend className="mb-1.5 text-[14px] font-medium">Bis wann? <span className="font-normal text-muted">· jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
         <div className="flex flex-wrap gap-1.5">
           {([["none", "Ohne Termin"], ["today", "Heute"], ["tomorrow", "Morgen"], ["week", "Bis Freitag"]] as const).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={due === k} className={chip(due === k)} onClick={() => setDue(k)}>{l}</button>

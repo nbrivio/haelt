@@ -63,7 +63,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
         {p.photo && <PhotoField files={files} onChange={setFiles} label="Foto als Nachweis" optional={!needPhoto} required={needPhoto}
           hint={needPhoto ? "Kritische Aufträge brauchen ein Foto. Nur den Zustand fotografieren, keine Personen." : undefined} />}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a]")}>
+          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#161B19] dark:hover:!bg-[#ffb3ac]")}>
             {busy ? "Wird gespeichert …" : p.confirm}
           </Button>
           <Button variant="quiet" onClick={close} className="w-full sm:w-auto">Zurück</Button>
@@ -82,13 +82,13 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
         {primary === "assign" && lead ? (
           <>
             <p className="mb-3 text-[15px] font-semibold">{order.ownerId ? "Neu zuweisen" : "Wer übernimmt?"}</p>
-            <ul className="grid gap-2 sm:grid-cols-3">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-2">
               {members.filter((m) => m.active).map((m) => (
                 <li key={m.id}>
                   <button type="button" disabled={busy || m.id === order.ownerId} onClick={() => void run({ type: "assign", ownerId: m.id })} aria-current={m.id === order.ownerId || undefined}
                     className="flex min-h-14 w-full items-center gap-3 rounded-md border border-control px-3 text-left transition-colors duration-[120ms] hover:border-ground hover:bg-selected disabled:opacity-45">
                     <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold", m.id === meId ? "bg-growth text-ground" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
-                    <span className="min-w-0 flex-1 font-semibold">{m.id === meId ? "Ich" : m.displayName}</span>{m.id === order.ownerId && <span className="text-[13px] font-medium text-muted">zuständig</span>}
+                    <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.id === meId ? "Ich" : m.displayName}</span>{m.id === order.ownerId && <span className="block text-[13px] font-medium text-muted">zuständig</span>}</span>
                   </button>
                 </li>
               ))}
@@ -109,7 +109,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
             <Button key={a} variant="quiet" disabled={busy} onClick={() => trigger(a)} className="min-h-11 text-[14px]"><Icon name={icons[a]} size={20} />{a === "assign" ? "Übernehmen" : actionLabel[a]}</Button>
           ))}
           {secondary.includes("cancel") && (
-            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-[14px] !text-danger hover:!bg-[#fbeeee]">{actionLabel.cancel}</Button>
+            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-[14px] !text-danger hover:!bg-[#fbeeee] dark:bg-[#3a2222]">{actionLabel.cancel}</Button>
           )}
         </div>
       )}

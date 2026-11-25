@@ -29,6 +29,8 @@ export const Organization = Base.omit({ orgId: true }).extend({
   locale: z.string(),
   timezone: z.string(),
   isDemo: z.boolean(),
+  /** Tagesende für Termine «heute», «morgen», «bis Freitag» (HH:MM, Ortszeit). Fehlt: 17:00. */
+  dayEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
 });
 export type Organization = z.infer<typeof Organization>;
 
@@ -70,6 +72,8 @@ export const Location = Base.extend({
   geoSource: GeoSource.nullable(),
   /** Wann die amtlichen Angaben abgerufen wurden (ISO). */
   geoRetrievedAt: z.string().nullable(),
+  /** Rufnamen, wie das Team den Ort im Alltag nennt («LZ», «Altbau»). Optional, rückwärtskompatibel. */
+  aliases: z.array(z.string()).optional(),
 });
 export type Location = z.infer<typeof Location>;
 
