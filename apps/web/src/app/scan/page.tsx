@@ -1,8 +1,12 @@
 "use client";
+import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useApp } from "@/lib/app";
-import { Button, Field, inputCls, Notice, PageHeader } from "@/components/ui";
+import { can } from "@a-real/domain";
+import { useApp, useData } from "@/lib/app";
+import { locationCode, locationPath } from "@/lib/format";
+import { readRecent, RECENT_ASSETS } from "@/lib/recent";
+import { Button, Icon, inputCls, LinkButton, Loading, Notice, PageHeader } from "@/components/ui";
 
 interface Detector { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
@@ -12,21 +16,48 @@ function extractCode(raw: string): string {
   try { return new URL(raw).searchParams.get("c") ?? raw; } catch { return raw; }
 }
 
+/**
+ * Liest QR-Codes aus dem Kamerabild. Wo der Browser einen eigenen Leser hat (Chrome, Android), wird er genutzt;
+ * sonst (Safari auf iPhone und iPad) dekodiert jsQR die Bilder selbst. So funktioniert Scannen auf allen Geräten.
+ */
+async function makeReader(): Promise<(v: HTMLVideoElement) => Promise<string | null>> {
+  const Native = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+  if (Native) {
+    const d = new Native({ formats: ["qr_code"] });
+    return async (v) => (await d.detect(v))[0]?.rawValue ?? null;
+  }
+  const { default: jsQR } = await import("jsqr");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  return async (v) => {
+    if (!ctx || !v.videoWidth) return null;
+    const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+    canvas.width = Math.round(v.videoWidth * scale);
+    canvas.height = Math.round(v.videoHeight * scale);
+    ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    return jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" })?.data ?? null;
+  };
+}
+
 function Scan() {
-  const { repo } = useApp();
+  const { repo, me } = useApp();
   const router = useRouter();
   const preset = useSearchParams().get("c");
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const [manual, setManual] = useState("");
-  const [state, setState] = useState<"idle" | "scanning" | "denied" | "unsupported">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "scanning" | "denied" | "nocamera">("idle");
   const [miss, setMiss] = useState<string | null>(null);
+  const [recentIds] = useState(() => (typeof window === "undefined" ? [] : readRecent(RECENT_ASSETS)));
+  const data = useData(async (r) => ({ assets: await r.assets(), locations: await r.locations() }));
+  const recent = recentIds.map((id) => data?.assets.find((a) => a.id === id)).filter((a) => !!a).slice(0, 4);
 
   const resolve = useCallback(async (raw: string) => {
     const code = extractCode(raw.trim());
     if (!code) return false;
     const asset = await repo.assetByToken(code);
-    if (asset) { router.replace(`/inventar/objekt?id=${asset.id}`); return true; }
+    if (asset) { navigator.vibrate?.(40); router.replace(`/inventar/objekt?id=${asset.id}`); return true; }
     setMiss(code);
     return false;
   }, [repo, router]);
@@ -45,44 +76,91 @@ function Scan() {
   useEffect(() => stop, [stop]);
 
   const start = async () => {
-    const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
-    if (!Ctor || !navigator.mediaDevices?.getUserMedia) { setState("unsupported"); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { setState("nocamera"); return; }
+    setState("starting"); setMiss(null);
     try {
       stream.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
     } catch { setState("denied"); return; }
+    const read = await makeReader();
     setState("scanning");
     const v = video.current!;
     v.srcObject = stream.current;
     await v.play();
-    const detector = new Ctor({ formats: ["qr_code"] });
+    let last = "";
     const loop = async () => {
       if (!stream.current) return;
       try {
-        const hit = (await detector.detect(v))[0];
-        if (hit && (await resolve(hit.rawValue))) { stop(); return; }
+        const raw = await read(v);
+        // Denselben unbekannten Code nicht in Schleife melden
+        if (raw && raw !== last) { last = raw; if (await resolve(raw)) { stop(); return; } }
       } catch { /* Bild noch nicht bereit */ }
-      setTimeout(loop, 350);
+      setTimeout(loop, 250);
     };
     void loop();
   };
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Scannen" eyebrow="QR-Etikett oder Inventarnummer" />
-      {miss && <Notice tone="warning">Zu «{miss}» gibt es auf diesem Gerät kein Objekt.</Notice>}
-      {state === "denied" && <Notice tone="warning">Die Kamera ist nicht freigegeben. Erlaube den Zugriff in den Browsereinstellungen oder gib den Code unten ein.</Notice>}
-      {state === "unsupported" && <Notice>Dieser Browser kann QR-Codes nicht direkt lesen. Scanne das Etikett mit der Kamera-App des Geräts oder gib die Inventarnummer ein.</Notice>}
-      <video ref={video} muted playsInline className={state === "scanning" ? "mb-4 aspect-[4/3] w-full rounded-xl bg-graphite object-cover" : "hidden"} />
-      {state !== "scanning" && <Button variant="primary" className="mb-6" onClick={start}>Kamera starten</Button>}
-      <form onSubmit={(e) => { e.preventDefault(); void resolve(manual); }}>
-        <Field label="Code oder Inventarnummer" hint="Zum Beispiel HT-000001">
-          <input className={inputCls} value={manual} onChange={(e) => setManual(e.target.value)} autoCapitalize="characters" />
-        </Field>
-        <Button type="submit">Objekt öffnen</Button>
+      <PageHeader title="Scannen" eyebrow="QR-Etikett oder Inventar-ID" />
+      {miss && (
+        <Notice tone="warning">
+          Zu «{miss}» gibt es auf diesem Gerät kein Objekt.{" "}
+          {can(me.role, "asset.create") && <Link href="/inventar/neu" className="font-semibold underline underline-offset-4">Neues Objekt erfassen</Link>}
+        </Notice>
+      )}
+      {state === "denied" && <Notice tone="warning">Die Kamera ist nicht freigegeben. Erlaube den Zugriff in den Einstellungen des Browsers oder gib die Inventar-ID unten ein.</Notice>}
+      {state === "nocamera" && <Notice>Dieses Gerät gibt keine Kamera frei. Gib die Inventar-ID unten ein; sie steht gross auf jedem Etikett.</Notice>}
+
+      <div className="relative mb-6 overflow-hidden rounded-lg bg-ground">
+        <video ref={video} muted playsInline className={state === "scanning" ? "aspect-[3/4] w-full object-cover sm:aspect-[4/3]" : "hidden"} />
+        {state === "scanning" ? (
+          <>
+            <span className="pointer-events-none absolute inset-x-[16%] top-1/2 aspect-square -translate-y-1/2 rounded-lg border-[3px] border-growth shadow-[0_0_0_200vmax_rgb(22_27_25/0.45)]" aria-hidden />
+            <p role="status" className="absolute inset-x-0 bottom-0 bg-ground/80 px-4 py-3 text-center text-[15px] font-medium text-concrete">Etikett in den Rahmen halten</p>
+            <button type="button" onClick={() => { stop(); setState("idle"); }} aria-label="Kamera beenden"
+              className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full bg-ground/80 text-concrete hover:bg-ground"><Icon name="close" /></button>
+          </>
+        ) : (
+          <button type="button" onClick={() => void start()} disabled={state === "starting"}
+            className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-concrete">
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-growth text-ground"><Icon name="qr" /></span>
+            <span className="text-[19px] font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
+            <span className="text-[14px] text-sky">Funktioniert mit jedem a—real-Etikett</span>
+          </button>
+        )}
+      </div>
+
+      <form onSubmit={(e) => { e.preventDefault(); void resolve(manual); }} className="mb-8">
+        <label htmlFor="scan-code" className="mb-1.5 block text-[14px] font-medium">Oder Inventar-ID eingeben</label>
+        <div className="flex gap-2">
+          <input id="scan-code" className={`${inputCls} font-mono uppercase`} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="INV-0001" autoCapitalize="characters" spellCheck={false} inputMode="text" />
+          <Button type="submit" variant="primary" disabled={!manual.trim()}>Öffnen</Button>
+        </div>
       </form>
+
+      {recent.length > 0 && data && (
+        <section aria-labelledby="zuletzt">
+          <h2 id="zuletzt" className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Zuletzt geöffnet</h2>
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            {recent.map((a) => (
+              <li key={a.id}>
+                <Link href={`/inventar/objekt?id=${a.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-selected">
+                  <span className="font-mono text-[13px] text-muted">{a.assetTag}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{a.name}</span>
+                    <span className="block truncate text-[13px] text-muted">{locationCode(a.locationId, data.locations)} · {locationPath(a.locationId, data.locations)}</span>
+                  </span>
+                  <Icon name="chevron-right" size={20} className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {recent.length === 0 && <LinkButton href="/inventar" variant="quiet" className="-ml-3"><Icon name="inventory" size={20} />Zum Inventar</LinkButton>}
     </div>
   );
 }
 export default function ScanPage() {
-  return <Suspense fallback={<p className="text-muted">Lädt …</p>}><Scan /></Suspense>;
+  return <Suspense fallback={<Loading />}><Scan /></Suspense>;
 }

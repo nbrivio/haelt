@@ -1,8 +1,8 @@
-# haelt
+# a—real
 
-**hält. Damit alles läuft.** Betrieb, Inventar und Aufträge für Hauswartungsteams. Web-first, installierbare PWA, Deutsch (Schweiz).
+**Dein ganzes Areal. Ein System.** Aufträge, Meldungen, Inventar und Areal für Hauswartungsteams. Web-first, installierbare PWA, Deutsch (Schweiz).
 
-Verbindliches Briefing: Master Product Specification v2.0.
+Technische Schreibweise: `a-real`. Designgrundlage: `_Design/a-real-brand-kit/BRAND-IDENTITY.md` (Tokens, Logos, Icons, Formen). Funktionales Briefing: Master Product Specification v2.0.
 
 ## Stand
 
@@ -10,24 +10,20 @@ Stufe 0 (Fundament und Demo) plus der vertikale Schnitt gegen ein **lokales** Re
 
 Funktioniert heute, im Browser, ohne Server:
 
-- Objekt erfassen mit Inventarnummer, nicht erratbarem QR-Token und druckbarem Etikett
-- Scannen per Kamera (wo der Browser es kann) oder Eingabe der Inventarnummer; Etikett-Link `/scan?c=…` öffnet das Objekt direkt
-- Meldung erfassen mit Foto (verkleinert, ohne EXIF), Entwurf übersteht Neuladen
-- Gefahrenmeldung erzeugt sofort einen kritischen Auftrag
-- Leitung macht aus einer Meldung einen Auftrag und weist zu
-- Auftrag: übernehmen, starten, blockieren, zur Prüfung geben, bestätigen, zurückweisen, wieder eröffnen, abbrechen
-- Kritische Aufträge: Abschluss nur mit Foto und Prüfung durch eine zweite Person
-- Historie am Objekt und Verlauf am Auftrag
-- Rollen Leitung, Hauswartung, Reinigung mit unterschiedlichen Rechten
-- Jede Änderung liegt mit Idempotenzschlüssel im Postausgang
+- **Übersicht:** Gefahren, Stand im Areal (offen, überfällig, neue Meldungen), meine Aufträge, zur Prüfung, ohne Zuständigkeit
+- **Areal:** Gebäude, Aussenzonen, Räume; Areal einrichten mit amtlicher Adresssuche, Karte, Gebäudewahl mit EGID, 3D-Vorschau
+- **Aufträge:** übernehmen, starten, blockieren, zur Prüfung geben, bestätigen, zurückweisen, wieder eröffnen, abbrechen; kritische Aufträge nur mit Foto und Prüfung durch eine zweite Person
+- **Meldungen:** im Eingang der Aufträge; Leitung macht per Tippen einen Auftrag daraus (wer, wie dringend, bis wann) oder schliesst sie begründet; erfassen mit Foto (verkleinert, ohne EXIF), Entwurf übersteht Neuladen; Gefahr erzeugt sofort einen kritischen Auftrag; die Leitung macht aus Meldungen Aufträge
+- **Inventar:** Objekt erfassen mit Inventar-ID (`INV-0001`), nicht erratbarem QR-Token und druckbarem Etikett mit Signet; Zustand vor Ort mit einem Tipp beurteilen; Filter «Handlungsbedarf» und «Nie beurteilt»
+- **Scannen:** per Kamera auf allen Geräten (eigener Leser des Browsers, sonst jsQR, z. B. Safari auf iPhone) oder per Inventar-ID; zuletzt geöffnete Objekte
+- Rollen Leitung, Hauswartung, Reinigung; jede Änderung liegt mit Idempotenzschlüssel im Postausgang
 
 Bewusst noch nicht vorhanden:
 
-- **Kein Server, keine Anmeldung, keine Synchronisation.** Der «zweite Benutzer» wird auf demselben Gerät simuliert (Seite Team). Niemand wird benachrichtigt.
-- Kein Service Worker: die App ist installierbar, läuft aber nicht ohne Netz an. Daten bleiben lokal erhalten.
-- Kein Plan, keine Wartung, Reinigung, Material, Belegung, Berichte, kein OCR, keine KI.
-- Icon und Wortmarke sind Platzhalter, kein freigegebenes Logo. PNG-Icons für iOS fehlen.
-- Inter ist nicht eingebunden; es greift die Systemschrift.
+- **Kein Server, keine Anmeldung, keine Synchronisation.** Die zweite Person wird auf demselben Gerät simuliert (Team). Niemand wird benachrichtigt.
+- Kein Service Worker: installierbar, startet aber nicht ohne Netz.
+- Kein Arealplan, keine Rundgänge, Wartung, Reinigung, Rapporte, kein OCR, keine KI.
+- Schrift: Inter und IBM Plex Mono als Zwischenlösung, bis GT America lizenziert ist.
 
 ## Starten
 
@@ -46,17 +42,19 @@ Kamera und Installation als App brauchen HTTPS oder `localhost`.
 ## Aufbau
 
 ```text
-apps/web/            Next.js (App Router), Oberfläche und Features
-packages/domain/     Schemas (Zod), Statusmaschine für Aufträge, Rechte, Bezeichnungen
-packages/data/       Repository-Schnittstelle, IndexedDB-Implementierung, Postausgang, Demo-Mandant
+apps/web/            Next.js (App Router), Oberfläche
+apps/web/public/brand/  Logos, App-Icons, Icon-Sprite, Formen aus dem Brand Kit (nicht von Hand ändern)
+packages/domain/     Schemas (Zod), Statusmaschine, Rechte, Bezeichnungen, Areal-Onboarding
+packages/data/       Repository-Schnittstelle, IndexedDB, Postausgang, Geodienste des Bundes, Demo-Mandant
 docs/adr/            Architekturentscheide
+_Design/             Brand Kit (Quelle der Wahrheit für Gestaltung)
 ```
 
-Die Oberfläche spricht nur mit der Schnittstelle `Repository`. Die Regeln für Aufträge stehen als reine Funktion in `packages/domain/src/transitions.ts`; Server und Client werden dieselbe Funktion verwenden.
+Navigation (Dock, immer beschriftet): Areal, Aufträge, Scannen, Suchen und die Handlung «Melden». Meldungen liegen als «Eingang» bei den Aufträgen. Inventar, Gebäude und Räume sowie Team über Suchen (⌘K) und über das Areal. Siehe ADR 0008. Farben und Masse nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
 
 ## Demo-Daten
 
-Der Demo-Mandant «Primarschule Roggwil (Demo)» ist in der Oberfläche gekennzeichnet. Die fünf Bereiche stammen von der öffentlichen Infrastruktur-Seite der Schule. Räume, Objekte, Personen und Aufträge sind erfunden. Es besteht keine Kundenbeziehung.
+Der Demo-Mandant «Primarschule Roggwil» ist in der Oberfläche als Demo gekennzeichnet. Die fünf Bereiche stammen von der öffentlichen Infrastruktur-Seite der Schule. Räume, Objekte, Personen und Aufträge sind erfunden. Es besteht keine Kundenbeziehung.
 
 ## Nächste Stufe
 

@@ -1,19 +1,35 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { Ban, Check, CircleDashed, CircleHelp, Clock, Eye, Hammer, TriangleAlert, UserCheck, ChevronRight } from "lucide-react";
-import { conditionLabel, priorityLabel, statusLabel, type Condition, type Priority, type TaskStatus } from "@haelt/domain";
+import { conditionLabel, priorityLabel, statusLabel, type Condition, type Priority, type TaskStatus } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type Variant = "primary" | "secondary" | "danger";
+/* ── Icons: a—real Sprite, 24 × 24, Strich 1.8, currentColor ───────────────── */
+export type IconName =
+  | "overview" | "areal" | "building" | "room" | "calendar" | "clock" | "work-order" | "checklist" | "maintenance"
+  | "inspection" | "playground" | "inventory" | "equipment" | "key" | "grounds" | "cleaning" | "rounds" | "message"
+  | "alert" | "notification" | "users" | "user" | "report" | "export" | "camera" | "qr" | "pin" | "search" | "settings"
+  | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync";
+
+export function Icon({ name, size = 24, className, label }: { name: IconName; size?: 16 | 20 | 22 | 24; className?: string; label?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={cx("shrink-0", className)} aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label}>
+      <use href={`/brand/icons/sprite.svg#icon-${name}`} />
+    </svg>
+  );
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────────── */
+type Variant = "primary" | "secondary" | "danger" | "quiet";
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-on hover:brightness-95",
-  secondary: "bg-surface text-ink border border-line hover:bg-surface-2",
-  danger: "bg-surface text-danger border border-danger hover:bg-surface-2",
+  primary: "bg-primary text-on-primary hover:bg-[#2a312e]",
+  secondary: "bg-surface text-ink border border-control hover:bg-selected",
+  danger: "bg-surface text-danger border border-danger hover:bg-[#fbeeee]",
+  quiet: "text-ink hover:bg-selected",
 };
-const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-semibold transition-colors disabled:opacity-50 disabled:pointer-events-none";
+const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors duration-[120ms] ease-ar disabled:pointer-events-none disabled:opacity-45";
 
 export function Button({ variant = "secondary", className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return <button type="button" {...p} className={cx(btn, variants[variant], className)} />;
@@ -21,98 +37,156 @@ export function Button({ variant = "secondary", className, ...p }: ButtonHTMLAtt
 export function LinkButton({ href, variant = "secondary", children, className }: { href: string; variant?: Variant; children: ReactNode; className?: string }) {
   return <Link href={href} className={cx(btn, variants[variant], className)}>{children}</Link>;
 }
-
-export function Pill({ tone, icon, children }: { tone: "success" | "warning" | "danger" | "unknown" | "ink"; icon: ReactNode; children: ReactNode }) {
-  const tones = { success: "text-success border-success", warning: "text-warning border-warning", danger: "text-danger border-danger", unknown: "text-unknown border-unknown", ink: "text-ink border-line" };
-  return <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[13px] font-semibold", tones[tone])}>{icon}{children}</span>;
+/** Icon-Button: immer mit zugänglichem Namen, 48 × 48. */
+export function IconButton({ icon, label, onClick, className }: { icon: IconName; label: string; onClick(): void; className?: string }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick}
+      className={cx("inline-grid h-12 w-12 shrink-0 place-items-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-selected hover:text-ink", className)}>
+      <Icon name={icon} size={20} />
+    </button>
+  );
 }
-const I = { size: 14, "aria-hidden": true } as const;
+
+/* ── Status: immer Text plus Icon, nie nur Farbe ──────────────────────────── */
+type Tone = "success" | "warning" | "danger" | "muted" | "ink";
+const tones: Record<Tone, string> = {
+  success: "text-success border-success", warning: "text-warning border-warning", danger: "text-danger border-danger",
+  muted: "text-muted border-line", ink: "text-ink border-control",
+};
+export function Pill({ tone, icon, children }: { tone: Tone; icon: IconName; children: ReactNode }) {
+  return (
+    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border bg-surface pl-1.5 pr-2.5 text-[13px] font-medium", tones[tone])}>
+      <Icon name={icon} size={16} />{children}
+    </span>
+  );
+}
+const statusTone: Record<TaskStatus, [Tone, IconName]> = {
+  open: ["warning", "work-order"], assigned: ["ink", "user"], inProgress: ["ink", "maintenance"], blocked: ["danger", "alert"],
+  review: ["warning", "inspection"], completed: ["success", "check"], cancelled: ["muted", "close"],
+};
 export function StatusPill({ status }: { status: TaskStatus }) {
-  const map: Record<TaskStatus, [Parameters<typeof Pill>[0]["tone"], ReactNode]> = {
-    open: ["warning", <CircleDashed key="i" {...I} />], assigned: ["ink", <UserCheck key="i" {...I} />], inProgress: ["ink", <Hammer key="i" {...I} />],
-    blocked: ["danger", <Ban key="i" {...I} />], review: ["warning", <Eye key="i" {...I} />], completed: ["success", <Check key="i" {...I} />], cancelled: ["unknown", <Ban key="i" {...I} />],
-  };
-  const [tone, icon] = map[status];
+  const [tone, icon] = statusTone[status];
   return <Pill tone={tone} icon={icon}>{statusLabel[status]}</Pill>;
 }
 export function PriorityPill({ priority }: { priority: Priority }) {
   if (priority === "low" || priority === "normal") return null;
-  return <Pill tone={priority === "critical" ? "danger" : "warning"} icon={<TriangleAlert {...I} />}>{priorityLabel[priority]}</Pill>;
+  return <Pill tone={priority === "critical" ? "danger" : "warning"} icon="alert">{priorityLabel[priority]}</Pill>;
 }
 export function ConditionPill({ condition }: { condition: Condition }) {
-  const tone = ({ unknown: "unknown", good: "success", fair: "warning", poor: "warning", unsafe: "danger" } as const)[condition];
-  const icon = condition === "unknown" ? <CircleHelp {...I} /> : condition === "good" ? <Check {...I} /> : <TriangleAlert {...I} />;
+  const tone = ({ unknown: "muted", good: "success", fair: "warning", poor: "warning", unsafe: "danger" } as const)[condition];
+  const icon: IconName = condition === "unknown" ? "inspection" : condition === "good" ? "check" : "alert";
   return <Pill tone={tone} icon={icon}>{conditionLabel[condition]}</Pill>;
 }
 export function DuePill({ label }: { label: string }) {
-  return <Pill tone="danger" icon={<Clock {...I} />}>{label}</Pill>;
+  return <Pill tone="danger" icon="clock">{label}</Pill>;
 }
 
-export function PageHeader({ title, eyebrow, children }: { title: string; eyebrow?: string; children?: ReactNode }) {
+/* ── Seitenaufbau ─────────────────────────────────────────────────────────── */
+export function PageHeader({ title, eyebrow, children }: { title: string; eyebrow?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        {eyebrow && <p className="text-[13px] font-medium text-muted">{eyebrow}</p>}
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
+      <div className="min-w-0">
+        <span className="mb-3 hidden h-[3px] w-8 bg-ground md:block" aria-hidden />
+        {eyebrow && <p className="text-[13px] font-medium text-muted md:mb-1 md:text-[14px]">{eyebrow}</p>}
+        <h1 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] md:text-[36px]">{title}</h1>
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
 export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mb-8">
-      <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
-        <h2 className="text-[17px] font-bold">{title}</h2>
-        {aside && <span className="text-[13px] text-muted">{aside}</span>}
+    <section className="mb-10">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.015em]">{title}</h2>
+        {aside && <span className="tnum text-[14px] text-muted">{aside}</span>}
       </div>
       {children}
     </section>
   );
 }
-export function List({ children }: { children: ReactNode }) {
-  return <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">{children}</ul>;
+export function List({ children, label }: { children: ReactNode; label?: string }) {
+  return <ul aria-label={label} className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{children}</ul>;
 }
-export function RowLink({ href, title, meta, children }: { href: string; title: string; meta?: string; children?: ReactNode }) {
+export function RowLink({ href, title, meta, lead, children }: { href: string; title: string; meta?: ReactNode; lead?: ReactNode; children?: ReactNode }) {
   return (
     <li>
-      <Link href={href} className="flex min-h-14 items-center gap-3 px-4 py-2.5 hover:bg-surface-2">
+      <Link href={href} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-selected">
+        {lead}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{title}</span>
-          {meta && <span className="block truncate text-[13px] text-muted">{meta}</span>}
+          <span className="block truncate text-[16px] font-semibold">{title}</span>
+          {meta && <span className="block truncate text-[14px] text-muted">{meta}</span>}
         </span>
-        <span className="flex flex-wrap justify-end gap-1.5">{children}</span>
-        <ChevronRight size={16} aria-hidden className="shrink-0 text-muted" />
+        <span className="hidden flex-wrap justify-end gap-1.5 sm:flex">{children}</span>
+        <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
       </Link>
+      {children && <span className="flex flex-wrap gap-1.5 px-4 pb-3 sm:hidden">{children}</span>}
     </li>
   );
 }
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+
+/** Leerzustand: kurze Aussage, eine Brand-Form, nächste Aktion. */
+export function Empty({ title, children, action, shape = "07-zone" }: { title: string; children?: ReactNode; action?: ReactNode; shape?: "01-footprint" | "03-steps" | "06-route" | "07-zone" | "02-corner" }) {
   return (
-    <div className="rounded-xl border border-dashed border-line px-5 py-8 text-center">
-      <p className="font-semibold">{title}</p>
-      {children && <div className="mx-auto mt-1 max-w-md text-[14px] text-muted">{children}</div>}
+    <div className="flex items-start gap-4 rounded-lg border border-line bg-surface p-5">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/brand/shapes/${shape}-ground.svg`} alt="" width={40} height={40} className="mt-0.5 shrink-0 opacity-90" />
+      <div className="min-w-0">
+        <p className="font-semibold">{title}</p>
+        {children && <div className="mt-1 max-w-prose text-[15px] text-muted">{children}</div>}
+        {action && <div className="mt-4">{action}</div>}
+      </div>
     </div>
   );
 }
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-xl border border-line bg-surface p-4", className)}>{children}</div>;
+  return <div className={cx("rounded-lg border border-line bg-surface p-4 md:p-6", className)}>{children}</div>;
 }
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) {
   return (
-    <label className="mb-4 block">
-      <span className="mb-1 block text-[14px] font-semibold">{label}</span>
+    <label className="mb-5 block">
+      <span className="mb-1.5 block text-[14px] font-medium">{label}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-[13px] text-muted">{hint}</span>}
-      {error && <span role="alert" className="mt-1 block text-[13px] font-semibold text-danger">{error}</span>}
+      {hint && !error && <span className="mt-1.5 block text-[13px] text-muted">{hint}</span>}
+      {error && <span role="alert" className="mt-1.5 block text-[14px] font-medium text-danger">{error}</span>}
     </label>
   );
 }
-export const inputCls = "block min-h-11 w-full rounded-xl border border-line bg-surface px-3 py-2 text-[16px] text-ink placeholder:text-muted";
+export const inputCls = "block min-h-12 w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] text-ink placeholder:text-muted aria-[invalid=true]:border-danger";
 
-export function Notice({ tone = "ink", children }: { tone?: "ink" | "danger" | "warning"; children: ReactNode }) {
-  const t = { ink: "border-line", danger: "border-danger", warning: "border-warning" }[tone];
-  return <div role={tone === "danger" ? "alert" : "status"} className={cx("mb-4 rounded-xl border bg-surface px-4 py-3 text-[14px]", t)}>{children}</div>;
+export function Notice({ tone = "info", children }: { tone?: "info" | "danger" | "warning"; children: ReactNode }) {
+  const t = { info: ["border-l-info", "sync"], danger: ["border-l-danger", "alert"], warning: ["border-l-warning", "alert"] } as const;
+  const [border, icon] = t[tone];
+  return (
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("mb-5 flex gap-3 rounded-md border border-l-4 border-line bg-surface px-4 py-3 text-[15px]", border)}>
+      <Icon name={icon} size={20} className={tone === "info" ? "mt-0.5 text-info" : tone === "danger" ? "mt-0.5 text-danger" : "mt-0.5 text-warning"} />
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** Segmentierte Auswahl für Filter und Ansichten. */
+export function Segmented<T extends string>({ label, value, options, onChange, hrefFor }: {
+  label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange?(v: T): void; hrefFor?(v: T): string;
+}) {
+  const cls = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "bg-primary text-on-primary" : "text-muted hover:text-ink");
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex gap-1 rounded-full bg-surface p-1">
+      {options.map(([v, l]) => hrefFor
+        ? <Link key={v} role="tab" aria-selected={value === v} href={hrefFor(v)} className={cls(value === v)}>{l}</Link>
+        : <button key={v} role="tab" type="button" aria-selected={value === v} onClick={() => onChange?.(v)} className={cls(value === v)}>{l}</button>)}
+    </div>
+  );
+}
+
+/** Zähler in Tabs und Listen: ruhig, tabellarisch, nie nur Farbe. */
+export function Count({ n }: { n: number }) {
+  if (!n) return null;
+  return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-growth px-1.5 text-[12px] font-semibold text-ground">{n}</span>;
+}
+
+export function Loading() {
+  return <p className="flex items-center gap-2 text-muted" aria-busy="true"><Icon name="sync" size={20} className="animate-spin [animation-duration:1.4s]" />Lädt …</p>;
 }
 
 /** Zeigt ein lokal gespeichertes Foto. */
@@ -125,7 +199,47 @@ export function Photo({ id, alt }: { id: string; alt: string }) {
     repo.photo(id).then((b) => { if (b && alive) { u = URL.createObjectURL(b); setUrl(u); } });
     return () => { alive = false; if (u) URL.revokeObjectURL(u); };
   }, [repo, id]);
-  if (!url) return <div className="h-24 w-32 rounded-lg bg-surface-2" aria-label="Foto lädt" />;
+  if (!url) return <div className="h-24 w-32 rounded-md bg-concrete" aria-label="Foto lädt" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className="h-24 w-32 rounded-lg border border-line object-cover" />;
+  return <img src={url} alt={alt} className="h-24 w-32 rounded-md border border-line object-cover" />;
+}
+
+/** Zurück in die übergeordnete Liste; Kontext bleibt sichtbar. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="-ml-2 mb-0.5 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-[14px] font-medium text-muted hover:bg-selected hover:text-ink">
+      <Icon name="arrow-right" size={20} className="rotate-180" />{children}
+    </Link>
+  );
+}
+
+/** Fakten als Begriff/Wert-Paare. */
+export function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 md:gap-y-4 lg:grid-cols-3">
+      {items.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="text-[13px] font-medium text-muted">{k}</dt>
+          <dd className="mt-0.5 font-semibold">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Chronologischer Verlauf mit Autor und Zeitpunkt. */
+export function Timeline({ items, empty }: { items: { id: string; title: ReactNode; meta: string; note?: string | null }[]; empty: string }) {
+  if (!items.length) return <p className="text-[15px] text-muted">{empty}</p>;
+  return (
+    <ol className="relative ml-1.5 border-l-2 border-line">
+      {items.map((e) => (
+        <li key={e.id} className="relative pb-5 pl-5 last:pb-0">
+          <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-ground bg-surface" aria-hidden />
+          <p className="font-semibold">{e.title}</p>
+          <p className="text-[14px] text-muted">{e.meta}</p>
+          {e.note && <p className="mt-1 text-[15px]">{e.note}</p>}
+        </li>
+      ))}
+    </ol>
+  );
 }

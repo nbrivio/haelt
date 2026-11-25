@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type DependencyList, type ReactNode } from "react";
-import { LocalRepository, type Repository } from "@haelt/data";
-import type { Member, Organization } from "@haelt/domain";
+import { LocalRepository, type Repository } from "@a-real/data";
+import type { Member, Organization } from "@a-real/domain";
 
 interface AppState {
   repo: Repository;
@@ -14,7 +14,7 @@ interface AppState {
   tick: number;
 }
 const Ctx = createContext<AppState | null>(null);
-const USER_KEY = "haelt.demo.user";
+const USER_KEY = "a-real.demo.user";
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [repo, setRepo] = useState<Repository | null>(null);
@@ -32,7 +32,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const [o, ms] = await Promise.all([r.org(), r.members()]);
         if (!alive) return;
         setRepo(r); setOrg(o); setMembers(ms);
-        setMeId(sessionStorage.getItem(USER_KEY) ?? ms[0]?.id ?? null);
+        setMeId(sessionStorage.getItem(USER_KEY) ?? (ms.find((m) => m.role === "lead") ?? ms[0])?.id ?? null);
       } catch (e) {
         if (alive) setFailed(e instanceof Error ? e.message : "Unbekannter Fehler");
       }
@@ -47,13 +47,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   if (failed) {
     return (
-      <div role="alert" className="m-6 rounded-xl border border-line bg-surface p-6">
-        <h1 className="text-xl font-bold">Lokaler Speicher nicht verfügbar</h1>
-        <p className="mt-2 text-muted">hält. braucht den Browserspeicher (IndexedDB). Im privaten Modus oder bei gesperrtem Speicher funktioniert die Demo nicht. Details: {failed}</p>
+      <div role="alert" className="m-6 max-w-xl rounded-lg border border-line bg-surface p-6">
+        <h1 className="text-[22px] font-semibold">Der Browserspeicher ist gesperrt</h1>
+        <p className="mt-2 text-muted">a—real legt die Demo-Daten auf diesem Gerät ab. Im privaten Modus oder bei gesperrtem Speicher geht das nicht. Öffne die App in einem normalen Fenster. Details: {failed}</p>
       </div>
     );
   }
-  if (!value) return <div className="p-6 text-muted" aria-busy="true">Lädt …</div>;
+  if (!value) {
+    return (
+      <div className="grid min-h-dvh place-items-center" aria-busy="true" aria-label="a—real lädt">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/logos/mark-ground.svg" alt="" width={48} height={48} className="animate-pulse" />
+      </div>
+    );
+  }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

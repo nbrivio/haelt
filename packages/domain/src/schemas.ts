@@ -39,12 +39,37 @@ export const Member = Base.extend({
 });
 export type Member = z.infer<typeof Member>;
 
+/** WGS84, so wie Karte und Bundesdienste sie liefern. */
+export const GeoPoint = z.object({
+  lat: z.number().min(45.7).max(47.9),
+  lon: z.number().min(5.8).max(10.6),
+});
+export type GeoPoint = z.infer<typeof GeoPoint>;
+
+/** Eidgenössischer Gebäudeidentifikator aus dem GWR: nur Ziffern, höchstens 9 Stellen. */
+export const Egid = z.string().regex(/^[1-9]\d{0,8}$/, "EGID ungültig");
+
+/**
+ * Herkunft der Lage eines Standorts. «gwr»: amtlich (BFS, Gebäude- und Wohnungsregister),
+ * «manual»: von Hand gesetzt, «demo»: fiktive Demo-Daten. Wird in der Oberfläche immer angezeigt.
+ */
+export const GeoSource = z.enum(["gwr", "manual", "demo"]);
+export type GeoSource = z.infer<typeof GeoSource>;
+
 export const Location = Base.extend({
   parentId: z.string().nullable(),
   type: LocationType,
   name: z.string().min(1),
   code: z.string().min(1),
   archivedAt: z.string().nullable(),
+  /** Nur bei Gebäuden: Schlüssel zum amtlichen Register und später zum 3D-Modell (swissBUILDINGS3D). */
+  egid: Egid.nullable(),
+  point: GeoPoint.nullable(),
+  /** Amtliche Adressen; ein Gebäude kann mehrere Eingänge haben. */
+  addresses: z.array(z.string()),
+  geoSource: GeoSource.nullable(),
+  /** Wann die amtlichen Angaben abgerufen wurden (ISO). */
+  geoRetrievedAt: z.string().nullable(),
 });
 export type Location = z.infer<typeof Location>;
 
@@ -67,7 +92,7 @@ export type Asset = z.infer<typeof Asset>;
 export const AssetDraft = z.object({
   name: z.string().trim().min(1, "Name fehlt"),
   category: z.string().trim().min(1, "Kategorie fehlt"),
-  locationId: z.string().min(1, "Standort fehlt"),
+  locationId: z.string().min(1, "Wähle einen Ort"),
   condition: Condition,
   serialNumber: z.string().trim().nullable(),
   manufacturer: z.string().trim().nullable(),
@@ -93,6 +118,8 @@ export const Issue = Base.extend({
   status: IssueStatus,
   photoIds: z.array(z.string()),
   relatedOrderId: z.string().nullable(),
+  /** Begründung, wenn die Leitung eine Meldung ohne Auftrag schliesst. */
+  dismissReason: z.string().nullable().optional(),
 });
 export type Issue = z.infer<typeof Issue>;
 

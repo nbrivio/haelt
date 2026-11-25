@@ -1,13 +1,14 @@
 import { openDB, type IDBPDatabase } from "idb";
 import {
-  AssetDraft, IssueDraft, can, transitionOrder,
+  AssetDraft, ControlPlanDraft, IssueDraft, can, checkResults, conditionLabel, nextDue, transitionOrder, type Condition, type ControlPlan, type ControlRun, validateSiteDraft, type SiteDraft,
   type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderAction, type OrderEvent,
   type Organization, type WorkOrder,
-} from "@haelt/domain";
-import { DEMO_ORG_ID, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg } from "./seed";
-import type { OrderDraft, Repository, Result, StoredPhoto, SyncOperation } from "./types";
+} from "@a-real/domain";
+import { DEMO_ORG_ID, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg } from "./seed";
+import type { NewOrderDraft, OrderDraft, Repository, Result, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
-const STORES = ["org", "members", "locations", "assets", "assetEvents", "issues", "orders", "orderEvents", "photos", "outbox", "meta"] as const;
+const DB_VERSION = 3;
+const STORES = ["org", "members", "locations", "assets", "assetEvents", "issues", "orders", "orderEvents", "photos", "outbox", "meta", "controlPlans", "controlRuns"] as const;
 type Store = (typeof STORES)[number];
 
 const err = <T>(error: Exclude<Result<T>, { ok: true }>["error"], message?: string): Result<T> => ({ ok: false, error, message });
@@ -28,16 +29,37 @@ export function newQrToken(): string {
 export class LocalRepository implements Repository {
   private dbp: Promise<IDBPDatabase>;
   constructor(readonly orgId: string = DEMO_ORG_ID, userKey = "shared", private now: () => Date = () => new Date()) {
-    this.dbp = openDB(`haelt:${orgId}:${userKey}`, 1, {
-      upgrade(db) {
-        for (const s of STORES) {
-          if (s === "outbox") db.createObjectStore(s, { keyPath: "clientOperationId" });
-          else if (s === "meta") db.createObjectStore(s);
-          else db.createObjectStore(s, { keyPath: "id" });
+    this.dbp = openDB(`a-real:${orgId}:${userKey}`, DB_VERSION, {
+      async upgrade(db, oldVersion, _newVersion, tx) {
+        if (oldVersion < 1) {
+          for (const s of STORES) {
+            if (s === "outbox") db.createObjectStore(s, { keyPath: "clientOperationId" });
+            else if (s === "meta") db.createObjectStore(s);
+            else db.createObjectStore(s, { keyPath: "id" });
+          }
+        }
+        if (oldVersion >= 1 && oldVersion < 3) {
+          // v3: Kontrollen (Pläne und Durchgänge)
+          for (const s of ["controlPlans", "controlRuns"] as const) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: "id" });
+        }
+        if (oldVersion >= 1 && oldVersion < 2) {
+          // v2: Standorte kennen EGID, Koordinate, Adressen und Herkunft.
+          let cur = await tx.objectStore("locations").openCursor();
+          while (cur) {
+            await cur.update({ egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null, ...cur.value });
+            cur = await cur.continue();
+          }
         }
       },
     }).then(async (db) => {
-      if (orgId === DEMO_ORG_ID && !(await db.get("meta", "seeded"))) await seed(db);
+      if (orgId === DEMO_ORG_ID && !(await db.get("meta", "seeded"))) await seed(db, now());
+      // Bestehende Demo-Geräte erhalten die Demo-Kontrollen einmalig nach dem Update.
+      if (orgId === DEMO_ORG_ID && !(await db.get("meta", "controlsSeeded"))) {
+        const tx = db.transaction(["controlPlans", "meta"], "readwrite");
+        for (const p of demoControlPlans(now())) await tx.objectStore("controlPlans").put(p);
+        await tx.objectStore("meta").put(true, "controlsSeeded");
+        await tx.done;
+      }
       return db;
     });
   }
@@ -82,6 +104,37 @@ export class LocalRepository implements Repository {
   async photo(id: string) { return ((await (await this.dbp).get("photos", id)) as StoredPhoto | undefined)?.blob; }
   async outbox() { return (await this.all<SyncOperation>("outbox")).sort((a, b) => a.createdAt.localeCompare(b.createdAt)); }
 
+  async createSite(input: SiteDraft, actor: Member): Promise<Result<{ site: Location; children: Location[] }>> {
+    if (!this.mine(actor) || !can(actor.role, "site.configure")) return err("forbidden");
+    const db = await this.dbp;
+    const tx = db.transaction(["locations", "outbox"], "readwrite");
+    const existing = (await tx.objectStore("locations").getAll()) as Location[];
+    const check = validateSiteDraft(input, existing);
+    if (!check.ok) return { ok: false, error: "validation", message: check.problems[0]?.message, problems: check.problems };
+    const d = check.value;
+    const at = this.now().toISOString();
+    const site: Location = {
+      ...this.base(), parentId: null, type: "site", name: d.name, code: d.code, archivedAt: null,
+      egid: null, point: d.point, addresses: d.address ? [d.address] : [], geoSource: d.point ? "gwr" : null, geoRetrievedAt: d.point ? at : null,
+    };
+    const children: Location[] = [
+      ...d.buildings.map((b): Location => ({
+        ...this.base(), parentId: site.id, type: "building", name: b.name, code: b.code, archivedAt: null,
+        egid: b.egid, point: b.point, addresses: b.addresses, geoSource: b.geoSource, geoRetrievedAt: b.geoSource === "gwr" ? at : null,
+      })),
+      ...d.zones.map((z): Location => ({
+        ...this.base(), parentId: site.id, type: "zone", name: z.name, code: z.code, archivedAt: null,
+        egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null,
+      })),
+    ];
+    for (const l of [site, ...children]) {
+      await tx.objectStore("locations").put(l);
+      await tx.objectStore("outbox").put(this.op("location", l.id, "create", null, l));
+    }
+    await tx.done;
+    return ok({ site, children });
+  }
+
   async createAsset(input: AssetDraft, actor: Member): Promise<Result<Asset>> {
     if (!this.mine(actor) || !can(actor.role, "asset.create")) return err("forbidden");
     const parsed = AssetDraft.safeParse(input);
@@ -89,13 +142,13 @@ export class LocalRepository implements Repository {
     const d = parsed.data;
     const db = await this.dbp;
     const tx = db.transaction(["assets", "assetEvents", "locations", "outbox", "meta"], "readwrite");
-    if (!(await tx.objectStore("locations").get(d.locationId))) return err("notFound", "Standort unbekannt");
+    if (!(await tx.objectStore("locations").get(d.locationId))) return err("notFound", "Diesen Ort gibt es nicht mehr");
     const n = (((await tx.objectStore("meta").get("assetCounter")) as number | undefined) ?? 0) + 1;
     await tx.objectStore("meta").put(n, "assetCounter");
     const b = this.base();
     const asset: Asset = {
       ...b, ...d, serialNumber: d.serialNumber || null, manufacturer: d.manufacturer || null, notes: d.notes || null,
-      assetTag: `HT-${String(n).padStart(6, "0")}`, qrToken: newQrToken(),
+      assetTag: `INV-${String(n).padStart(4, "0")}`, qrToken: newQrToken(),
       assessedAt: d.condition === "unknown" ? null : b.createdAt, lifecycle: "active",
     };
     const ev: AssetEvent = { ...this.base(), assetId: asset.id, type: "created", summary: "Objekt erfasst", actorId: actor.id, relatedOrderId: null };
@@ -158,6 +211,41 @@ export class LocalRepository implements Repository {
     return ok({ issue, order });
   }
 
+  async assessAsset(assetId: string, expectedVersion: number, condition: Condition, note: string | null, actor: Member): Promise<Result<Asset>> {
+    if (!this.mine(actor) || !can(actor.role, "asset.edit")) return err("forbidden");
+    const db = await this.dbp;
+    const tx = db.transaction(["assets", "assetEvents", "outbox"], "readwrite");
+    const asset = (await tx.objectStore("assets").get(assetId)) as Asset | undefined;
+    if (!asset) return err("notFound");
+    if (asset.version !== expectedVersion) return err("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+    const t = this.now().toISOString();
+    const next: Asset = { ...asset, condition, assessedAt: condition === "unknown" ? asset.assessedAt : t, version: asset.version + 1, updatedAt: t };
+    const clean = note?.trim() || null;
+    const summary = `Zustand: ${conditionLabel[condition]}${clean ? ` · ${clean}` : ""}`;
+    const ev: AssetEvent = { ...this.base(), assetId, type: "conditionChanged", summary, actorId: actor.id, relatedOrderId: null };
+    await tx.objectStore("assets").put(next);
+    await tx.objectStore("assetEvents").put(ev);
+    await tx.objectStore("outbox").put(this.op("asset", assetId, "assess", asset.version, { condition, note: clean }));
+    await tx.done;
+    return ok(next);
+  }
+
+  async dismissIssue(issueId: string, reason: string, actor: Member): Promise<Result<Issue>> {
+    if (!this.mine(actor) || !can(actor.role, "issue.triage")) return err("forbidden");
+    const why = reason.trim();
+    if (!why) return err("reasonRequired", "Bitte kurz begründen, warum die Meldung geschlossen wird.");
+    const db = await this.dbp;
+    const tx = db.transaction(["issues", "outbox"], "readwrite");
+    const issue = (await tx.objectStore("issues").get(issueId)) as Issue | undefined;
+    if (!issue) return err("notFound");
+    if (issue.status !== "new" && issue.status !== "triaged") return err("conflict", "Meldung wurde bereits bearbeitet");
+    const next: Issue = { ...issue, status: "dismissed", dismissReason: why, version: issue.version + 1, updatedAt: this.now().toISOString() };
+    await tx.objectStore("issues").put(next);
+    await tx.objectStore("outbox").put(this.op("issue", issueId, "dismiss", issue.version, { reason: why }));
+    await tx.done;
+    return ok(next);
+  }
+
   async convertIssue(issueId: string, draft: OrderDraft, actor: Member): Promise<Result<WorkOrder>> {
     if (!this.mine(actor) || !can(actor.role, "issue.triage")) return err("forbidden");
     if (!draft.title.trim()) return err("validation", "Titel fehlt");
@@ -177,6 +265,25 @@ export class LocalRepository implements Repository {
     await tx.objectStore("orderEvents").put(this.orderEvent(order, "created", null, actor, "Aus Meldung"));
     await tx.objectStore("outbox").put(this.op("workOrder", order.id, "create", null, order));
     await tx.objectStore("outbox").put(this.op("issue", issue.id, "link", issue.version, { relatedOrderId: order.id }));
+    await tx.done;
+    return ok(order);
+  }
+
+  async createOrder(draft: NewOrderDraft, actor: Member): Promise<Result<WorkOrder>> {
+    if (!this.mine(actor) || !can(actor.role, "issue.triage")) return err("forbidden");
+    const title = draft.title.trim();
+    if (!title) return err("validation", "Der Titel fehlt");
+    const db = await this.dbp;
+    const tx = db.transaction(["orders", "orderEvents", "locations", "members", "outbox"], "readwrite");
+    if (!(await tx.objectStore("locations").get(draft.locationId))) return err("notFound", "Diesen Ort gibt es nicht mehr");
+    if (draft.ownerId) {
+      const owner = (await tx.objectStore("members").get(draft.ownerId)) as Member | undefined;
+      if (!owner?.active) return err("ownerInactive");
+    }
+    const order = this.newOrder({ title, locationId: draft.locationId, assetId: draft.assetId, priority: draft.priority, sourceIssueId: null, ownerId: draft.ownerId, dueAt: draft.dueAt });
+    await tx.objectStore("orders").put(order);
+    await tx.objectStore("orderEvents").put(this.orderEvent(order, "created", null, actor, null));
+    await tx.objectStore("outbox").put(this.op("workOrder", order.id, "create", null, order));
     await tx.done;
     return ok(order);
   }
@@ -218,17 +325,79 @@ export class LocalRepository implements Repository {
     return ok(next);
   }
 
+  async controlPlans() {
+    return (await this.all<ControlPlan>("controlPlans")).filter((p) => p.active).sort((a, b) => a.nextDueAt.localeCompare(b.nextDueAt));
+  }
+  async controlPlan(id: string) { return (await (await this.dbp).get("controlPlans", id)) as ControlPlan | undefined; }
+  async controlRuns(planId?: string) {
+    return (await this.all<ControlRun>("controlRuns")).filter((r) => !planId || r.planId === planId).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
+  }
+
+  async createControlPlan(input: ControlPlanDraft, actor: Member): Promise<Result<ControlPlan>> {
+    if (!this.mine(actor) || !can(actor.role, "control.plan")) return err("forbidden");
+    const parsed = ControlPlanDraft.safeParse(input);
+    if (!parsed.success) return err("validation", parsed.error.issues[0]?.message);
+    const d = parsed.data;
+    const db = await this.dbp;
+    const tx = db.transaction(["controlPlans", "locations", "outbox"], "readwrite");
+    if (!(await tx.objectStore("locations").get(d.locationId))) return err("notFound", "Diesen Ort gibt es nicht mehr");
+    const plan: ControlPlan = {
+      ...this.base(), name: d.name.trim(), kind: d.kind, locationId: d.locationId, intervalDays: d.intervalDays,
+      items: d.items.map((it) => ({ ...it, text: it.text.trim() })), active: true, lastRunAt: null, nextDueAt: d.firstDueAt,
+    };
+    await tx.objectStore("controlPlans").put(plan);
+    await tx.objectStore("outbox").put(this.op("controlPlan", plan.id, "create", null, plan));
+    await tx.done;
+    return ok(plan);
+  }
+
+  async completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member): Promise<Result<{ run: ControlRun; orders: WorkOrder[] }>> {
+    if (!this.mine(actor) || !can(actor.role, "control.run")) return err("forbidden");
+    const db = await this.dbp;
+    const tx = db.transaction(["controlPlans", "controlRuns", "orders", "orderEvents", "photos", "outbox"], "readwrite");
+    const plan = (await tx.objectStore("controlPlans").get(planId)) as ControlPlan | undefined;
+    if (!plan || !plan.active) return err("notFound");
+    if (plan.version !== expectedVersion) return err("conflict", "Diese Kontrolle wurde inzwischen auf einem anderen Gerät abgeschlossen.");
+    const check = checkResults(plan, results);
+    if (!check.ok) return err("validation", check.error === "defectNote" ? "Beschreibe jeden Mangel kurz." : "Beantworte jeden Prüfpunkt.");
+    const finished = this.now();
+    const stored = [] as ControlRun["results"];
+    const orders: WorkOrder[] = [];
+    for (const r of results) {
+      const photoIds = await this.storePhotos(tx, r.photos);
+      stored.push({ itemId: r.itemId, result: r.result, note: r.note?.trim() || null, photoIds });
+      if (r.result !== "defect") continue;
+      const item = plan.items.find((i) => i.id === r.itemId)!;
+      const due = new Date(finished); due.setDate(due.getDate() + 1); due.setHours(12, 0, 0, 0);
+      const order = this.newOrder({
+        title: `${r.note!.trim().slice(0, 70)}`, locationId: plan.locationId, assetId: null,
+        priority: item.critical ? "critical" : "high", sourceIssueId: null, ownerId: null, dueAt: item.critical ? null : due.toISOString(),
+      });
+      orders.push(order);
+      await tx.objectStore("orders").put(order);
+      await tx.objectStore("orderEvents").put(this.orderEvent(order, "created", null, actor, `Aus Kontrolle «${plan.name}»: ${item.text}`));
+      await tx.objectStore("outbox").put(this.op("workOrder", order.id, "create", null, order));
+    }
+    const run: ControlRun = { ...this.base(), planId, locationId: plan.locationId, actorId: actor.id, finishedAt: finished.toISOString(), results: stored, defectOrderIds: orders.map((o) => o.id) };
+    const next: ControlPlan = { ...plan, lastRunAt: run.finishedAt, nextDueAt: nextDue(finished, plan.intervalDays), version: plan.version + 1, updatedAt: run.finishedAt };
+    await tx.objectStore("controlRuns").put(run);
+    await tx.objectStore("controlPlans").put(next);
+    await tx.objectStore("outbox").put(this.op("controlRun", run.id, "create", null, run));
+    await tx.done;
+    return ok({ run, orders });
+  }
+
   async resetDemo() {
     if (this.orgId !== DEMO_ORG_ID) return;
     const db = await this.dbp;
     const tx = db.transaction([...STORES], "readwrite");
     for (const s of STORES) await tx.objectStore(s).clear();
     await tx.done;
-    await seed(db);
+    await seed(db, this.now());
   }
 }
 
-async function seed(db: IDBPDatabase) {
+async function seed(db: IDBPDatabase, now: Date) {
   const tx = db.transaction([...STORES], "readwrite");
   await tx.objectStore("org").put(demoOrg);
   for (const m of demoMembers) await tx.objectStore("members").put(m);
@@ -238,6 +407,8 @@ async function seed(db: IDBPDatabase) {
   for (const o of demoOrders) await tx.objectStore("orders").put(o);
   for (const i of demoIssues) await tx.objectStore("issues").put(i);
   await tx.objectStore("meta").put(demoAssets.length, "assetCounter");
+  for (const p of demoControlPlans(now)) await tx.objectStore("controlPlans").put(p);
+  await tx.objectStore("meta").put(true, "controlsSeeded");
   await tx.objectStore("meta").put(true, "seeded");
   await tx.done;
 }

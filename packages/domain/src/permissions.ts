@@ -6,7 +6,10 @@ export type Permission =
   | "issue.create"
   | "issue.triage"
   | "order.viewAll"
-  | "team.view";
+  | "team.view"
+  | "site.configure"
+  | "control.run"
+  | "control.plan";
 
 const MATRIX: Record<Permission, Role[]> = {
   "asset.create": ["lead", "caretaker"],
@@ -15,6 +18,9 @@ const MATRIX: Record<Permission, Role[]> = {
   "issue.triage": ["lead"],
   "order.viewAll": ["lead", "caretaker"],
   "team.view": ["lead", "caretaker", "cleaning"],
+  "site.configure": ["lead"],
+  "control.run": ["lead", "caretaker"],
+  "control.plan": ["lead"],
 };
 
 /** Standard ist «nein»: unbekannte Rechte oder Rollen ergeben false. */

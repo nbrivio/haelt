@@ -14,7 +14,7 @@ export const issueStatusLabel: Record<IssueStatus, string> = {
   new: "Neu", triaged: "Gesichtet", linked: "Auftrag erstellt", resolved: "Erledigt", dismissed: "Abgelehnt",
 };
 export const locationTypeLabel: Record<LocationType, string> = {
-  site: "Standort", building: "Gebäude", zone: "Aussenzone", floor: "Stockwerk", room: "Raum",
+  site: "Areal", building: "Gebäude", zone: "Aussenzone", floor: "Stockwerk", room: "Raum",
 };
 export const actionLabel: Record<OrderAction["type"], string> = {
   assign: "Übernehmen", start: "Starten", block: "Blockiert melden", unblock: "Weiterarbeiten",

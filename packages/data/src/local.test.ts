@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Member } from "@haelt/domain";
+import type { Member } from "@a-real/domain";
 import { LocalRepository } from "./local";
 
 let repo: LocalRepository;
@@ -23,7 +23,7 @@ const draft = { name: "Leiter", category: "Werkzeug", locationId: "b04-gr", cond
 describe("Objekte", () => {
   it("legt ein Objekt mit Etikett, Historie und Postausgang an", async () => {
     const a = val(await repo.createAsset(draft, care));
-    expect(a.assetTag).toBe("HT-000006");
+    expect(a.assetTag).toBe("INV-0006");
     expect(a.qrToken).toHaveLength(24);
     expect((await repo.assetByToken(a.qrToken))?.id).toBe(a.id);
     expect((await repo.assetEvents(a.id))[0]?.type).toBe("created");
@@ -78,5 +78,127 @@ describe("Meldung bis Abschluss", () => {
     const other = new LocalRepository(undefined, `iso${n++}`);
     expect(await other.assets()).toHaveLength(5);
     expect(await repo.assets()).toHaveLength(6);
+  });
+});
+
+describe("Standort-Onboarding", () => {
+  const site = {
+    name: "Schulanlage Nord", code: "NOR", address: "St. Gallerstrasse 58, 9325 Roggwil TG", point: { lat: 47.5, lon: 9.397 },
+    buildings: [{ key: "g1", name: "Schulhaus Nord", code: "N01", egid: "643972", point: { lat: 47.5, lon: 9.397 }, addresses: ["St. Gallerstrasse 58, 9325 Roggwil TG"], geoSource: "gwr" as const }],
+    zones: [{ key: "z1", name: "Pausenplatz Nord", code: "NZ1" }],
+  };
+  it("legt Standort, Gebäude mit EGID und Zone an und schreibt den Postausgang", async () => {
+    const r = val(await repo.createSite(site, lead));
+    expect(r.site).toMatchObject({ type: "site", parentId: null, geoSource: "gwr" });
+    expect(r.children.map((c) => [c.type, c.parentId, c.egid])).toEqual([["building", r.site.id, "643972"], ["zone", r.site.id, null]]);
+    expect(r.children[0]!.geoRetrievedAt).toBeTruthy();
+    expect((await repo.locations()).filter((l) => l.parentId === r.site.id)).toHaveLength(2);
+    expect((await repo.outbox()).filter((o) => o.entity === "location")).toHaveLength(3);
+  });
+  it("nur die Leitung darf Standorte einrichten", async () => {
+    expect(await repo.createSite(site, care)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+  it("schreibt bei Fehlern nichts und meldet alle Probleme", async () => {
+    const before = (await repo.locations()).length;
+    const r = await repo.createSite({ ...site, code: "ROG", zones: [{ key: "z1", name: "Platz", code: "B01" }] }, lead);
+    expect(r).toMatchObject({ ok: false, error: "validation" });
+    if (!r.ok) expect(r.problems?.length).toBe(2);
+    expect((await repo.locations()).length).toBe(before);
+    val(await repo.createSite(site, lead));
+    expect(await repo.createSite({ ...site, code: "NO2", buildings: [{ ...site.buildings[0]!, code: "N09" }], zones: [] }, lead)).toMatchObject({ ok: false, error: "validation" });
+  });
+});
+
+describe("Migration v1 → v2", () => {
+  it("ergänzt bestehende Standorte um die neuen Felder, ohne Daten zu verlieren", async () => {
+    const { openDB } = await import("idb");
+    const name = "a-real:org-mig:u";
+    const v1 = await openDB(name, 1, { upgrade(db) { for (const s of ["org", "members", "locations", "assets", "assetEvents", "issues", "orders", "orderEvents", "photos"]) db.createObjectStore(s, { keyPath: "id" }); db.createObjectStore("outbox", { keyPath: "clientOperationId" }); db.createObjectStore("meta"); } });
+    await v1.put("locations", { id: "l1", orgId: "org-mig", parentId: null, type: "site", name: "Alt", code: "ALT", archivedAt: null, createdAt: "", updatedAt: "", version: 3 });
+    v1.close();
+    const r = new LocalRepository("org-mig", "u");
+    const [l] = await r.locations();
+    expect(l).toMatchObject({ id: "l1", name: "Alt", version: 3, egid: null, point: null, addresses: [], geoSource: null });
+  });
+});
+
+describe("Auftrag direkt anlegen", () => {
+  it("Leitung legt einen Auftrag an, mit Verlauf und Postausgang", async () => {
+    const o = val(await repo.createOrder({ title: " Winterdienst ", locationId: "z01", assetId: null, priority: "high", ownerId: care.id, dueAt: "2026-11-26T05:00:00.000Z" }, lead));
+    expect(o).toMatchObject({ title: "Winterdienst", status: "assigned", priority: "high", sourceIssueId: null });
+    expect((await repo.orderEvents(o.id))[0]?.action).toBe("created");
+    expect((await repo.outbox()).some((x) => x.entityId === o.id)).toBe(true);
+  });
+  it("prüft Rechte, Titel und Ort", async () => {
+    const d = { title: "X", locationId: "z01", assetId: null, priority: "normal" as const, ownerId: null, dueAt: null };
+    expect(await repo.createOrder(d, care)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await repo.createOrder({ ...d, title: " " }, lead)).toMatchObject({ ok: false, error: "validation" });
+    expect(await repo.createOrder({ ...d, locationId: "nope" }, lead)).toMatchObject({ ok: false, error: "notFound" });
+  });
+});
+
+describe("Zustand beurteilen", () => {
+  it("setzt Zustand, Datum, Historie und Postausgang", async () => {
+    const a = val(await repo.createAsset({ ...draft, condition: "unknown" }, care));
+    const b = val(await repo.assessAsset(a.id, a.version, "poor", " Gurt ausgefranst ", care));
+    expect(b.condition).toBe("poor");
+    expect(b.assessedAt).not.toBeNull();
+    expect((await repo.assetEvents(a.id)).find((e) => e.type === "conditionChanged")?.summary).toBe("Zustand: Mangelhaft · Gurt ausgefranst");
+    expect((await repo.outbox()).some((o) => o.kind === "assess" && o.entityId === a.id)).toBe(true);
+  });
+  it("verweigert Reinigung und veraltete Stände", async () => {
+    const a = val(await repo.createAsset(draft, care));
+    expect((await repo.assessAsset(a.id, a.version, "good", null, clean)).ok).toBe(false);
+    val(await repo.assessAsset(a.id, a.version, "fair", null, care));
+    const stale = await repo.assessAsset(a.id, a.version, "good", null, care);
+    expect(stale.ok ? null : stale.error).toBe("conflict");
+  });
+});
+
+describe("Meldung schliessen", () => {
+  it("nur die Leitung, nur mit Begründung, nur offene Meldungen", async () => {
+    const issue = (await repo.issues()).find((i) => i.status === "new")!;
+    expect((await repo.dismissIssue(issue.id, "doppelt", care)).ok).toBe(false);
+    const empty = await repo.dismissIssue(issue.id, "  ", lead);
+    expect(empty.ok ? null : empty.error).toBe("reasonRequired");
+    const done = val(await repo.dismissIssue(issue.id, "Doppelt erfasst", lead));
+    expect(done.status).toBe("dismissed");
+    expect(done.dismissReason).toBe("Doppelt erfasst");
+    expect((await repo.dismissIssue(issue.id, "nochmals", lead)).ok).toBe(false);
+  });
+});
+
+describe("Kontrollen", () => {
+  it("Demo hat fällige Kontrollen, sortiert nach Fälligkeit", async () => {
+    const plans = await repo.controlPlans();
+    expect(plans.length).toBe(3);
+    expect(plans[0]!.nextDueAt <= plans[1]!.nextDueAt).toBe(true);
+  });
+  it("Durchgang macht aus Mängeln Aufträge (kritisch wo markiert) und setzt die nächste Fälligkeit", async () => {
+    const plan = (await repo.controlPlans()).find((p) => p.kind === "playground")!;
+    const results = plan.items.map((it, i) => ({ itemId: it.id, result: i === 0 ? "defect" as const : i === 3 ? "defect" as const : "ok" as const, note: i === 0 ? "Glasscherben beim Rutschbahnende" : i === 3 ? "Netz am Kletterturm eingerissen" : null, photos: [] }));
+    const { run, orders } = val(await repo.completeControl(plan.id, plan.version, results, care));
+    expect(orders.map((o) => o.priority)).toEqual(["critical", "high"]);
+    expect(run.defectOrderIds).toHaveLength(2);
+    const after = (await repo.controlPlan(plan.id))!;
+    expect(after.lastRunAt).toBe(run.finishedAt);
+    expect(new Date(after.nextDueAt) > new Date()).toBe(true);
+    expect((await repo.controlRuns(plan.id))).toHaveLength(1);
+    expect((await repo.outbox()).some((o) => o.entity === "controlRun")).toBe(true);
+    const stale = await repo.completeControl(plan.id, plan.version, results, care);
+    expect(stale.ok ? null : stale.error).toBe("conflict");
+  });
+  it("verlangt vollständige Antworten und Rechte", async () => {
+    const plan = (await repo.controlPlans())[0]!;
+    expect((await repo.completeControl(plan.id, plan.version, [], care)).ok).toBe(false);
+    const all = plan.items.map((it) => ({ itemId: it.id, result: "ok" as const, note: null, photos: [] }));
+    expect((await repo.completeControl(plan.id, plan.version, all, clean)).ok).toBe(false);
+    expect((await repo.completeControl(plan.id, plan.version, all.map((r, i) => (i ? r : { ...r, result: "defect" as const })), care)).ok).toBe(false);
+  });
+  it("nur die Leitung legt Pläne an", async () => {
+    const draft = { name: "Werkraum Maschinen", kind: "technical" as const, locationId: "b01-werk", intervalDays: 30, items: [{ id: "x1", text: "Not-Aus funktioniert" }], firstDueAt: new Date().toISOString() };
+    expect((await repo.createControlPlan(draft, care)).ok).toBe(false);
+    const p = val(await repo.createControlPlan(draft, lead));
+    expect((await repo.controlPlans()).some((x) => x.id === p.id)).toBe(true);
   });
 });

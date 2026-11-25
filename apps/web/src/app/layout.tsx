@@ -5,11 +5,16 @@ import { AppProvider } from "@/lib/app";
 import { Shell } from "@/components/shell";
 
 export const metadata: Metadata = {
-  title: { default: "hält.", template: "%s · hält." },
-  description: "Damit alles läuft. Betrieb, Inventar und Aufträge für Hauswartungsteams.",
-  icons: { icon: "/icon.svg" },
+  title: { default: "a—real", template: "%s · a—real" },
+  description: "Dein ganzes Areal. Ein System.",
+  applicationName: "a—real",
+  icons: {
+    icon: [{ url: "/brand/app-icons/favicon.svg", type: "image/svg+xml" }, { url: "/brand/app-icons/favicon.ico", sizes: "any" }],
+    apple: "/brand/app-icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: "a—real", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { themeColor: "#202520", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#161B19", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

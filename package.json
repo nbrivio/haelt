@@ -1,5 +1,5 @@
 {
-  "name": "haelt",
+  "name": "a-real",
   "private": true,
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {

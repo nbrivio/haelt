@@ -1,59 +1,136 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
 
-/* Industrial Humanism: Graphit, Signalorange, Beton, Papier. Nur semantische Tokens verwenden. */
+/*
+ * a—real Design Tokens v1.0.0 (Quelle: _Design/a-real-brand-kit/tokens/brand.css).
+ * Produkt: Light Theme. Dark Theme nur über data-theme="dark", noch nicht freigegeben.
+ * Schrift: Inter (mit optischer Grösse, ersetzt Inter Display) und IBM Plex Mono als
+ * bewusste Zwischenlösung, bis GT America lizenziert ist.
+ */
 :root {
-  --brand-graphite: #202520;
-  --brand-signal: #f96832;
-  --canvas: #faf9f5;
-  --surface: #ffffff;
-  --surface-2: #e8e6df;
-  --ink: #202520;
-  --muted: #565d55;
-  --line: #d9dad3;
-  --accent: #f96832;
-  --accent-on: #202520;
-  --success: #237047;
-  --warning: #925514;
-  --danger: #a52c36;
-  --unknown: #626962;
+  --ar-ground: #0b2d24;
+  --ar-growth: #d7ff2e;
+  --ar-concrete: #f3f1e8;
+  --ar-sky: #c8d8e6;
+  --ar-signal: #f6d544;
+  --ar-white: #ffffff;
+  --ar-ink: #17251f;
+  --ar-muted: #50645a;
+  --ar-border: #cdd5ce;
+  --ar-growth-tint: #eef8cb;
+  --ar-success: #246b47;
+  --ar-warning: #875500;
+  --ar-danger: #a22d32;
+  --ar-info: #245c82;
+
+  /*
+   * UI-Palette 1.1 (ADR 0009): ruhiger als die Kampagnenfarben. Graphit statt Ground-Fläche, weiches Lime
+   * statt Neon, helles, warmes Beige als Grund. Wortmarke, Signet und Kampagnen bleiben im Brand Kit 1.0.
+   */
+  --ar-ui-ink-strong: #161b19;
+  --ar-ui-accent: #e2f296;
+  --ar-ui-accent-strong: #d7ff2e;
+  --ar-ui-light: #f8f6f1;
+  --ar-ui-canvas: #f3f0e8;
+  --ar-ui-surface: #ffffff;
+  --ar-ui-surface-2: #e9e5db;
+  --ar-ui-text: #161b19;
+  --ar-ui-text-muted: #5e5b53;
+  --ar-ui-primary: #161b19;
+  --ar-ui-on-primary: #f5f6f3;
+  --ar-ui-selected: #f1f6dc;
+  --ar-ui-border: #e4dfd4;
+  /* Eingabegrenzen brauchen mindestens 3:1 gegen Weiss. */
+  --ar-ui-control: #8a867c;
+  --ar-ui-focus: var(--ar-info);
+
+  --ar-font-body: "GT America Standard", "Inter Variable", Inter, system-ui, sans-serif;
+  --ar-font-mono: "GT America Mono", "IBM Plex Mono", ui-monospace, monospace;
+  --ar-motion-fast: 120ms;
+  --ar-motion-normal: 200ms;
+  --ar-easing: cubic-bezier(0.2, 0, 0, 1);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #141814;
-    --surface: #202520;
-    --surface-2: #303630;
-    --ink: #faf9f5;
-    --muted: #b9bfb6;
-    --line: #414841;
-    --success: #8ddaa6;
-    --warning: #f2c779;
-    --danger: #ff9d9d;
-    --unknown: #a7b0a9;
-  }
+[data-theme="dark"] {
+  --ar-ui-canvas: #0b2d24;
+  --ar-ui-surface: #173b32;
+  --ar-ui-text: #f3f1e8;
+  --ar-ui-text-muted: #c8d8e6;
+  --ar-ui-primary: #d7ff2e;
+  --ar-ui-on-primary: #0b2d24;
+  --ar-ui-selected: #245143;
+  --ar-ui-border: #557369;
+  --ar-ui-control: #c8d8e6;
+  --ar-ui-focus: #d7ff2e;
 }
+
 @theme inline {
-  --color-graphite: var(--brand-graphite);
-  --color-signal: var(--brand-signal);
-  --color-canvas: var(--canvas);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-accent-on: var(--accent-on);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-danger: var(--danger);
-  --color-unknown: var(--unknown);
-  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* UI-Namen bleiben, Werte kommen aus der UI-Palette 1.1 */
+  --color-ground: var(--ar-ui-ink-strong);
+  --color-growth: var(--ar-ui-accent);
+  --color-growth-strong: var(--ar-ui-accent-strong);
+  --color-concrete: var(--ar-ui-light);
+  --color-surface-2: var(--ar-ui-surface-2);
+  --color-sky: var(--ar-sky);
+  --color-signal: var(--ar-signal);
+  --color-canvas: var(--ar-ui-canvas);
+  --color-surface: var(--ar-ui-surface);
+  --color-ink: var(--ar-ui-text);
+  --color-muted: var(--ar-ui-text-muted);
+  --color-line: var(--ar-ui-border);
+  --color-control: var(--ar-ui-control);
+  --color-selected: var(--ar-ui-selected);
+  --color-primary: var(--ar-ui-primary);
+  --color-on-primary: var(--ar-ui-on-primary);
+  --color-success: var(--ar-success);
+  --color-warning: var(--ar-warning);
+  --color-danger: var(--ar-danger);
+  --color-info: var(--ar-info);
+  --font-sans: var(--ar-font-body);
+  --font-mono: var(--ar-font-mono);
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --ease-ar: var(--ar-easing);
 }
-html { color-scheme: light dark; }
-body { background: var(--canvas); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ar-ui-canvas);
+  color: var(--ar-ui-text);
+  font-family: var(--ar-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--ar-ui-focus); outline-offset: 3px; }
+::selection { background: var(--ar-ui-accent); color: var(--ar-ui-ink-strong); }
+.tnum { font-variant-numeric: tabular-nums; }
+@keyframes ar-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ar-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes ar-draw { from { stroke-dashoffset: var(--ar-len, 600); } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
 @media print {
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; inset: 0 auto auto 0; }
 }
+
+/* Code-Marke gewählter Gebäude auf der Karte */
+.ar-code-marker {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--ar-ui-ink-strong);
+  color: var(--ar-ui-light);
+  font: 500 12px/16px var(--ar-font-mono);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.maplibregl-ctrl-attrib { font-size: 11px; }

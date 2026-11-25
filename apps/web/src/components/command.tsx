@@ -1,0 +1,131 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { can, statusLabel } from "@a-real/domain";
+import { useApp, useData } from "@/lib/app";
+import { locationPath } from "@/lib/format";
+import { cx, Icon, type IconName } from "./ui";
+
+interface Item { id: string; group: string; label: string; meta?: string; icon: IconName; href: string; keywords?: string }
+const Ctx = createContext<{ open(q?: string): void }>({ open: () => {} });
+export const useCommand = () => useContext(Ctx);
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+/**
+ * Befehlsleiste statt Menü: ein Feld für alles. Springen, finden, handeln.
+ * Öffnet mit ⌘K / Ctrl+K oder «/», und über das Dock.
+ */
+export function CommandProvider({ children }: { children: ReactNode }) {
+  const [isOpen, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const open = useCallback((initial = "") => { setQ(initial); setOpen(true); }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); open(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  const value = useMemo(() => ({ open }), [open]);
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      {isOpen && <Palette q={q} setQ={setQ} onClose={() => setOpen(false)} />}
+    </Ctx.Provider>
+  );
+}
+
+function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClose(): void }) {
+  const { me } = useApp();
+  const router = useRouter();
+  const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const [active, setActive] = useState(0);
+  const data = useData(async (r) => ({ locations: await r.locations(), orders: await r.orders(), assets: await r.assets(), plans: await r.controlPlans() }));
+
+  const items = useMemo<Item[]>(() => {
+    const out: Item[] = [
+      { id: "a-melden", group: "Handeln", label: "Meldung erfassen", icon: "plus", href: "/meldungen/neu", keywords: "schaden problem melden foto" },
+      { id: "a-scan", group: "Handeln", label: "Etikett scannen", icon: "qr", href: "/scan", keywords: "qr code inventar id" },
+      ...(can(me.role, "asset.create") ? [{ id: "a-objekt", group: "Handeln", label: "Objekt erfassen", icon: "inventory" as const, href: "/inventar/neu", keywords: "inventar neu gerät" }] : []),
+      ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
+      { id: "n-areal", group: "Springen", label: "Areal", meta: "3D-Übersicht", icon: "areal", href: "/", keywords: "start übersicht home heute" },
+      { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
+      { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },
+      { id: "n-kontrollen", group: "Springen", label: "Kontrollen", meta: "Spielplatz, Fluchtwege, Rundgänge", icon: "checklist", href: "/kontrollen", keywords: "prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg" },
+      { id: "n-inventar", group: "Springen", label: "Inventar", icon: "inventory", href: "/inventar", keywords: "objekte geräte" },
+      { id: "n-liste", group: "Springen", label: "Gebäude und Räume", meta: "als Liste", icon: "building", href: "/areal", keywords: "räume liste standorte" },
+      { id: "n-team", group: "Springen", label: "Team", icon: "users", href: "/team", keywords: "personen rolle wechseln" },
+    ];
+    if (!data) return out;
+    const { locations, orders, assets, plans } = data;
+    if (can(me.role, "control.run")) for (const p of plans) out.push({ id: `k-${p.id}`, group: "Kontrollen", label: `${p.name} durchführen`, meta: locationPath(p.locationId, locations), icon: "checklist", href: `/kontrollen/durchfuehren?id=${p.id}`, keywords: "kontrolle prüfen rundgang" });
+    for (const l of locations.filter((x) => x.type !== "site" && !x.archivedAt)) {
+      out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/?ort=${l.id}`, keywords: l.code });
+    }
+    const seeAll = can(me.role, "order.viewAll");
+    for (const o of orders.filter((x) => x.status !== "completed" && x.status !== "cancelled" && (seeAll || x.ownerId === me.id))) {
+      out.push({ id: `o-${o.id}`, group: "Aufträge", label: o.title, meta: `${statusLabel[o.status]} · ${locationPath(o.locationId, locations)}`, icon: "work-order", href: `/auftraege/detail?id=${o.id}` });
+    }
+    for (const a of assets) out.push({ id: `i-${a.id}`, group: "Objekte", label: a.name, meta: `${a.assetTag} · ${locationPath(a.locationId, locations)}`, icon: "inventory", href: `/inventar/objekt?id=${a.id}`, keywords: `${a.assetTag} ${a.serialNumber ?? ""} ${a.category}` });
+    return out;
+  }, [data, me]);
+
+  const needle = norm(q.trim());
+  const shown = needle
+    ? items.filter((i) => norm(`${i.label} ${i.meta ?? ""} ${i.keywords ?? ""}`).includes(needle))
+    : items.filter((i) => i.group === "Handeln" || i.group === "Springen");
+  const groups = [...new Set(shown.map((i) => i.group))].map((g) => ({ g, list: shown.filter((i) => i.group === g).slice(0, needle ? 6 : 10) }));
+  const flat = groups.flatMap((g) => g.list);
+  const go = (i: Item | undefined) => { if (!i) return; onClose(); router.push(i.href); };
+
+  useEffect(() => { input.current?.focus(); }, []);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setActive(0); }, [q]);
+
+  return (
+    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-ground/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Suchen und springen" onMouseDown={(e) => e.stopPropagation()}
+        className="w-full max-w-xl overflow-hidden rounded-lg border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Icon name="search" className="text-muted" />
+          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Was steht an? Ort, Auftrag, Objekt, Aktion …"
+            role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={flat[active] ? `${listId}-${flat[active]!.id}` : undefined}
+            className="h-16 min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-muted focus-visible:outline-none"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, flat.length - 1)); }
+              else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
+              else if (e.key === "Enter") { e.preventDefault(); go(flat[active]); }
+              else if (e.key === "Escape") onClose();
+            }} />
+          <kbd className="hidden rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-muted sm:block">esc</kbd>
+        </div>
+        <div id={listId} role="listbox" className="max-h-[60vh] overflow-auto py-2">
+          {flat.length === 0 && <p className="px-5 py-6 text-[15px] text-muted">Nichts gefunden für «{q.trim()}».</p>}
+          {groups.map(({ g, list }) => (
+            <div key={g} role="group" aria-label={g}>
+              <p className="px-5 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{g}</p>
+              {list.map((i) => {
+                const n = flat.indexOf(i);
+                return (
+                  <div key={i.id} id={`${listId}-${i.id}`} role="option" aria-selected={n === active}
+                    onMouseEnter={() => setActive(n)} onClick={() => go(i)}
+                    className={cx("mx-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-2", n === active && "bg-selected")}>
+                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-ground text-growth" : "bg-concrete text-ground")}><Icon name={i.icon} size={20} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{i.label}</span>
+                      {i.meta && <span className="block truncate text-[13px] text-muted">{i.meta}</span>}
+                    </span>
+                    {n === active && <Icon name="arrow-right" size={20} className="text-muted" />}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
