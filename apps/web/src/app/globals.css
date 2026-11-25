@@ -1,13 +1,12 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter/opsz.css";
+@import "@fontsource-variable/archivo/wdth.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
 @import "@fontsource/ibm-plex-mono/latin-500.css";
 
 /*
  * a—real Design Tokens v1.0.0 (Quelle: _Design/a-real-brand-kit/tokens/brand.css).
  * Produkt: Light Theme. Dark Theme nur über data-theme="dark", noch nicht freigegeben.
- * Schrift: Inter (mit optischer Grösse, ersetzt Inter Display) und IBM Plex Mono als
- * bewusste Zwischenlösung, bis GT America lizenziert ist.
+ * Schrift: Archivo (variable Strichstärke und Breite) und IBM Plex Mono, beide OFL (ADR 0011).
  */
 :root {
   --ar-ground: #0b2d24;
@@ -46,8 +45,9 @@
   --ar-ui-control: #8a867c;
   --ar-ui-focus: var(--ar-info);
 
-  --ar-font-body: "GT America Standard", "Inter Variable", Inter, system-ui, sans-serif;
-  --ar-font-mono: "GT America Mono", "IBM Plex Mono", ui-monospace, monospace;
+  /* Schrift (ADR 0011): Archivo statt GT America, frei lizenziert (OFL). Mono: IBM Plex Mono (OFL). */
+  --ar-font-body: "Archivo Variable", Archivo, system-ui, sans-serif;
+  --ar-font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --ar-motion-fast: 120ms;
   --ar-motion-normal: 200ms;
   --ar-easing: cubic-bezier(0.2, 0, 0, 1);

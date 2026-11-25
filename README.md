@@ -23,8 +23,7 @@ Bewusst noch nicht vorhanden:
 - **Kein Server, keine Anmeldung, keine Synchronisation.** Die zweite Person wird auf demselben Gerät simuliert (Team). Niemand wird benachrichtigt.
 - Kein Service Worker: installierbar, startet aber nicht ohne Netz.
 - Kein Arealplan, keine Rundgänge, Wartung, Reinigung, Rapporte, kein OCR, keine KI.
-- Schrift: Inter und IBM Plex Mono als Zwischenlösung, bis GT America lizenziert ist.
-
+- Schrift: Archivo und IBM Plex Mono, beide frei lizenziert (OFL, ADR 0011). GT America bleibt Option für später.
 ## Starten
 
 Voraussetzung: Node.js 22 oder neuer.
