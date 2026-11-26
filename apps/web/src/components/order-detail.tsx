@@ -7,6 +7,7 @@ import { fmtDateTime, isOverdue, locationCode, locationPath } from "@/lib/format
 import { preparePhoto } from "@/lib/photo";
 import { BackLink, Card, cx, Empty, Facts, Icon, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
 import { NextStep } from "./next-step";
+import { buildTour, nextInTour } from "./home/today";
 
 /** Ein Auftrag: nächster Schritt, Fakten, Verlauf. Ganze Seite auf dem Handy, rechte Spalte ab Tablet. */
 export function OrderDetail({ id, embedded = false, hideLocation = false }: { id: string; embedded?: boolean; hideLocation?: boolean }) {
@@ -14,8 +15,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false }: { id
   const data = useData(async (r) => {
     const order = await r.order(id);
     if (!order) return null;
-    const [events, locations, asset] = await Promise.all([r.orderEvents(id), r.locations(), order.assetId ? r.asset(order.assetId) : undefined]);
-    return { order, events, locations, asset };
+    const [events, locations, asset, orders, issues, assets, plans] = await Promise.all([r.orderEvents(id), r.locations(), order.assetId ? r.asset(order.assetId) : undefined, r.orders(), r.issues(), r.assets(), r.controlPlans()]);
+    return { order, events, locations, asset, orders, issues, assets, plans };
   }, [id]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,6 +27,9 @@ export function OrderDetail({ id, embedded = false, hideLocation = false }: { id
   const { order, events, locations, asset } = data;
   const actions = availableActions(order, me);
   const late = order.status !== "completed" && order.status !== "cancelled" && isOverdue(order.dueAt);
+  // Nach dem Abschluss: weiter im selben Gebäude, sonst das Dringendste (nur auf der eigenen Seite, in «Heute» rückt die Liste nach).
+  const doneForMe = actions.length === 0 || order.status === "review" || order.status === "completed";
+  const nextUp = !embedded && doneForMe ? nextInTour(buildTour({ orders: data.orders, issues: data.issues, locations, assets: data.assets, plans: data.plans, members }, me), order.locationId, locations, `o-${order.id}`) : undefined;
   const name = (mid: string | null) => members.find((m) => m.id === mid)?.displayName ?? "Niemand";
 
   const run = async (action: OrderAction, files: File[] = []): Promise<boolean> => {
@@ -52,9 +56,19 @@ export function OrderDetail({ id, embedded = false, hideLocation = false }: { id
 
       <Section title="Nächster Schritt">
         {actions.length === 0 ? <Empty title="Für dich gibt es hier nichts zu tun" shape="03-steps">Status: {statusLabel[order.status]}.</Empty> : (
-          <NextStep order={order} actions={actions} busy={busy} error={error} members={members} meId={me.id} lead={me.role === "lead"} run={run} />
+          <NextStep key={`${order.id}-${order.status}`} order={order} actions={actions} busy={busy} error={error} members={members} meId={me.id} lead={me.role === "lead"} run={run} />
         )}
       </Section>
+
+      {nextUp && (
+        <Link href={nextUp.href} className="mb-8 flex min-h-16 items-center gap-3 rounded-lg bg-ground px-4 py-3 text-concrete">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-semibold text-growth">Weiter{nextUp.same ? " im selben Gebäude" : ""}</span>
+            <span className="block truncate text-[16px] font-semibold"><span className="font-mono text-[13px] font-normal text-sky">{nextUp.code}</span> {nextUp.title}</span>
+          </span>
+          <Icon name="arrow-right" />
+        </Link>
+      )}
 
       <Card className="mb-10">
         <Facts items={[

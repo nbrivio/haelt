@@ -73,6 +73,17 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
   return { items, groups, team: teamOrders.map(fromOrder).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
 }
 
+/** Nächster Eintrag nach einem Abschluss: zuerst im selben Gebäude, sonst das Dringendste. */
+export function nextInTour(tour: Tour, locationId: string, locations: Location[], exceptKey?: string): (TourItem & { same: boolean }) | undefined {
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  let top = byId.get(locationId);
+  while (top && top.parentId && byId.get(top.parentId)?.type !== "site") top = byId.get(top.parentId);
+  const same = tour.groups.find((g) => g.id === top?.id)?.items.find((i) => i.key !== exceptKey);
+  if (same) return { ...same, same: true };
+  const any = tour.items.find((i) => i.key !== exceptKey);
+  return any ? { ...any, same: false } : undefined;
+}
+
 /** Eine Zeile im Einheitsformat: Ortsnummer · Titel und Zustand · Aktion oder Pfeil. */
 export function TourRow({ item: it, href, current, isNow }: { item: TourItem; href: string; current?: boolean; isNow?: boolean }) {
   return (

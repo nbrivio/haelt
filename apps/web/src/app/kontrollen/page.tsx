@@ -21,7 +21,7 @@ export default function ControlsPage() {
   );
   return (
     <>
-      <PageHeader title="Kontrollen" eyebrow="Wiederkehrende Prüfungen und Rundgänge">
+      <PageHeader title="Kontrollen" eyebrow="Wiederkehrende Kontrollen">
         {canPlan && <LinkButton href="/kontrollen/neu" variant="primary"><Icon name="plus" size={20} />Kontrolle anlegen</LinkButton>}
       </PageHeader>
       {data.plans.length === 0 ? (

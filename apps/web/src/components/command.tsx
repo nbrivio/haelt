@@ -50,7 +50,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "a-scan", group: "Handeln", label: "Etikett scannen", icon: "qr", href: "/scan", keywords: "qr code inventar id" },
       ...(can(me.role, "asset.create") ? [{ id: "a-objekt", group: "Handeln", label: "Objekt erfassen", icon: "inventory" as const, href: "/inventar/neu", keywords: "inventar neu gerät" }] : []),
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
-      { id: "n-heute", group: "Springen", label: "Heute", meta: "Rundgang durch den Tag", icon: "calendar", href: "/", keywords: "start übersicht home rundgang" },
+      { id: "n-heute", group: "Springen", label: "Heute", meta: "Dein Tag nach Gebäude", icon: "calendar", href: "/", keywords: "start übersicht home rundgang" },
       { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
       { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },
       { id: "n-kontrollen", group: "Springen", label: "Kontrollen", meta: "Spielplatz, Fluchtwege, Rundgänge", icon: "checklist", href: "/kontrollen", keywords: "prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg" },

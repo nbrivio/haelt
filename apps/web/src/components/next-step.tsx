@@ -28,7 +28,10 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
   order: WorkOrder; actions: ActionType[]; busy: boolean; error: string | null; members: Member[]; meId: string; lead: boolean;
   run(a: OrderAction, files?: File[]): Promise<boolean>;
 }) {
-  const [mode, setMode] = useState<ActionType | null>(null);
+  const primary0 = primaryAction(actions, order);
+  // In einem Zug: wer am Auftrag arbeitet, sieht den Abschluss direkt (Text, Foto, fertig), ohne weiteren Tipp.
+  const direct: ActionType | null = order.status === "inProgress" && order.ownerId === meId && (primary0 === "complete" || primary0 === "submit") ? primary0 : null;
+  const [mode, setMode] = useState<ActionType | null>(direct);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const critical = order.priority === "critical";
@@ -58,17 +61,25 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
         <p className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name={icons[mode]} size={16} />{actionLabel[mode]}</p>
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label={p.question} hint={p.hint}>
-          <textarea className={cx(inputCls, "text-[17px]")} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={p.placeholder} autoFocus />
+          <textarea className={cx(inputCls, "text-[17px]")} rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={p.placeholder} autoFocus={mode !== direct} />
         </Field>
+        {(mode === "complete" || mode === "submit") && (
+          <div className="-mt-3 mb-5 flex flex-wrap gap-1.5" aria-label="Schnellantworten">
+            {["Repariert", "Ersetzt", "Gereinigt", "Kontrolliert, in Ordnung"].map((q) => (
+              <button key={q} type="button" aria-pressed={text === q} onClick={() => setText(text === q ? "" : q)}
+                className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", text === q ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{q}</button>
+            ))}
+          </div>
+        )}
         {p.photo && <PhotoField files={files} onChange={setFiles} label="Foto als Nachweis" optional={!needPhoto} required={needPhoto}
           hint={needPhoto ? "Kritische Aufträge brauchen ein Foto. Nur den Zustand fotografieren, keine Personen." : undefined} />}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#161B19] dark:hover:!bg-[#ffb3ac]")}>
             {busy ? "Wird gespeichert …" : p.confirm}
           </Button>
-          <Button variant="quiet" onClick={close} className="w-full sm:w-auto">Zurück</Button>
+          <Button variant="quiet" onClick={close} className="w-full sm:w-auto">{mode === direct ? "Andere Schritte" : "Zurück"}</Button>
         </div>
-        {!ready && <p className="mt-3 text-[13px] text-muted">{needPhoto && !files.length && text.trim() ? "Es fehlt noch das Foto." : "Bitte zuerst die Frage oben beantworten."}</p>}
+        {!ready && <p className="mt-3 text-[13px] text-muted">{needPhoto && !files.length && text.trim() ? "Es fehlt noch das Foto." : "Tippe eine Schnellantwort an oder schreib kurz, was gemacht wurde."}</p>}
       </form>
     );
   }

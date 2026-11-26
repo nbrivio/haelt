@@ -6,6 +6,7 @@ import { roleLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { CommandProvider, useCommand } from "./command";
 import { FeedbackSheet } from "./feedback";
+import { OfflineBar, OfflineReady } from "./offline";
 import { Sheet } from "./sheet";
 import { cx, Icon } from "./ui";
 import { initials } from "./who";
@@ -21,6 +22,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const home = path === "/";
   return (
     <CommandProvider>
+      <OfflineReady />
       <Layer>{children}</Layer>
       <Dock home={home} />
     </CommandProvider>
@@ -49,6 +51,7 @@ function Layer({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => open()} aria-label="Suchen und springen" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:bg-selected md:hidden"><Icon name="search" size={20} /></button>
           <Profile />
         </div>
+        <OfflineBar />
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-3 md:px-8 md:pt-6">{children}</main>
     </div>

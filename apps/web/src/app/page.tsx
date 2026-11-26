@@ -9,7 +9,7 @@ import { arealElements } from "@/lib/areal";
 import { locationPath } from "@/lib/format";
 import { useSplit } from "@/lib/media";
 import { useWeather } from "@/lib/weather";
-import { buildTour, Hint, Next, NowBlock, TourList, type TourItem } from "@/components/home/today";
+import { buildTour, Hint, Next, NowBlock, nextInTour, TourList, type TourItem } from "@/components/home/today";
 import { Lageplan } from "@/components/lageplan";
 import { IssueCard } from "@/components/issues";
 import { OrderDetail } from "@/components/order-detail";
@@ -50,7 +50,10 @@ function Heute() {
   const early = (a: (typeof alerts)[number]) => a.dayIndex === 0 && (a.kind === "snow" || a.kind === "frost") && now.getHours() < 10;
   const hints = [...alerts].sort((a, b) => Number(early(b)) - Number(early(a)) || Number(b.severity === "danger") - Number(a.severity === "danger") || a.dayIndex - b.dayIndex);
   const everything = [...tour.items, ...tour.team];
-  const picked = everything.find((i) => i.key === params.get("w")) ?? tour.now;
+  // Gewählter Eintrag; ist er erledigt und damit aus dem Rundgang, rückt der nächste im selben Gebäude nach.
+  const wanted = params.get("w");
+  const gone = wanted?.startsWith("o-") ? data.orders.find((o) => `o-${o.id}` === wanted) : undefined;
+  const picked = everything.find((i) => i.key === wanted) ?? (gone ? nextInTour(tour, gone.locationId, data.locations) : undefined) ?? tour.now;
   const ordersHref = can(me.role, "order.viewAll") ? "/auftraege?f=team" : "/auftraege";
   const real = !!site.point && elements.some((e) => e.location.point);
   const topOf = (locationId: string) => {
