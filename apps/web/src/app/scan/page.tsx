@@ -108,8 +108,8 @@ function Scan() {
           {can(me.role, "asset.create") && <Link href="/inventar/neu" className="font-semibold underline underline-offset-4">Neues Objekt erfassen</Link>}
         </Notice>
       )}
-      {state === "denied" && <Notice tone="warning">Die Kamera ist nicht freigegeben. Erlaube den Zugriff in den Einstellungen des Browsers oder gib die Inventar-ID unten ein.</Notice>}
-      {state === "nocamera" && <Notice>Dieses Gerät gibt keine Kamera frei. Gib die Inventar-ID unten ein; sie steht gross auf jedem Etikett.</Notice>}
+      {state === "denied" && <Notice tone="warning">Kamera nicht freigegeben. Zugriff im Browser erlauben oder Inventar-ID eingeben.</Notice>}
+      {state === "nocamera" && <Notice>Keine Kamera verfügbar. Inventar-ID eingeben, sie steht auf dem Etikett.</Notice>}
 
       <div className="relative mb-6 overflow-hidden rounded-lg bg-ground">
         <video ref={video} muted playsInline className={state === "scanning" ? "aspect-[3/4] w-full object-cover sm:aspect-[4/3]" : "hidden"} />

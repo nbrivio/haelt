@@ -11,22 +11,16 @@ const icons: Record<ActionType, IconName> = {
   assign: "user", start: "maintenance", block: "alert", unblock: "arrow-right", submit: "inspection",
   complete: "check", approve: "check", reject: "close", reopen: "sync", cancel: "close",
 };
-const after: Partial<Record<ActionType, string>> = {
-  start: "Status wechselt auf «In Arbeit». Alle sehen, dass du dran bist.",
-  submit: "Eine zweite Person prüft und bestätigt den Abschluss.",
-  complete: "Der Auftrag ist danach erledigt und steht in der Historie des Ortes.",
-  approve: "Der Auftrag gilt danach als erledigt.",
-  unblock: "Der Auftrag geht zurück in Arbeit.",
-  assign: "Die Person sieht den Auftrag danach unter «Für dich».",
-};
 
 /**
  * Nächster Schritt: genau eine Hauptaktion, gross und eindeutig. Weitere Schritte ruhig daneben.
  * Schritte mit Text stellen ihre eigene Frage, statt alles in ein Feld «Notiz» zu schreiben.
  */
-export function NextStep({ order, actions, busy, error, members, meId, lead, run }: {
+export function NextStep({ order, actions, busy, error, members, meId, lead, run, hero = false }: {
   order: WorkOrder; actions: ActionType[]; busy: boolean; error: string | null; members: Member[]; meId: string; lead: boolean;
   run(a: OrderAction, files?: File[]): Promise<boolean>;
+  /** «Heute»: Starten und Übernehmen stehen schon oben auf der Fläche. */
+  hero?: boolean;
 }) {
   const primary0 = primaryAction(actions, order);
   // In einem Zug: wer am Auftrag arbeitet, sieht den Abschluss direkt (Text, Foto, fertig), ohne weiteren Tipp.
@@ -60,7 +54,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
       <form className="rounded-lg border-2 border-ground bg-surface p-4 md:p-6 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (ready) void confirm(); }}>
         <p className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-muted"><Icon name={icons[mode]} size={16} />{actionLabel[mode]}</p>
         {error && <Notice tone="danger">{error}</Notice>}
-        <Field label={p.question} hint={p.hint}>
+        <Field label={p.question} hint={p.hint || undefined}>
           <textarea className={cx(inputCls, "text-[17px]")} rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={p.placeholder} autoFocus={mode !== direct} />
         </Field>
         {(mode === "complete" || mode === "submit") && (
@@ -72,24 +66,27 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
           </div>
         )}
         {p.photo && <PhotoField files={files} onChange={setFiles} label="Foto als Nachweis" optional={!needPhoto} required={needPhoto}
-          hint={needPhoto ? "Kritische Aufträge brauchen ein Foto. Nur den Zustand fotografieren, keine Personen." : undefined} />}
+          hint={needPhoto ? "Pflicht bei kritischen Aufträgen. Keine Personen fotografieren." : undefined} />}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#161B19] dark:hover:!bg-[#ffb3ac]")}>
-            {busy ? "Wird gespeichert …" : p.confirm}
+          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#0A2724] dark:hover:!bg-[#ffb3ac]")}>
+            {busy ? "Speichert …" : p.confirm}
           </Button>
           <Button variant="quiet" onClick={close} className="w-full sm:w-auto">{mode === direct ? "Andere Schritte" : "Zurück"}</Button>
         </div>
-        {!ready && <p className="mt-3 text-[13px] text-muted">{needPhoto && !files.length && text.trim() ? "Es fehlt noch das Foto." : "Tippe eine Schnellantwort an oder schreib kurz, was gemacht wurde."}</p>}
+        {!ready && <p className="mt-3 text-[13px] text-muted">{needPhoto && !files.length && text.trim() ? "Foto fehlt." : "Text fehlt."}</p>}
       </form>
     );
   }
 
   const others = secondary.filter((a) => a !== "cancel");
+  const above = hero && (primary === "start" || (primary === "assign" && !lead));
+  const top = (primary && !above) || error || critical;
+  if (!top && !others.length && !secondary.includes("cancel")) return null;
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface">
-      {(primary || error || critical) && <div className="p-4 md:p-6">
+      {top && <div className="p-4 md:p-6">
         {error && <Notice tone="danger">{error}</Notice>}
-        {critical && <Notice tone="warning">Kritischer Auftrag: Abschluss nur mit Foto und Prüfung durch eine zweite Person.</Notice>}
+        {critical && <Notice tone="warning">Kritisch: Abschluss mit Foto und Prüfung durch eine zweite Person.</Notice>}
         {primary === "assign" && lead ? (
           <>
             <p className="mb-3 text-[15px] font-semibold">{order.ownerId ? "Neu zuweisen" : "Wer übernimmt?"}</p>
@@ -105,17 +102,16 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
               ))}
             </ul>
           </>
-        ) : primary && (
+        ) : primary && !above && (
           <>
             <Button variant="primary" disabled={busy} onClick={() => trigger(primary)} className="min-h-14 w-full text-[17px] sm:w-auto sm:min-w-64">
               <Icon name={icons[primary]} />{primary === "assign" ? "Übernehmen" : actionLabel[primary]}
             </Button>
-            {after[primary] && <p className="mt-2 text-[14px] text-muted">{after[primary]}</p>}
           </>
         )}
       </div>}
       {(others.length > 0 || secondary.includes("cancel")) && (
-        <div className={cx("flex flex-wrap items-center gap-1 px-2 py-2 md:px-4", (primary || error || critical) && "border-t border-line")}>
+        <div className={cx("flex flex-wrap items-center gap-1 px-2 py-2 md:px-4", top && "border-t border-line")}>
           {others.map((a) => (
             <Button key={a} variant="quiet" disabled={busy} onClick={() => trigger(a)} className="min-h-11 text-[14px]"><Icon name={icons[a]} size={20} />{a === "assign" ? "Übernehmen" : actionLabel[a]}</Button>
           ))}

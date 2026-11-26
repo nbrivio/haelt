@@ -45,7 +45,7 @@ function Orders() {
   const rows = visible
     .filter((o) => (f === "erledigt" ? isTerminal(o) : !isTerminal(o) && (f === "team" || o.ownerId === me.id)))
     .sort(f === "erledigt" ? (a, b) => b.updatedAt.localeCompare(a.updatedAt) : (a, b) => workRank(a, me.id) - workRank(b, me.id));
-  const empty = { eingang: "", meine: "Dir ist kein offener Auftrag zugewiesen.", team: "Im Team ist nichts offen.", erledigt: "Noch nichts abgeschlossen." }[f];
+  const empty = { eingang: "", meine: "Nichts zugewiesen.", team: "Im Team ist nichts offen.", erledigt: "Noch nichts abgeschlossen." }[f];
 
   const header = (
     <>
@@ -81,7 +81,7 @@ function Orders() {
               </>
             ) : rows.length ? (
               <List label="Aufträge">{rows.map((o) => <OrderRow key={o.id} order={o} locations={data.locations} members={members} compact current={o.id === pickedOrder?.id} href={`/auftraege?f=${f}&id=${o.id}`} />)}</List>
-            ) : <Empty title={empty} shape="03-steps">{!seeAll && f === "meine" ? "Du siehst die Aufträge, die dir zugewiesen sind." : null}</Empty>}
+            ) : <Empty title={empty} shape="03-steps">{!seeAll && f === "meine" ? "Nur dir zugewiesene Aufträge." : null}</Empty>}
           </div>
           <section aria-label={f === "eingang" ? "Meldung sichten" : "Auftrag"} className="sticky top-20 min-w-0 md:max-h-[calc(100dvh-96px)] md:overflow-auto md:overscroll-contain md:pb-32 [scrollbar-width:thin]">
             {f === "eingang"
@@ -94,7 +94,7 @@ function Orders() {
                     )}
                   </>
                 )
-                : <Empty title="Nichts zu sichten" shape="06-route">{triage ? "Sobald etwas gemeldet wird, sichtest du es hier." : "Die Leitung macht aus Meldungen Aufträge."}</Empty>
+                : <Empty title="Nichts zu sichten" shape="06-route">{triage ? "Noch nichts gemeldet." : "Die Leitung sichtet Meldungen."}</Empty>
               : pickedOrder
                 ? <div className="rounded-lg border border-line bg-canvas p-4 lg:p-6"><OrderDetail key={pickedOrder.id} id={pickedOrder.id} embedded /></div>
                 : <Empty title="Kein Auftrag gewählt" shape="03-steps">Wähle links einen Auftrag.</Empty>}
@@ -124,7 +124,7 @@ function Orders() {
       ) : rows.length ? (
         <List label="Aufträge">{rows.map((o) => <OrderRow key={o.id} order={o} locations={data.locations} members={members} />)}</List>
       ) : (
-        <Empty title={empty} shape="03-steps">{!seeAll && f === "meine" ? "Du siehst die Aufträge, die dir zugewiesen sind." : null}</Empty>
+        <Empty title={empty} shape="03-steps">{!seeAll && f === "meine" ? "Nur dir zugewiesene Aufträge." : null}</Empty>
       )}
     </>
   );

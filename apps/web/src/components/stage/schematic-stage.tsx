@@ -8,7 +8,7 @@ import { Pin } from "./pin";
 import { StageControls } from "./controls";
 
 const C = {
-  plate: "#C8D8E6", plateSide: "#A9BCCD", grid: "#E3ECF4", line: "#161B19",
+  plate: "#C8D8E6", plateSide: "#A9BCCD", grid: "#E3ECF4", line: "#0A2724",
   top: "#FFFFFF", sideLight: "#F3F1E8", sideDark: "#DAD7CB",
   selTop: "#D7FF2E", selLight: "#C5EB22", selDark: "#A6C81A", zone: "#EEF8CB",
 };

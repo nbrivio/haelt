@@ -67,7 +67,7 @@ export default function TeamPage() {
             return (
               <li key={m.id} className={cx("flex flex-col gap-4 rounded-lg border bg-surface p-4", m.id === me.id ? "border-2 border-primary" : "border-line")}>
                 <div className="flex items-center gap-3">
-                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", m.id === me.id ? "bg-growth text-[#161B19]" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
+                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", m.id === me.id ? "bg-growth text-[#0A2724]" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] font-semibold">{m.displayName}{m.id === me.id && <span className="font-normal text-muted"> · du</span>}</span>
                     <span className="block text-[14px] text-muted">{roleLabel[m.role]}</span>
@@ -102,7 +102,7 @@ export default function TeamPage() {
           </fieldset>
           <fieldset>
             <legend className="mb-1 text-[15px] font-semibold">Darstellung</legend>
-            <p className="mb-3 text-[14px] text-muted">Dunkel blendet weniger, zum Beispiel am frühen Morgen. Gilt nur für dieses Gerät.</p>
+            <p className="mb-3 text-[14px] text-muted">Gilt nur für dieses Gerät.</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Darstellung">
               {THEMES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)} className={choice(theme === k)}>{l}</button>)}
             </div>
@@ -125,7 +125,7 @@ export default function TeamPage() {
 
       <Section title="Rückmeldungen zum Test" aside={notes.length ? `${notes.length}` : undefined}>
         <Card>
-          <p className="mb-4 text-[15px]">Was stört, fehlt oder gefällt: direkt hier festhalten. Die Rückmeldungen bleiben auf diesem Gerät, bis ihr sie teilt.</p>
+          <p className="mb-4 text-[15px]">Bleibt auf diesem Gerät, bis ihr sie teilt.</p>
           <div className="mb-4 flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => setWriting(true)}><Icon name="message" size={20} />Rückmeldung geben</Button>
             {notes.length > 0 && <Button onClick={() => void share()}><Icon name="export" size={20} />{copied ? "Kopiert" : "Alle teilen oder kopieren"}</Button>}
@@ -153,7 +153,7 @@ export default function TeamPage() {
         <Card>
           <p className="mb-4 flex gap-2 text-[15px]">
             <Icon name="offline" size={20} className="mt-0.5 shrink-0 text-muted" />
-            <span>Es ist noch kein Server verbunden. Alles, was ihr erfasst, liegt sicher auf diesem Gerät und wird übertragen, sobald die Verbindung steht. Niemand sonst sieht es bis dahin.</span>
+            <span>Kein Server verbunden. Alles liegt auf diesem Gerät, niemand sonst sieht es.</span>
           </p>
           {pending.length === 0 ? <p className="text-[15px] text-muted">Keine offenen Änderungen.</p> : (
             <ol className="max-h-72 overflow-auto rounded-md border border-line">
@@ -171,7 +171,7 @@ export default function TeamPage() {
       {org.isDemo && (
         <Section title="Demo">
           <Card className="bg-surface-2">
-            <p className="mb-3 text-[15px]">Das Team wird auf diesem Gerät simuliert. Personen wechselst du oben rechts. Eigene Konten mit PIN kommen mit dem Server.</p>
+            <p className="mb-3 text-[15px]">Demo: Das Team ist auf diesem Gerät simuliert. Person wechseln: oben rechts.</p>
             <Button variant="quiet" className="-ml-3 !text-danger"
               onClick={async () => { if (window.confirm("Alle Demo-Änderungen auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")) { await repo.resetDemo(); refresh(); } }}>
               Demo-Daten zurücksetzen

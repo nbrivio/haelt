@@ -33,7 +33,7 @@ export default function NewAssetPage() {
 
   const save = async () => {
     const res = await repo.createAsset({ name, category, locationId, condition, serialNumber: serial || null, manufacturer: null, notes: null }, me);
-    if (!res.ok) { setError(res.message ?? "Das Objekt konnte nicht gespeichert werden."); return; }
+    if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
     refresh();
     router.push(`/inventar/objekt?id=${res.value.id}`);
   };
@@ -55,7 +55,7 @@ export default function NewAssetPage() {
       </fieldset>
       <LocationPicker locations={locations} value={locationId} onChange={setLocationId} />
       <ConditionPicker value={condition} onChange={setCondition} withUnknown />
-      <Field label="Seriennummer" hint="Freiwillig. Hilft, Doppelerfassungen zu erkennen."><input className={inputCls} value={serial} onChange={(e) => setSerial(e.target.value)} /></Field>
+      <Field label="Seriennummer" hint="Freiwillig."><input className={inputCls} value={serial} onChange={(e) => setSerial(e.target.value)} /></Field>
       {dup && <Notice tone="warning">Diese Seriennummer gehört bereits zu <Link className="font-semibold underline underline-offset-4" href={`/inventar/objekt?id=${dup.id}`}>{dup.name} ({dup.assetTag})</Link>. Speichere nur, wenn es wirklich ein zweites Objekt ist.</Notice>}
       <datalist id="ar-categories">{CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
       <div className="flex flex-wrap gap-2"><Button variant="primary" type="submit">Speichern und Etikett erzeugen</Button><LinkButton href="/inventar" variant="quiet">Abbrechen</LinkButton></div>

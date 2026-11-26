@@ -41,24 +41,21 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="who-title"
-      className="fixed inset-0 z-[6000] overflow-auto bg-canvas motion-safe:animate-[ar-fade_160ms_ease-out]">
+      className="fixed inset-0 z-[6000] overflow-auto bg-stage text-stage-text motion-safe:animate-[ar-fade_160ms_ease-out]">
       <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),20px)] md:justify-center md:py-12">
         <div className="mb-8 flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={96} height={27} className="dark:hidden" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={96} height={27} className="hidden dark:block" />
-          <span className="h-6 w-px bg-line" aria-hidden />
-          <span className="truncate text-[15px] font-medium">{org.name}</span>
-          {org.isDemo && <span className="shrink-0 rounded-sm border border-control px-1.5 py-0.5 text-[11px] font-medium text-muted">Demo</span>}
+          <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={96} height={27} />
+          <span className="h-6 w-px bg-stage-line" aria-hidden />
+          <span className="truncate text-[15px] text-stage-muted">{org.name}</span>
+          {org.isDemo && <span className="shrink-0 rounded-sm border border-stage-line px-1.5 py-0.5 text-[11px] font-medium text-stage-muted">Demo</span>}
           {onCancel && (
-            <button type="button" onClick={onCancel} aria-label="Schliessen, weiter wie bisher" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink">
+            <button type="button" onClick={onCancel} aria-label="Schliessen, weiter wie bisher" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stage-line hover:bg-stage-2">
               <Icon name="close" size={20} />
             </button>
           )}
         </div>
-        <h1 id="who-title" className="text-[30px] font-bold leading-[1.1] tracking-[-0.03em] md:text-[36px]">Wer arbeitet?</h1>
-        <p className="mt-1.5 text-[16px] text-muted">Tippe auf deinen Namen. Aufträge, Meldungen und Kontrollen laufen dann unter dir.</p>
+        <h1 id="who-title" className="font-display text-[44px] font-normal leading-none tracking-[-0.035em] md:text-[60px]">Wer <span className="font-light italic text-stage-dim">arbeitet?</span></h1>
 
         <ul className="mt-6 grid gap-2.5">
           {ordered.map((m, i) => {
@@ -67,23 +64,23 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
             return (
               <li key={m.id}>
                 <button ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(m.id)}
-                  className={cx("flex min-h-[76px] w-full items-center gap-4 rounded-lg border bg-surface px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-selected active:bg-selected",
-                    last ? "border-2 border-primary" : "border-line")}>
-                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[16px] font-semibold", last ? "bg-growth text-[#161B19]" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
+                  className={cx("flex min-h-[76px] w-full items-center gap-4 rounded-lg border px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-stage-2 active:bg-stage-2",
+                    last ? "border-lime" : "border-stage-line")}>
+                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[16px] font-semibold", last ? "bg-lime text-[#0A2724]" : "bg-stage-2")}>{initials(m.displayName)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[19px] font-semibold leading-tight">{m.displayName}</span>
-                    <span className="block truncate text-[14px] text-muted">{roleLabel[m.role]}{n > 0 ? ` · ${n} offen` : ""}{last ? " · zuletzt hier" : ""}</span>
+                    <span className="block truncate text-[14px] text-stage-muted">{roleLabel[m.role]}{n > 0 ? ` · ${n} offen` : ""}{last ? " · zuletzt hier" : ""}</span>
                   </span>
-                  <Icon name="arrow-right" size={22} className="shrink-0 text-muted" />
+                  <Icon name="arrow-right" size={22} className="shrink-0 text-stage-muted" />
                 </button>
               </li>
             );
           })}
         </ul>
 
-        <p className="mt-6 flex gap-2 text-[14px] text-muted">
+        <p className="mt-6 flex gap-2 text-[14px] text-stage-muted">
           <Icon name="users" size={20} className="shrink-0" />
-          <span>Gerät: {SHARE_MODES.find((m) => m.id === mode)?.label}. {hint} Ändern unter «Team und Gerät».{org.isDemo ? " Eigene Konten mit PIN kommen mit dem Server." : ""}</span>
+          <span>Gerät: {SHARE_MODES.find((m) => m.id === mode)?.label}. {hint}</span>
         </p>
       </div>
     </div>

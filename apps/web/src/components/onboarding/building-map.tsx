@@ -27,7 +27,7 @@ interface Props {
   onViewChange(b: Bounds | null, center: GeoPoint): void;
 }
 
-const GROUND = "#161B19", GROWTH = "#D7FF2E", SKY = "#C8D8E6";
+const GROUND = "#0A2724", GROWTH = "#D7FF2E", SKY = "#C8D8E6";
 const CH_BOUNDS: [number, number, number, number] = [5.8, 45.7, 10.6, 47.9];
 const BUILDING_LAYER = "building";
 

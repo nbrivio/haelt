@@ -6,15 +6,13 @@ import { DEMO_WEATHER_POINT, demoSchematic, demoSchematicBounds, weatherAlerts }
 import { can } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { arealElements } from "@/lib/areal";
-import { locationPath } from "@/lib/format";
 import { useSplit } from "@/lib/media";
 import { useWeather } from "@/lib/weather";
-import { buildTour, Hint, Next, NowBlock, nextInTour, TourList, type TourItem } from "@/components/home/today";
-import { Lageplan } from "@/components/lageplan";
+import { buildTour, Hint, nextInTour, Stage, TourList, tourOrder, type TourItem } from "@/components/home/today";
+import { Punktplan } from "@/components/punktplan";
 import { IssueCard } from "@/components/issues";
 import { OrderDetail } from "@/components/order-detail";
-import { kindIcon } from "@/components/controls";
-import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
+import { Empty, Icon, LinkButton, Loading } from "@/components/ui";
 
 /**
  * Heute ist die Hauptseite (ADR 0014): der Tag als Rundgang nach Gebäude. Ab Tablet links der Rundgang,
@@ -35,12 +33,12 @@ function Heute() {
   const tour = useMemo(() => (data ? buildTour({ ...data, members }, me) : null), [data, members, me]);
   const elements = useMemo(() => (data && site ? arealElements(site.id, data.locations, data.orders, data.assets) : []), [data, site]);
 
-  if (!data || !tour) return <Loading />;
+  if (!data || !tour) return <div className="p-4 md:p-8"><Loading /></div>;
   if (!site) {
     return (
-      <Empty title="Noch kein Areal" shape="01-footprint" action={can(me.role, "site.configure") && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
-        Gib die Adresse ein, wähle die Gebäude auf der Karte und gib ihnen eure Namen. Danach erscheint hier euer Tag.
-      </Empty>
+      <div className="p-4 md:p-8"><Empty title="Noch kein Areal" shape="01-footprint" action={can(me.role, "site.configure") && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
+        Adresse eingeben, Gebäude wählen, benennen.
+      </Empty></div>
     );
   }
   const all = { ...data, members };
@@ -61,88 +59,84 @@ function Heute() {
     return null;
   };
 
-  const head = (
-    <header className="mb-3">
-      <p className="text-[13px] font-medium capitalize text-muted">{date}</p>
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.03em]">Heute</h1>
-        <p className="tnum text-[14px] text-muted">
-          <Link href={ordersHref} className="underline-offset-4 hover:text-ink hover:underline">{tour.open} offen</Link>
-          {tour.overdue > 0 && <> · <Link href={ordersHref} className="font-medium text-danger underline-offset-4 hover:underline">{tour.overdue} überfällig</Link></>}
-          {tour.inbox > 0 && <> · <Link href="/auftraege?f=eingang" className="underline-offset-4 hover:text-ink hover:underline">{tour.inbox} neu gemeldet</Link></>}
-        </p>
-      </div>
-    </header>
+  const order = tourOrder(tour);
+  const posOf = (it: TourItem) => Math.max(1, order.findIndex((x) => x.key === it.key) + 1);
+  const total = Math.max(1, order.length);
+  const plan = (it: TourItem) => (
+    <Link href={`/areal?ort=${it.locationId}`} aria-label="Im Areal zeigen" className="block">
+      <Punktplan elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={topOf(it.locationId)} />
+    </Link>
   );
-  const hint = hints[0] && <div className="mb-3"><Hint alert={hints[0]} more={hints.slice(1)} data={all} /></div>;
-  const calm = tour.items.length === 0 && (
-    <div className="rounded-lg border border-line bg-surface p-5">
-      <p className="text-[18px] font-semibold">Nichts offen für dich.</p>
-      <p className="mt-1 text-[14px] text-muted">{tour.upcoming ? `Als Nächstes fällig: ${tour.upcoming.name}, ${new Date(tour.upcoming.nextDueAt).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })}.` : "Neue Aufträge und Meldungen erscheinen hier."}</p>
+  const counts = (
+    <p className="tnum text-[14px] text-muted">
+      <Link href={ordersHref} className="underline-offset-4 hover:text-ink hover:underline">{tour.open} offen</Link>
+      {tour.overdue > 0 && <> · <Link href={ordersHref} className="underline-offset-4 hover:text-ink hover:underline">{tour.overdue} überfällig</Link></>}
+      {tour.inbox > 0 && <> · <Link href="/auftraege?f=eingang" className="underline-offset-4 hover:text-ink hover:underline">{tour.inbox} gemeldet</Link></>}
+    </p>
+  );
+  const hint = hints[0] ? <Hint alert={hints[0]} more={hints.slice(1)} data={all} /> : null;
+  const calm = (
+    <div className="py-10">
+      <p className="font-display text-[44px] font-normal leading-none tracking-[-0.035em]">Nichts offen</p>
+      {tour.upcoming && <p className="mt-4 text-[15px] text-stage-muted">Nächste Kontrolle: {tour.upcoming.name}, {new Date(tour.upcoming.nextDueAt).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })}</p>}
     </div>
   );
-  const list = (hrefFor: (it: TourItem) => string, currentKey?: string, skipKey?: string) => (
-    <div className="overflow-hidden rounded-lg border border-line bg-surface [&>section:first-child>h2]:border-t-0">
-      <TourList tour={tour} hrefFor={hrefFor} currentKey={currentKey} skipKey={skipKey} />
-    </div>
-  );
+  const allOrders = <Link href={ordersHref} className="mt-2 inline-flex min-h-12 items-center gap-2 px-3 text-[15px] font-semibold">Alle Aufträge<Icon name="arrow-right" size={20} /></Link>;
 
   if (!split) {
+    const now = tour.now;
     return (
       <>
-        {head}
-        {hint}
-        {tour.now && <div className="mb-4">{tour.now.order ? <Next order={tour.now.order} data={all} /> : <NowBlock item={tour.now} locations={data.locations} />}</div>}
-        {calm}
-        {(tour.items.length > 1 || tour.team.length > 0) && (
-          <>
-            <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">Danach, nach Gebäude</h2>
-            {list((it) => it.href, undefined, tour.now?.key)}
-          </>
-        )}
-        <Link href={ordersHref} className="mt-3 flex min-h-12 items-center gap-2 px-1 text-[15px] font-semibold">Alle Aufträge<Icon name="arrow-right" size={20} /></Link>
+        <section className="bg-stage px-5 pb-8 pt-2 text-stage-text">
+          <p className="text-[14px] capitalize text-stage-dim">{date}</p>
+          {hint}
+          {now ? (
+            <>
+              <div className="-mr-2 ml-auto max-w-[340px]">{plan(now)}</div>
+              <Stage item={now} nr={1} total={total} data={all} />
+            </>
+          ) : calm}
+        </section>
+        <section className="px-2 pb-28 pt-6">
+          <div className="mb-2 flex items-baseline justify-between gap-3 px-3">
+            <h2 className="font-display text-[22px] font-medium tracking-[-0.02em]">Danach</h2>
+            {counts}
+          </div>
+          {(tour.items.length > 1 || tour.team.length > 0) && <TourList tour={tour} hrefFor={(it) => it.href} skipKey={now?.key} />}
+          {allOrders}
+        </section>
       </>
     );
   }
 
   return (
-    <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-8">
-      <div className="min-w-0">
-        {head}
+    <div className="grid min-h-[calc(100dvh-64px)] grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_400px]">
+      <section aria-label="Gewählter Eintrag" className="min-w-0 bg-stage px-8 pb-12 pt-4 text-stage-text lg:px-12">
+        <p className="text-[14px] capitalize text-stage-dim">{date}</p>
         {hint}
-        {calm}
-        {(tour.items.length > 0 || tour.team.length > 0) && list((it) => `/?w=${it.key}`, picked?.key)}
-        <Link href={ordersHref} className="mt-2 inline-flex min-h-11 items-center gap-2 px-1 text-[14px] font-semibold text-muted hover:text-ink">Alle Aufträge<Icon name="arrow-right" size={16} /></Link>
-      </div>
-      <section aria-label="Gewählter Eintrag" className="sticky top-20 min-w-0 md:max-h-[calc(100dvh-96px)] md:overflow-auto md:overscroll-contain md:pb-32 [scrollbar-width:thin]">
         {picked ? (
           <>
-            <Link href={`/areal?ort=${picked.locationId}`} title="Im Areal öffnen" className="mb-4 flex items-center gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-selected">
-              <span className="w-[168px] shrink-0"><Lageplan compact elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={topOf(picked.locationId)} /></span>
-              <span className="min-w-0">
-                <span className="block font-mono text-[13px] text-muted">{picked.code}</span>
-                <span className="block text-[16px] font-semibold leading-snug">{locationPath(picked.locationId, data.locations)}</span>
-                {(() => { const a = data.locations.find((l) => l.id === picked.locationId)?.aliases; return a?.length ? <span className="block text-[13px] text-muted">auch «{a.join("», «")}»</span> : null; })()}
-              </span>
-              <Icon name="chevron-right" size={20} className="ml-auto shrink-0 text-muted" />
-            </Link>
-            {picked.kind === "order" && <OrderDetail key={picked.id} id={picked.id} embedded hideLocation />}
-            {picked.kind === "issue" && picked.issue && <ul><IssueCard key={picked.id} issue={picked.issue} locations={data.locations} triage={can(me.role, "issue.triage")} open /></ul>}
-            {picked.kind === "plan" && picked.plan && (
-              <div className="rounded-lg border border-line bg-surface p-5">
-                <p className="flex items-center gap-2 text-[13px] font-medium text-muted"><Icon name={kindIcon[picked.plan.kind]} size={16} />Kontrolle</p>
-                <h2 className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.03em]">{picked.plan.name}</h2>
-                <p className={cx("mt-1 text-[14px]", picked.bad ? "font-medium text-danger" : "text-muted")}>{picked.meta.replace("Kontrolle · ", "")} · {picked.plan.items.length} Prüfpunkte{picked.plan.items.some((i) => i.critical) ? ", davon sicherheitsrelevant" : ""}</p>
-                <LinkButton href={picked.href} variant="primary" className="mt-5 min-h-14 text-[17px] sm:min-w-64"><Icon name="checklist" />Kontrolle starten</LinkButton>
-              </div>
-            )}
+            <div className="mt-6 grid items-end gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
+              <Stage key={picked.key} item={picked} nr={posOf(picked)} total={total} data={all} detailBelow />
+              <div className="order-first max-w-[440px] xl:order-none">{plan(picked)}</div>
+            </div>
+            {picked.kind === "order" && <div className="mt-10 rounded-lg bg-canvas p-5 text-ink empty:hidden lg:p-8"><OrderDetail key={picked.id} id={picked.id} embedded hideLocation bare /></div>}
+            {picked.kind === "issue" && picked.issue && <ul className="mt-10 rounded-lg bg-canvas p-5 text-ink lg:p-8"><IssueCard key={picked.id} issue={picked.issue} locations={data.locations} triage={can(me.role, "issue.triage")} open /></ul>}
           </>
-        ) : <Empty title="Alles erledigt" shape="06-route">Wähle links einen Eintrag oder melde etwas Neues.</Empty>}
+        ) : calm}
       </section>
+      <aside className="min-w-0 bg-canvas px-4 py-8 lg:px-6">
+        <div className="mb-4 flex items-baseline justify-between gap-3 px-3">
+          <h2 className="font-display text-[28px] font-medium tracking-[-0.02em]">Heute</h2>
+          {counts}
+        </div>
+        {(tour.items.length > 0 || tour.team.length > 0) && <TourList tour={tour} hrefFor={(it) => `/?w=${it.key}`} currentKey={picked?.key} />}
+        {allOrders}
+      </aside>
     </div>
   );
 }
 
 export default function HomePage() {
-  return <Suspense fallback={<Loading />}><Heute /></Suspense>;
+  return <Suspense fallback={<div className="p-4 md:p-8"><Loading /></div>}><Heute /></Suspense>;
 }

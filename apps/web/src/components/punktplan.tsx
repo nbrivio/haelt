@@ -1,0 +1,165 @@
+"use client";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import type { SchematicShape } from "@a-real/data";
+import type { ArealElement } from "@/lib/areal";
+import { cx } from "./ui";
+
+type P2 = [number, number];
+type P3 = [number, number, number];
+const COS = Math.cos(Math.PI / 6);
+/** Isometrie: x nach Osten, y nach Süden, z nach oben. Sichtbar sind Süd- und Ostwand und das Dach. */
+const pr = ([x, y, z]: P3): P2 => [(x - y) * COS, (x + y) * 0.5 - z];
+const unit = ([x, y]: P2): P2 => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+
+type Tone = "on" | "work" | "quiet";
+const RGB: Record<Tone, string> = { on: "207,242,90", work: "125,232,195", quiet: "84,146,133" };
+type Kind = "top" | "roofN" | "light" | "dark" | "ground";
+const SHADE: Record<Kind, [string, number]> = { top: ["#10362F", 0.95], roofN: ["#0D302B", 0.5], light: ["#0C2D29", 0.6], dark: ["#071E1B", 0.34], ground: ["none", 0.4] };
+
+interface Face { pts: P2[]; kind: Kind; tone: Tone; o: P2; u: P2; v: P2; floorH?: number }
+interface Body { x: number; y: number; w: number; d: number; h: number; floors: number; gable: boolean }
+
+const add = (a: P3, b: P3, k: number): P3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+function quad(o: P3, u: P3, ul: number, v: P3, vl: number, kind: Kind, tone: Tone, floorH?: number): Face {
+  const b = add(o, u, ul);
+  return { pts: [pr(o), pr(b), pr(add(b, v, vl)), pr(add(o, v, vl))], kind, tone, o: pr(o), u: unit(pr(u)), v: unit(pr(v)), floorH };
+}
+function tri(pts: [P3, P3, P3], o: P3, u: P3, kind: Kind, tone: Tone): Face {
+  return { pts: pts.map(pr), kind, tone, o: pr(o), u: unit(pr(u)), v: [0, 1] };
+}
+
+/** Ein Baukörper: zwei Wände, Flach- oder Satteldach. Fensterreihen pro Stockwerk. */
+function faces(b: Body, tone: Tone): Face[] {
+  const { x, y, w, d, h } = b;
+  if (h <= 0) return [quad([x, y, 0], [1, 0, 0], w, [0, 1, 0], d, "top", tone)];
+  const eave = b.gable ? h * 0.7 : h, r = h - eave;
+  const fh = b.floors > 0 ? eave / b.floors : undefined;
+  const f: Face[] = [
+    quad([x, y + d, eave], [1, 0, 0], w, [0, 0, -1], eave, "light", tone, fh),
+    quad([x + w, y + d, eave], [0, -1, 0], d, [0, 0, -1], eave, "dark", tone, fh),
+  ];
+  if (r <= 0) f.push(quad([x, y, h], [1, 0, 0], w, [0, 1, 0], d, "top", tone));
+  else if (w >= d) {
+    const hd = d / 2, len = Math.hypot(hd, r);
+    f.push(tri([[x + w, y + d, eave], [x + w, y, eave], [x + w, y + hd, h]], [x + w, y + d, h], [0, -1, 0], "dark", tone));
+    f.push(quad([x, y, eave], [1, 0, 0], w, [0, hd / len, r / len], len, "roofN", tone));
+    f.push(quad([x, y + hd, h], [1, 0, 0], w, [0, hd / len, -r / len], len, "top", tone));
+  } else {
+    const hw = w / 2, len = Math.hypot(hw, r);
+    f.push(tri([[x, y + d, eave], [x + w, y + d, eave], [x + hw, y + d, h]], [x, y + d, h], [1, 0, 0], "light", tone));
+    f.push(quad([x, y, eave], [0, 1, 0], d, [hw / len, 0, r / len], len, "roofN", tone));
+    f.push(quad([x + hw, y, h], [0, 1, 0], d, [hw / len, 0, -r / len], len, "top", tone));
+  }
+  return f;
+}
+
+/** Lage der Baukörper: aus den Grundformen der Demo, sonst aus den Koordinaten (gleich grosse Körper, keine echten Grundrisse). */
+function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>, bounds?: { w: number; d: number }) {
+  if (shapes && bounds && elements.some((e) => shapes[e.id])) {
+    const items = elements.filter((e) => shapes[e.id]).map((el) => {
+      const s = shapes[el.id]!;
+      const xs = s.poly.map((p) => p[0]), ys = s.poly.map((p) => p[1]);
+      const x = Math.min(...xs), y = Math.min(...ys);
+      return { el, body: { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y, h: s.h, floors: s.floors ?? 0, gable: s.roof === "gable" } as Body };
+    });
+    return { items, w: bounds.w, d: bounds.d };
+  }
+  const pts = elements.filter((e) => e.location.point);
+  if (!pts.length) return null;
+  const lat0 = pts.reduce((s, e) => s + e.location.point!.lat, 0) / pts.length;
+  const xy = pts.map((el) => ({ el, x: el.location.point!.lon * 111320 * Math.cos((lat0 * Math.PI) / 180), y: -el.location.point!.lat * 110540 }));
+  const minX = Math.min(...xy.map((p) => p.x)), maxX = Math.max(...xy.map((p) => p.x)), minY = Math.min(...xy.map((p) => p.y)), maxY = Math.max(...xy.map((p) => p.y));
+  const span = Math.max(maxX - minX, maxY - minY, 40);
+  const bw = span / 5, bd = span / 8;
+  const items = xy.map(({ el, x, y }) => ({ el, body: { x: x - minX + bw / 2, y: y - minY + bd / 2, w: bw, d: bd, h: el.type === "zone" ? 0 : span / 9, floors: el.type === "zone" ? 0 : 3, gable: false } as Body }));
+  return { items, w: maxX - minX + bw * 2, d: maxY - minY + bd * 2 };
+}
+
+/**
+ * Punktplan (ADR 0016): das Areal als Baukörper aus Punkten. Gewählt = Lime, Arbeit offen = Mint, sonst gedämpft.
+ * Reines SVG auf Tiefgrün, mit Tastatur bedienbar. Punkte bleiben in jeder Grösse gleich gross.
+ */
+export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labels = false, className }: {
+  elements: ArealElement[]; shapes?: Record<string, SchematicShape>; bounds?: { w: number; d: number };
+  selectedId?: string | null; onSelect?(id: string): void; labels?: boolean; className?: string;
+}) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const box = useRef<HTMLDivElement>(null);
+  const [px, setPx] = useState(480);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => { if (e!.contentRect.width > 0) setPx(e!.contentRect.width); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const scene = useMemo(() => {
+    const placed = place(elements, shapes, bounds);
+    if (!placed) return null;
+    const { items, w, d } = placed;
+    const maxH = Math.max(0, ...items.map((i) => i.body.h));
+    const m = Math.max(w, d) * 0.04;
+    const vb = { x: -(d + m) * COS, y: -maxH - m - (labels ? m * 1.5 : 0), w: (w + d + 2 * m) * COS, h: 0 };
+    vb.h = (w + d) / 2 + m - vb.y;
+    const sorted = [...items].sort((a, b) => a.body.x + a.body.w / 2 + a.body.y + a.body.d / 2 - (b.body.x + b.body.w / 2 + b.body.y + b.body.d / 2));
+    return { sorted, w, d, m, vb };
+  }, [elements, shapes, bounds, labels]);
+  if (!scene) return null;
+  const { sorted, w, d, m, vb } = scene;
+  const k = vb.w / px; // Einheiten pro Bildschirmpixel
+  let n = 0;
+  const draw = (f: Face) => {
+    const id = `${uid}${n++}`;
+    const [shade, alpha] = SHADE[f.kind];
+    const g = (f.kind === "ground" ? 9 : 6) * k;
+    const mat = `matrix(${f.u[0].toFixed(4)},${f.u[1].toFixed(4)},${f.v[0].toFixed(4)},${f.v[1].toFixed(4)},${f.o[0].toFixed(2)},${f.o[1].toFixed(2)})`;
+    const points = f.pts.map((p) => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(" ");
+    const win = f.floorH ? 13 * k : 0;
+    return (
+      <g key={id}>
+        <defs>
+          <pattern id={`d${id}`} width={g} height={g} patternUnits="userSpaceOnUse" patternTransform={mat}>
+            <circle cx={g / 2} cy={g / 2} r={1.15 * k} fill={`rgba(${RGB[f.tone]},${alpha})`} />
+          </pattern>
+          {win > 0 && (
+            <pattern id={`w${id}`} width={win} height={f.floorH} patternUnits="userSpaceOnUse" patternTransform={mat}>
+              <circle cx={win / 2} cy={f.floorH! * 0.45} r={Math.min(2.2 * k, f.floorH! * 0.3)} fill={`rgba(${RGB[f.tone]},${f.tone === "quiet" ? 0.7 : 1})`} />
+            </pattern>
+          )}
+        </defs>
+        {shade !== "none" && <polygon className="s" points={points} fill={shade} vectorEffect="non-scaling-stroke" />}
+        <polygon points={points} fill={`url(#d${id})`} />
+        {win > 0 && <polygon points={points} fill={`url(#w${id})`} />}
+      </g>
+    );
+  };
+  return (
+    <div ref={box} className={cx("w-full", className)}>
+      <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role={onSelect ? "group" : "img"} aria-label="Plan des Areals" className="block h-auto w-full">
+        {draw(quad([-m, -m, 0], [1, 0, 0], w + 2 * m, [0, 1, 0], d + 2 * m, "ground", "quiet"))}
+        {sorted.map(({ el, body }) => {
+          const sel = el.id === selectedId;
+          const tone: Tone = sel ? "on" : el.status.open > 0 ? "work" : "quiet";
+          const label = `${el.name}, ${el.code}: ${el.status.open ? `${el.status.open} offen` : "nichts offen"}`;
+          const act = onSelect ? { role: "button", tabIndex: 0, "aria-pressed": sel, onClick: () => onSelect(el.id),
+            onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(el.id); } } } : {};
+          const [lx, ly] = pr([body.x + body.w / 2, body.y + body.d / 2, body.h]);
+          const cw = (el.code.length * 8.2 + 18) * k;
+          return (
+            <g key={el.id} {...act} aria-label={label} className={cx(onSelect && "cursor-pointer outline-none [&:focus-visible_.s]:stroke-lime [&:focus-visible_.s]:[stroke-width:2]")}>
+              <title>{label}</title>
+              {faces(body, tone).map(draw)}
+              {labels && (
+                <g transform={`translate(${lx} ${ly - 20 * k})`} style={{ fontFamily: "var(--ar-font-mono)" }}>
+                  <rect x={-cw / 2} y={-13 * k} width={cw} height={26 * k} rx={4 * k} fill={sel ? "#CFF25A" : "#17413B"} />
+                  <text textAnchor="middle" dominantBaseline="central" fontSize={13.5 * k} fill={sel ? "#0A2724" : "#F3F6EE"}>{el.code}</text>
+                  {el.status.open > 0 && <text x={cw / 2 + 10 * k} dominantBaseline="central" fontSize={13.5 * k} fill="#F3F6EE" style={{ fontFamily: "var(--ar-font-body)" }}>{el.status.open} offen</text>}
+                </g>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

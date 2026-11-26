@@ -49,7 +49,7 @@ function AssetDetail() {
         <div className="flex min-w-0 flex-col gap-4">
           {mayAssess ? <Assess asset={asset} /> : (
             <Card>
-              <p className="mb-3 text-[15px]">Stimmt etwas nicht? Melde es, die Hauswartung kümmert sich darum.</p>
+              <p className="mb-3 text-[15px]">Mangel an diesem Objekt melden.</p>
               <LinkButton href={`/meldungen/neu?asset=${asset.id}`} variant="primary"><Icon name="message" size={20} />Problem melden</LinkButton>
             </Card>
           )}
@@ -95,7 +95,7 @@ function AssetDetail() {
             </div>
           </div>
           <Button onClick={() => window.print()}><Icon name="export" size={20} />Etikett drucken</Button>
-          <p className="text-[13px] text-muted">Wer den Code scannt, landet direkt hier, ohne zu suchen.</p>
+          <p className="text-[13px] text-muted">Der Code öffnet dieses Objekt.</p>
         </Card>
       </div>
 
@@ -120,7 +120,7 @@ function Assess({ asset }: { asset: Asset }) {
     setBusy(true); setError(null);
     const res = await repo.assessAsset(asset.id, asset.version, pick, note, me);
     setBusy(false);
-    if (!res.ok) { setError(res.message ?? "Der Zustand konnte nicht gespeichert werden."); return; }
+    if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
     setSaved(pick); setPick(null); setNote(""); refresh();
   };
   const bad = (c: Condition | null) => c === "poor" || c === "unsafe";

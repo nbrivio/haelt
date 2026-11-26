@@ -8,7 +8,8 @@ import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
 import { cx, Empty, Icon, LinkButton, Loading, PageHeader, type IconName } from "@/components/ui";
 import { AliasSheet } from "@/components/aliases";
-import { ArealView } from "@/components/stage/areal-view";
+import { demoSchematic, demoSchematicBounds } from "@a-real/data";
+import { Punktplan } from "@/components/punktplan";
 import { arealElements } from "@/lib/areal";
 
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
@@ -69,10 +70,17 @@ function Areal() {
       </PageHeader>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
-          {mayConfigure ? "Adresse eingeben, Gebäude auf der Karte wählen, eure Namen vergeben." : "Die Leitung Hauswartung richtet das Areal ein."}
+          {mayConfigure ? "Adresse eingeben, Gebäude wählen, benennen." : "Die Leitung richtet das Areal ein."}
         </Empty>
       ) : <>
-      {mainSite && <ArealView site={mainSite} elements={elements} selectedId={selectedId} onSelect={select} />}
+      {mainSite && (() => {
+        const real = !!mainSite.point && elements.some((e) => e.location.point);
+        return (
+          <div className="mb-8 rounded-lg bg-stage px-2 py-3 md:px-10">
+            <Punktplan labels className="mx-auto max-w-[760px]" elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={selectedId} onSelect={(id) => select(id === selectedId ? null : id)} />
+          </div>
+        );
+      })()}
       {roots.map((site) => (
         <section key={site.id} className="mb-10" aria-label={site.name}>
           {roots.length > 1 && <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[14px] font-normal text-muted">{site.code}</span></h2>}

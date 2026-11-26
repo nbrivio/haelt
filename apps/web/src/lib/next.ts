@@ -18,12 +18,12 @@ export function primaryAction(actions: ActionType[], order: Pick<WorkOrder, "pri
 /** Was eine Aktion an Text braucht: eigene Frage statt eines Sammelfelds «Notiz». */
 export interface Prompt { question: string; hint: string; placeholder: string; tone: "primary" | "danger" | "neutral"; confirm: string; photo?: boolean }
 export const prompts: Partial<Record<ActionType, Prompt>> = {
-  submit: { question: "Was wurde gemacht?", hint: "Ein, zwei Sätze für die Prüfung.", placeholder: "z. B. Siphon gereinigt, läuft wieder ab", tone: "primary", confirm: "Zur Prüfung geben", photo: true },
-  complete: { question: "Was wurde gemacht?", hint: "Steht später in der Historie des Ortes.", placeholder: "z. B. Leuchtmittel ersetzt, alle 4 brennen", tone: "primary", confirm: "Abschliessen", photo: false },
-  block: { question: "Was fehlt, damit es weitergeht?", hint: "Die Leitung sieht den Grund sofort.", placeholder: "z. B. Ersatzteil bestellt, kommt Freitag", tone: "neutral", confirm: "Als blockiert melden" },
-  reject: { question: "Was muss noch gemacht werden?", hint: "Geht zurück an die ausführende Person.", placeholder: "z. B. Foto zeigt den alten Zustand", tone: "neutral", confirm: "Zurückweisen" },
-  reopen: { question: "Warum wieder eröffnen?", hint: "Der Auftrag wird wieder offen und braucht eine Zuständigkeit.", placeholder: "z. B. tropft erneut", tone: "neutral", confirm: "Wieder eröffnen" },
-  cancel: { question: "Warum abbrechen?", hint: "Abgebrochene Aufträge bleiben in der Historie sichtbar.", placeholder: "z. B. doppelt erfasst", tone: "danger", confirm: "Auftrag abbrechen" },
+  submit: { question: "Was wurde gemacht?", hint: "", placeholder: "z. B. Siphon gereinigt, läuft wieder ab", tone: "primary", confirm: "Zur Prüfung geben", photo: true },
+  complete: { question: "Was wurde gemacht?", hint: "", placeholder: "z. B. Leuchtmittel ersetzt, alle 4 brennen", tone: "primary", confirm: "Abschliessen", photo: false },
+  block: { question: "Was fehlt, damit es weitergeht?", hint: "", placeholder: "z. B. Ersatzteil bestellt, kommt Freitag", tone: "neutral", confirm: "Als blockiert melden" },
+  reject: { question: "Was muss noch gemacht werden?", hint: "", placeholder: "z. B. Foto zeigt den alten Zustand", tone: "neutral", confirm: "Zurückweisen" },
+  reopen: { question: "Warum wieder eröffnen?", hint: "", placeholder: "z. B. tropft erneut", tone: "neutral", confirm: "Wieder eröffnen" },
+  cancel: { question: "Warum abbrechen?", hint: "", placeholder: "z. B. doppelt erfasst", tone: "danger", confirm: "Auftrag abbrechen" },
 };
 
 /** Rang für «Als Nächstes»: kritisch, dann überfällig, dann begonnen, dann nach Termin. */

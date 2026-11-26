@@ -14,8 +14,8 @@ import { initials } from "./who";
 export { initials };
 
 /**
- * Kein klassisches Menü. Das Areal ist der Ausgangspunkt, alles andere sind Ebenen darüber.
- * Das Dock bleibt überall gleich: zurück zum Areal, suchen und springen, melden, scannen.
+ * Rahmen (ADR 0016): tiefgrüner Kopf mit Wortmarke, Navigation als Text ab Tablet, Leiste mit Melden in der Mitte auf dem Handy.
+ * «Heute» füllt die ganze Breite, alle anderen Seiten stehen auf Papier.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -23,54 +23,80 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <CommandProvider>
       <OfflineReady />
-      <Layer>{children}</Layer>
+      <Layer home={home}>{children}</Layer>
       <Dock home={home} />
     </CommandProvider>
   );
 }
 
-/** Kopf und Rahmen für alle Ebenen über dem Areal. */
-function Layer({ children }: { children: ReactNode }) {
+/** Was auf eine Handlung von mir wartet. Leitung: neue Meldungen und Prüfungen; sonst: mir zugewiesen, nicht begonnen. */
+function useWaiting() {
+  const { me } = useApp();
+  return useData(async (r) => {
+    const [issues, orders] = await Promise.all([r.issues(), r.orders()]);
+    return me.role === "lead"
+      ? issues.filter((i) => i.status === "new").length + orders.filter((o) => o.status === "review").length
+      : orders.filter((o) => o.ownerId === me.id && o.status === "assigned").length;
+  }, [me.id, me.role]);
+}
+function useWhere(home: boolean) {
+  const path = usePathname();
+  return {
+    home,
+    work: path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen"),
+    scan: path.startsWith("/scan"),
+    areal: path.startsWith("/areal") || path.startsWith("/inventar"),
+    report: path === "/meldungen/neu",
+  };
+}
+
+/** Kopf und Rahmen. */
+function Layer({ children, home }: { children: ReactNode; home: boolean }) {
   const { org } = useApp();
   const { open } = useCommand();
+  const at = useWhere(home);
+  const waiting = useWaiting();
   // Hyperlocal: a—real | Name des Areals (eingerichtetes Areal vor der Demo-Anlage)
   const site = useData(async (r) => {
     const sites = (await r.locations()).filter((l) => l.type === "site" && !l.archivedAt);
     return (sites.find((s) => s.geoSource === "gwr") ?? sites[0])?.name;
   });
+  const link = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 transition-colors duration-[120ms]", on ? "text-lime" : "text-stage-muted hover:text-stage-text");
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-0 z-20 border-b border-line bg-canvas/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 md:h-16 md:px-8">
-          <Lockup org={site ?? org.name} demo={org.isDemo} compact />
-          <button type="button" onClick={() => open()}
-            className="ml-auto hidden h-11 w-72 items-center gap-2 rounded-md border border-control bg-surface px-3 text-left text-[15px] text-muted hover:bg-selected md:flex">
-            <Icon name="search" size={20} /><span className="flex-1">Suchen oder springen</span>
-            <kbd className="rounded-sm border border-line px-1.5 font-mono text-[12px]">⌘K</kbd>
-          </button>
-          <button type="button" onClick={() => open()} aria-label="Suchen und springen" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:bg-selected md:hidden"><Icon name="search" size={20} /></button>
+      <header className="sticky top-0 z-20 bg-stage text-stage-text print:hidden">
+        <div className="flex h-14 items-center gap-3 px-5 md:h-16 md:gap-8 md:px-8 lg:px-12">
+          <Lockup org={site ?? org.name} demo={org.isDemo} />
+          <nav aria-label="Hauptnavigation" className="hidden gap-7 text-[15px] md:flex">
+            <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Heute</Link>
+            <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.work)}>
+              Aufträge{!!waiting && <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
+            </Link>
+            <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={link(at.areal)}>Areal</Link>
+            <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={link(at.scan)}>Scannen</Link>
+          </nav>
+          <button type="button" onClick={() => open()} aria-label="Suchen und springen" title="Suchen und springen (⌘K)" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stage-line hover:bg-stage-2"><Icon name="search" size={20} /></button>
+          <Link href="/meldungen/neu" aria-current={at.report ? "page" : undefined} className="hidden min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[15px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover md:inline-flex">
+            <Icon name="plus" size={20} />Melden
+          </Link>
           <Profile />
         </div>
         <OfflineBar />
       </header>
-      <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-3 md:px-8 md:pt-6">{children}</main>
+      <main className={home ? "pb-0" : "mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
     </div>
   );
 }
 
 /** a—real | Areal: Masterlogo unverändert, Ortsname in Standardschrift, getrennt durch eine Linie. */
-export function Lockup({ org, demo, invert, compact }: { org: string; demo: boolean; invert?: boolean; compact?: boolean }) {
+export function Lockup({ org, demo }: { org: string; demo: boolean }) {
   return (
     <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zu Heute`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={invert ? "/brand/logos/wordmark-concrete.svg" : "/brand/logos/wordmark-ground.svg"} alt="" width={96} height={27} className={cx("shrink-0", !invert && "dark:hidden")} />
-      {!invert && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src="/brand/logos/wordmark-concrete.svg" alt="" width={96} height={27} className="hidden shrink-0 dark:block" />
-      )}
-      <span className={cx("h-6 w-px shrink-0", compact && "hidden sm:block", invert ? "bg-concrete/40" : "bg-ground/30")} aria-hidden />
-      <span className={cx("truncate text-[15px] font-medium", compact && "hidden sm:block", invert ? "text-concrete" : "text-ink")}>{org}</span>
-      {demo && <span className="shrink-0 rounded-sm border border-control px-1.5 py-0.5 text-[11px] font-medium text-muted">Demo</span>}
+      <img src="/brand/logos/wordmark-concrete.svg" alt="" width={96} height={27} className="shrink-0" />
+      <span className="hidden h-6 w-px shrink-0 bg-stage-line lg:block" aria-hidden />
+      <span className="hidden truncate text-[15px] text-stage-muted lg:block">{org}</span>
+      {demo && <span className="shrink-0 rounded-sm border border-stage-line px-1.5 py-0.5 text-[11px] font-medium text-stage-muted">Demo</span>}
     </Link>
   );
 }
@@ -87,16 +113,16 @@ export function Profile({ className }: { className?: string }) {
   return (
     <>
       <button type="button" onClick={() => setOpen("menu")} aria-haspopup="dialog"
-        className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-1 transition-colors hover:bg-selected sm:pr-3", className)}
+        className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-stage-line py-1 pl-1 pr-1 text-stage-text transition-colors hover:bg-stage-2 sm:pr-3", className)}
         aria-label={`Du arbeitest als ${me.displayName}, ${roleLabel[me.role]}.${n ? ` ${n} ${n === 1 ? "Änderung liegt" : "Änderungen liegen"} nur auf diesem Gerät.` : ""} Person wechseln oder Gerät übergeben`}>
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-ground text-[13px] font-semibold text-concrete">{initials(me.displayName)}</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-stage-2 text-[13px] font-semibold">{initials(me.displayName)}</span>
         <span className="hidden max-w-[9rem] truncate text-[14px] font-semibold sm:block">{me.displayName}</span>
-        {n > 0 && <span className="hidden items-center gap-1 border-l border-line pl-2 text-[13px] font-medium text-muted md:flex"><Icon name="offline" size={16} /><span className="tnum">{n}</span></span>}
+        {n > 0 && <span className="hidden items-center gap-1 border-l border-stage-line pl-2 text-[13px] font-medium text-stage-muted md:flex"><Icon name="offline" size={16} /><span className="tnum">{n}</span></span>}
       </button>
       {open === "menu" && (
         <Sheet title="Wer arbeitet" onClose={() => setOpen(null)}>
           <div className="flex items-center gap-3 rounded-md bg-selected px-3 py-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-growth text-[15px] font-semibold text-[#161B19]">{initials(me.displayName)}</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-growth text-[15px] font-semibold text-[#0A2724]">{initials(me.displayName)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-semibold">{me.displayName}</span>
               <span className="block text-[14px] text-muted">{roleLabel[me.role]} · arbeitet gerade</span>
@@ -119,7 +145,7 @@ export function Profile({ className }: { className?: string }) {
           )}
           <div className="mt-3 grid gap-1 border-t border-line pt-3">
             <button type="button" onClick={() => { setOpen(null); handOver(); }} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
-              <Icon name="users" size={20} />Gerät übergeben<span className="ml-auto text-[13px] font-normal text-muted">fragt «Wer arbeitet?»</span>
+              <Icon name="users" size={20} />Gerät übergeben
             </button>
             <button type="button" onClick={() => setOpen("feedback")} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="message" size={20} />Rückmeldung geben
@@ -136,41 +162,22 @@ export function Profile({ className }: { className?: string }) {
   );
 }
 
+/** Handy: Leiste unten, Melden in der Mitte. */
 function Dock({ home }: { home: boolean }) {
-  const { me } = useApp();
-  const path = usePathname();
-  // Badge: was auf eine Handlung von mir wartet. Leitung: neue Meldungen und Prüfungen; sonst: mir zugewiesen, nicht begonnen.
-  const waiting = useData(async (r) => {
-    const [issues, orders] = await Promise.all([r.issues(), r.orders()]);
-    return me.role === "lead"
-      ? issues.filter((i) => i.status === "new").length + orders.filter((o) => o.status === "review").length
-      : orders.filter((o) => o.ownerId === me.id && o.status === "assigned").length;
-  }, [me.id, me.role]);
-  const work = path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen");
-  const scan = path.startsWith("/scan");
-  const areal = path.startsWith("/areal") || path.startsWith("/inventar");
-  const item = "relative flex h-14 min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-medium leading-none transition-colors duration-[120ms] sm:min-w-[68px] sm:px-3";
-  const on = "bg-growth text-[#161B19]";
-  const off = "hover:bg-white/10";
+  const at = useWhere(home);
+  const waiting = useWaiting();
+  const item = (on: boolean) => cx("relative flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] leading-none", on ? "font-semibold text-ink" : "text-muted");
   return (
-    <nav aria-label="Hauptnavigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[4000] flex justify-center px-2 pb-[max(env(safe-area-inset-bottom),12px)] print:hidden">
-      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-ground p-1.5 text-concrete shadow-[0_8px_24px_rgb(22_27_25/0.28)]">
-        <Link href="/" aria-current={home ? "page" : undefined} className={cx(item, home ? on : off)}>
-          <Icon name="calendar" size={22} /><span>Heute</span>
+    <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-[4000] border-t border-line bg-canvas px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 md:hidden print:hidden">
+      <div className="mx-auto grid max-w-md grid-cols-5 items-center">
+        <Link href="/" aria-current={at.home ? "page" : undefined} className={item(at.home)}><Icon name="calendar" size={22} />Heute</Link>
+        <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.work)}>
+          <Icon name="work-order" size={22} />Aufträge
+          {!!waiting && <span className="tnum absolute right-3 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-on-primary" aria-hidden>{waiting}</span>}
         </Link>
-        <Link href="/auftraege" aria-current={work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={cx(item, work ? on : off)}>
-          <Icon name="work-order" size={22} /><span>Aufträge</span>
-          {!!waiting && <span className={cx("tnum absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold", work ? "bg-[#161B19] text-[#E2F296]" : "bg-growth text-[#161B19]")} aria-hidden>{waiting}</span>}
-        </Link>
-        <Link href="/scan" aria-current={scan ? "page" : undefined} className={cx(item, scan ? on : off)}>
-          <Icon name="qr" size={22} /><span>Scannen</span>
-        </Link>
-        <Link href="/areal" aria-current={areal ? "page" : undefined} className={cx(item, areal ? on : off)}>
-          <Mark size={22} /><span>Areal</span>
-        </Link>
-        <Link href="/meldungen/neu" aria-current={path === "/meldungen/neu" ? "page" : undefined} className="ml-1 flex h-14 items-center gap-1.5 rounded-full bg-concrete pl-3.5 pr-4 text-[15px] font-semibold text-[#161B19] transition-colors duration-[120ms] hover:bg-white aria-[current=page]:bg-growth sm:gap-2 sm:px-5">
-          <Icon name="plus" size={22} />Melden
-        </Link>
+        <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary"><Icon name="plus" size={24} /></Link>
+        <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={item(at.scan)}><Icon name="qr" size={22} />Scannen</Link>
+        <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={item(at.areal)}><Mark size={22} />Areal</Link>
       </div>
     </nav>
   );

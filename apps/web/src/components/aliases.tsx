@@ -29,7 +29,7 @@ export function AliasSheet({ location: l, onClose }: { location: Location; onClo
     <Sheet title={`Rufnamen · ${l.name}`} onClose={onClose}
       footer={<Button variant="primary" className="w-full" disabled={busy} onClick={() => void save()}>Speichern</Button>}>
       <div className="px-2 pt-1">
-        <p className="mb-3 text-[15px]">Wie nennt ihr diesen Ort im Alltag? Rufnamen findet man beim Suchen, beim Melden und in «Ort wählen».</p>
+        <p className="mb-3 text-[15px]">Rufnamen gelten in der Suche, beim Melden und bei «Ort wählen».</p>
         <p className="mb-3 text-[14px] text-muted"><span className="font-mono">{l.code}</span> · {l.name}</p>
         {list.length > 0 && (
           <ul className="mb-4 flex flex-wrap gap-1.5" aria-label="Rufnamen">

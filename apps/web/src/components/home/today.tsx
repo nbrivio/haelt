@@ -1,22 +1,22 @@
 "use client";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { usePersisted } from "@/lib/persist";
 import { availableActions, can, dueState, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { workRank } from "@/lib/next";
 import { dueText } from "@/components/controls";
 import type { WeatherAlert } from "@a-real/data";
 import { useApp } from "@/lib/app";
-import { fmtWhen, isOverdue, locationCode, locationPath } from "@/lib/format";
+import { fmtDateTime, fmtWhen, isOverdue, locationCode, locationPath } from "@/lib/format";
 import { isTerminal } from "@/components/order-row";
-import { cx, Icon, StatusPill } from "@/components/ui";
-import { WeatherGlyph } from "@/components/weather-glyph";
+import { cx, Icon, LateDot, StatusPill } from "@/components/ui";
 
 export interface TodayData { orders: WorkOrder[]; issues: Issue[]; locations: Location[]; assets: Asset[]; members: Member[]; plans: ControlPlan[] }
 
 /** Ein Eintrag im Rundgang: Auftrag, fällige Kontrolle oder neue Meldung, alle im selben Format. */
 export interface TourItem {
   key: string; kind: "order" | "plan" | "issue"; id: string; locationId: string; code: string; title: string; meta: string;
+  /** Gebäude oder Aussenzone. */ place: string;
   bad: boolean; danger: boolean; rank: number; href: string; action?: string; order?: WorkOrder; plan?: ControlPlan; issue?: Issue;
 }
 export interface TourGroup { id: string; name: string; code: string; items: TourItem[] }
@@ -34,9 +34,9 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
   const code = (id: string) => locationCode(id, locations);
   const fromOrder = (o: WorkOrder): TourItem => {
     const late = isOverdue(o.dueAt, now);
-    const owner = !o.ownerId ? "noch niemand zuständig" : o.ownerId === me.id ? null : data.members.find((m) => m.id === o.ownerId)?.displayName ?? null;
-    const when = late ? `überfällig seit ${fmtWhen(o.dueAt!)}` : o.status === "inProgress" ? "in Arbeit" : o.status === "review" ? "wartet auf Prüfung" : o.status === "blocked" ? "blockiert" : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : "ohne Termin";
-    return { key: `o-${o.id}`, kind: "order", id: o.id, locationId: o.locationId, code: code(o.locationId), title: o.title, meta: [when, owner].filter(Boolean).join(" · "),
+    const owner = !o.ownerId ? "nicht zugewiesen" : o.ownerId === me.id ? null : data.members.find((m) => m.id === o.ownerId)?.displayName ?? null;
+    const when = late ? `fällig seit ${fmtWhen(o.dueAt!)}` : o.status === "inProgress" ? "in Arbeit" : o.status === "review" ? "zur Prüfung" : o.status === "blocked" ? "blockiert" : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : "ohne Termin";
+    return { key: `o-${o.id}`, place: "", kind: "order", id: o.id, locationId: o.locationId, code: code(o.locationId), title: o.title, meta: [when, owner].filter(Boolean).join(" · "),
       bad: late, danger: o.priority === "critical", rank: workRank(o, me.id, now), href: `/auftraege/detail?id=${o.id}`, order: o };
   };
   const mineOrders = visible.filter((o) => o.ownerId === me.id ? o.status !== "review" || lead : !o.ownerId || (lead && o.status === "review"));
@@ -47,10 +47,10 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
     ...mineOrders.map(fromOrder),
     ...duePlans.map((p): TourItem => {
       const st = dueState(p.nextDueAt, now);
-      return { key: `k-${p.id}`, kind: "plan", id: p.id, locationId: p.locationId, code: code(p.locationId), title: p.name, meta: `Kontrolle · ${dueText(p, st).replace(/^Ü/, "ü").replace(/^H/, "h")}`,
+      return { key: `k-${p.id}`, place: "", kind: "plan", id: p.id, locationId: p.locationId, code: code(p.locationId), title: p.name, meta: `Kontrolle · ${dueText(p, st).replace(/^Ü/, "ü").replace(/^H/, "h").replace(/^überfällig seit/, "fällig seit")}`,
         bad: st === "overdue", danger: false, rank: st === "overdue" ? -400 : -150, href: `/kontrollen/durchfuehren?id=${p.id}`, action: "Starten", plan: p };
     }),
-    ...inbox.map((i): TourItem => ({ key: `m-${i.id}`, kind: "issue", id: i.id, locationId: i.locationId, code: code(i.locationId), title: i.description, meta: `neue Meldung · ${fmtWhen(i.createdAt)}`,
+    ...inbox.map((i): TourItem => ({ key: `m-${i.id}`, place: "", kind: "issue", id: i.id, locationId: i.locationId, code: code(i.locationId), title: i.description, meta: `Meldung · ${fmtWhen(i.createdAt)}`,
       bad: false, danger: i.hazard, rank: i.hazard ? -900 : -120, href: `/auftraege?f=eingang&m=${i.id}`, action: "Sichten", issue: i })),
   ].sort((a, b) => a.rank - b.rank);
 
@@ -64,13 +64,14 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
   const groups: TourGroup[] = [];
   for (const it of items) {
     const t = top(it.locationId);
+    it.place = t?.name ?? "";
     const gid = t?.id ?? "-";
     let g = groups.find((x) => x.id === gid);
     if (!g) { g = { id: gid, name: t?.name ?? "Areal", code: t?.code ?? "", items: [] }; groups.push(g); }
     g.items.push(it);
   }
   const upcoming = can(me.role, "control.run") ? plans.filter((p) => !duePlans.includes(p)).sort((a, b) => a.nextDueAt.localeCompare(b.nextDueAt))[0] : undefined;
-  return { items, groups, team: teamOrders.map(fromOrder).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
+  return { items, groups, team: teamOrders.map(fromOrder).map((it) => ({ ...it, place: top(it.locationId)?.name ?? "" })).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
 }
 
 /** Nächster Eintrag nach einem Abschluss: zuerst im selben Gebäude, sonst das Dringendste. */
@@ -84,116 +85,117 @@ export function nextInTour(tour: Tour, locationId: string, locations: Location[]
   return any ? { ...any, same: false } : undefined;
 }
 
-/** Eine Zeile im Einheitsformat: Ortsnummer · Titel und Zustand · Aktion oder Pfeil. */
-export function TourRow({ item: it, href, current, isNow }: { item: TourItem; href: string; current?: boolean; isNow?: boolean }) {
+/** Reihenfolge, wie sie angezeigt wird: Gebäude für Gebäude. */
+export const tourOrder = (tour: Tour): TourItem[] => tour.groups.flatMap((g) => g.items);
+const two = (n: number) => String(n).padStart(2, "0");
+
+/** Eine Zeile: Nummer in der Reihenfolge, Titel, Ort mit Nummer, Zustand. */
+function TourRow({ item: it, nr, href, current, isNow }: { item: TourItem; nr?: number; href: string; current?: boolean; isNow?: boolean }) {
   return (
-    <li className={cx("border-t border-line first:border-t-0", current && "bg-selected shadow-[inset_3px_0_0_var(--ar-ui-text)]")}>
-      <Link href={href} scroll={false} aria-current={current || undefined} className="flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors duration-[120ms] hover:bg-selected">
-        <span className="w-[62px] shrink-0 font-mono text-[12px] text-muted">{it.code}</span>
+    <li className={cx("border-t border-line", current && "bg-selected")}>
+      <Link href={href} scroll={false} aria-current={current || undefined} className="flex min-h-16 items-start gap-4 rounded-sm px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
+        <span className="tnum w-11 shrink-0 font-display text-[32px] font-light leading-none text-muted" aria-hidden>{nr ? two(nr) : "–"}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-semibold">{it.title}</span>
-          <span className={cx("block truncate text-[13px]", it.bad || it.danger ? "font-medium text-danger" : "text-muted")}>{it.danger && <><Icon name="alert" size={16} className="-mt-0.5 mr-1 inline" />Gefahr · </>}{it.meta}</span>
+          <span className="block text-[17px] font-semibold leading-snug">{it.title}</span>
+          <span className="mt-1 block text-[14px] text-muted">{it.place ? `${it.place} · ` : ""}<span className="font-mono">{it.code}</span></span>
+          <span className={cx("mt-1 flex items-center gap-2 text-[14px]", it.danger ? "font-semibold text-danger" : "text-muted")}>
+            {it.danger ? <Icon name="alert" size={16} /> : it.bad ? <LateDot /> : null}{it.danger ? "Gefahr · " : ""}{it.meta}
+          </span>
         </span>
         {it.order && ["blocked", "review"].includes(it.order.status) && <StatusPill status={it.order.status} />}
-        {isNow ? <span className="shrink-0 rounded-full bg-growth px-2 py-0.5 text-[12px] font-semibold text-[#161B19]">Jetzt</span>
-          : <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />}
+        {isNow && <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[13px] font-semibold text-on-primary">Jetzt</span>}
       </Link>
     </li>
   );
 }
 
-/** Der Rundgang als Liste: Gruppen nach Gebäude, darunter «Im Team» eingeklappt. */
-export function TourList({ tour, hrefFor, currentKey, skipKey }: { tour: Tour; hrefFor(it: TourItem): string; currentKey?: string; /** Handy: «Jetzt» steht als Block darüber. */ skipKey?: string }) {
+/** Der Tag als nummerierte Liste, darunter «Im Team» eingeklappt. */
+export function TourList({ tour, hrefFor, currentKey, skipKey }: { tour: Tour; hrefFor(it: TourItem): string; currentKey?: string; /** Handy: «Jetzt» steht oben auf der Fläche. */ skipKey?: string }) {
   const [teamOpen, setTeamOpen] = usePersisted("heute.team", false);
+  const rows = tourOrder(tour);
   return (
     <>
-      {tour.groups.map((g) => ({ ...g, items: g.items.filter((it) => it.key !== skipKey) })).filter((g) => g.items.length).map((g) => (
-        <TourSection key={g.id} title={g.name} code={g.code} count={g.items.length}>
-          {g.items.map((it) => <TourRow key={it.key} item={it} href={hrefFor(it)} current={it.key === currentKey} isNow={it.key === tour.now?.key} />)}
-        </TourSection>
-      ))}
+      <ul className="border-b border-line">
+        {rows.map((it, i) => it.key === skipKey ? null : <TourRow key={it.key} item={it} nr={i + 1} href={hrefFor(it)} current={it.key === currentKey} isNow={it.key === tour.now?.key} />)}
+      </ul>
       {tour.team.length > 0 && (
         <section>
-          <h2 className="border-t border-line">
-            <button type="button" onClick={() => setTeamOpen(!teamOpen)} aria-expanded={teamOpen} className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-[13px] font-medium text-muted hover:text-ink">
-              Im Team<span className="tnum">· {tour.team.length}</span><Icon name="chevron-right" size={16} className={cx("ml-auto transition-transform duration-[200ms]", teamOpen && "rotate-90")} />
+          <h2>
+            <button type="button" onClick={() => setTeamOpen(!teamOpen)} aria-expanded={teamOpen} className="flex min-h-12 w-full items-center gap-2 px-3 text-left text-[15px] font-semibold">
+              Im Team<span className="tnum font-normal text-muted">{tour.team.length} offen</span><Icon name="chevron-right" size={16} className={cx("ml-auto text-muted transition-transform duration-[200ms]", teamOpen && "rotate-90")} />
             </button>
           </h2>
-          {teamOpen && <ul className="border-t border-line">{tour.team.map((it) => <TourRow key={it.key} item={it} href={hrefFor(it)} current={it.key === currentKey} />)}</ul>}
+          {teamOpen && <ul className="border-b border-line">{tour.team.map((it) => <TourRow key={it.key} item={it} href={hrefFor(it)} current={it.key === currentKey} />)}</ul>}
         </section>
       )}
     </>
   );
 }
-function TourSection({ title, code, count, children }: { title: string; code: string; count: number; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="flex min-h-9 items-end gap-2 border-t border-line bg-canvas px-4 pb-1.5 pt-3 text-[13px] font-medium text-muted">
-        <span className="truncate text-ink">{title}</span><span className="font-mono text-[12px]">{code}</span><span className="tnum ml-auto">{count}</span>
-      </h2>
-      <ul className="border-t border-line">{children}</ul>
-    </section>
-  );
-}
 
-/** «Jetzt» für Kontrolle oder Meldung auf dem Handy: gleicher Block wie beim Auftrag, eine Aktion. */
-export function NowBlock({ item: it, locations }: { item: TourItem; locations: Location[] }) {
-  return (
-    <article className="rounded-[12px] bg-ground p-4 text-concrete">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Jetzt</p>
-      <p className="mt-2 text-[13px] text-sky"><span className="font-mono">{it.code}</span> · {locationPath(it.locationId, locations)}</p>
-      <p className="mt-1 text-[20px] font-bold leading-tight tracking-[-0.02em]">{it.title}</p>
-      <p className={cx("mt-1 text-[14px]", it.bad || it.danger ? "font-semibold text-[#ff9d95]" : "text-sky")}>{it.danger ? "Gefahr · " : ""}{it.meta}</p>
-      <Link href={it.href} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-growth px-4 text-[16px] font-semibold text-[#161B19] hover:bg-[#d4e87a] sm:w-auto">
-        {it.action ?? "Öffnen"}<Icon name="arrow-right" size={20} />
-      </Link>
-    </article>
-  );
-}
+const lime = "inline-flex min-h-16 items-center justify-center gap-3 rounded-full bg-lime px-9 text-[19px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover disabled:opacity-60";
+const ghost = "inline-flex min-h-16 items-center justify-center gap-2 rounded-full border border-stage-line px-7 text-[17px] text-stage-text transition-colors duration-[120ms] hover:bg-stage-2";
 
-/** Die eine nächste Handlung. Starten und Übernehmen gehen direkt von hier. */
-export function Next({ order: o, data }: { order: WorkOrder; data: TodayData }) {
+/**
+ * Die Fläche für «Jetzt» (ADR 0016): Ortsnummer, Titel gross, Gebäude kursiv, drei Fakten, eine Aktion.
+ * Starten und Übernehmen gehen direkt von hier.
+ */
+export function Stage({ item: it, nr, total, data, detailBelow = false }: { item: TourItem; nr: number; total: number; data: TodayData; /** Ab Tablet steht der Auftrag darunter; «Öffnen» entfällt. */ detailBelow?: boolean }) {
   const { repo, me, refresh } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const acts = availableActions(o, me);
-  const quick: OrderAction | null = acts.includes("start") ? { type: "start" } : acts.includes("assign") && me.role !== "lead" ? { type: "assign", ownerId: me.id } : null;
-  const late = isOverdue(o.dueAt);
+  const o = it.order;
+  const acts = o ? availableActions(o, me) : [];
+  const quick: OrderAction | null = !o ? null : acts.includes("start") ? { type: "start" } : acts.includes("assign") && me.role !== "lead" ? { type: "assign", ownerId: me.id } : null;
   const go = async () => {
-    if (!quick) return;
+    if (!o || !quick) return;
     setBusy(true); setError(null);
     const res = await repo.transition(o.id, o.version, quick, [], me);
     setBusy(false);
-    if (res.ok) refresh(); else setError(res.message ?? "Das hat nicht geklappt.");
+    if (res.ok) refresh(); else setError(res.message ?? "Nicht gespeichert.");
   };
+  const path = locationPath(it.locationId, data.locations);
+  const room = it.place && path.startsWith(`${it.place} · `) ? path.slice(it.place.length + 3) : null;
+  const late = !!o && isOverdue(o.dueAt);
+  const facts: [string, string][] = [];
+  if (room) facts.push(["Ort", room]);
+  if (o) {
+    facts.push(["Verantwortlich", !o.ownerId ? "Nicht zugewiesen" : o.ownerId === me.id ? me.displayName : data.members.find((m) => m.id === o.ownerId)?.displayName ?? "–"]);
+    facts.push(["Fällig", o.dueAt ? `${late ? "seit " : ""}${fmtDateTime(o.dueAt)}` : "Kein Termin"]);
+  } else if (it.plan) {
+    facts.push(["Fällig", it.meta.replace("Kontrolle · ", "").replace(/^fällig /, "")]);
+    facts.push(["Prüfpunkte", String(it.plan.items.length)]);
+  } else if (it.issue) facts.push(["Gemeldet", fmtWhen(it.issue.createdAt)]);
+  const kind = it.kind === "plan" ? "Kontrolle" : it.kind === "issue" ? "Meldung" : o?.status === "inProgress" ? "In Arbeit" : null;
   return (
-    <article className="rounded-[12px] bg-ground p-4 text-concrete ring-1 ring-black/5 dark:ring-white/10 motion-safe:animate-[ar-rise_320ms_cubic-bezier(0.2,0,0,1)_both]">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Jetzt{o.status === "inProgress" && <span className="font-medium text-sky">· in Arbeit</span>}</p>
-      <Link href={`/areal?ort=${o.locationId}`} className="mt-2 flex min-h-9 items-center gap-1.5 text-[13px] text-sky underline decoration-sky/40 underline-offset-4 hover:decoration-sky">
-        <Icon name="pin" size={16} /><span className="font-mono">{locationCode(o.locationId, data.locations)}</span> · {locationPath(o.locationId, data.locations)}
-      </Link>
-      <Link href={`/auftraege/detail?id=${o.id}`} className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.02em] hover:underline hover:decoration-growth hover:underline-offset-4">{o.title}</Link>
-      <p className={cx("mt-1 text-[14px]", late ? "font-semibold text-[#ff9d95]" : "text-sky")}>
-        {late ? `Überfällig seit ${fmtWhen(o.dueAt!)}` : o.dueAt ? `Fällig ${fmtWhen(o.dueAt)}` : "Ohne Termin"}{!o.ownerId ? " · noch niemand zuständig" : o.ownerId === me.id ? " · dir zugewiesen" : ""}
+    <article className="flex min-w-0 flex-col gap-6">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-stage-muted">
+        <span className="rounded-sm bg-lime px-2.5 py-1.5 font-mono text-[14px] leading-none text-[#0A2724]">{it.code}</span>
+        <span className="tnum">{nr === 1 ? "Jetzt · " : ""}{two(nr)} / {two(total)}{kind ? ` · ${kind}` : ""}</span>
+        {it.danger && <span className="inline-flex items-center gap-1.5 font-semibold text-hazard"><Icon name="alert" size={16} />Gefahr</span>}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {quick ? (
-          <button type="button" onClick={() => void go()} disabled={busy}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-growth px-5 text-[16px] font-semibold text-ground transition-colors duration-[120ms] hover:bg-[#d4e87a] disabled:opacity-60 sm:flex-none">
-            <Icon name={quick.type === "start" ? "maintenance" : "user"} size={20} />{busy ? "…" : quick.type === "start" ? "Jetzt starten" : "Übernehmen"}
+      <h1 className="font-display text-[44px] font-normal leading-none tracking-[-0.035em] lg:text-[clamp(44px,5.2vw,76px)]">
+        {it.title}{it.place && <> <span className="font-light italic text-stage-dim">{it.place}</span></>}
+      </h1>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[15px]">
+        {facts.map(([k, v]) => (
+          <div key={k}><dt className="text-stage-dim">{k}</dt><dd className="tnum mt-1 flex items-center gap-2 text-[17px]">{k === "Fällig" && (late || it.bad) && <LateDot />}{v}</dd></div>
+        ))}
+      </dl>
+      <div className="flex flex-wrap gap-3">
+        {quick && (
+          <button type="button" onClick={() => void go()} disabled={busy} className={cx(lime, "flex-1 sm:flex-none")}>
+            {busy ? "…" : quick.type === "start" ? "Starten" : "Übernehmen"}<Icon name="arrow-right" size={20} />
           </button>
-        ) : null}
-        <Link href={`/auftraege/detail?id=${o.id}`}
-          className={cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors duration-[120ms]", quick ? "border border-concrete/40 hover:bg-white/10" : "flex-1 bg-growth text-ground hover:bg-[#d4e87a] sm:flex-none")}>
-          {quick ? "Details" : "Öffnen"}<Icon name="arrow-right" size={20} />
-        </Link>
+        )}
+        {o && !detailBelow && <Link href={it.href} className={quick ? ghost : cx(lime, "flex-1 sm:flex-none")}>{quick ? "Details" : <>Öffnen<Icon name="arrow-right" size={20} /></>}</Link>}
+        {!o && <Link href={it.href} className={cx(lime, "flex-1 sm:flex-none")}>{it.kind === "plan" ? "Kontrolle starten" : "Sichten"}<Icon name="arrow-right" size={20} /></Link>}
       </div>
-      {error && <p role="alert" className="mt-2 text-[14px] font-medium text-[#ff9d95]">{error}</p>}
+      {error && <p role="alert" className="text-[15px] font-semibold text-hazard">{error}</p>}
     </article>
   );
 }
 
-/** Hinweisstreifen: eine Zeile mit Sofortmassnahme; ein Tipp zeigt Details und (Leitung) «Auftrag anlegen». */
+/** Hinweis auf der Fläche: eine Zeile. Ein Tipp zeigt Details und (Leitung) «Auftrag anlegen». */
 export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?: WeatherAlert[]; data: TodayData }) {
   const { repo, me, refresh } = useApp();
   const [open, setOpen] = useState(false);
@@ -206,38 +208,31 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
     // Fällig um 06:00 Ortszeit am betroffenen Tag (bei «heute» sofort)
     const due = a.dayIndex === 0 ? new Date() : new Date(`${a.date}T06:00:00`);
     const res = await repo.createOrder({ title, locationId: target.id, assetId: null, priority: a.severity === "danger" ? "critical" : "high", ownerId: null, dueAt: due.toISOString() }, me);
-    if (res.ok) refresh(); else setError(res.message ?? "Der Auftrag konnte nicht angelegt werden.");
+    if (res.ok) refresh(); else setError(res.message ?? "Nicht angelegt.");
   };
-  const sky = a.kind === "snow" ? "snow" : a.kind === "frost" ? "fog" : a.kind === "thunder" ? "thunder" : a.kind === "heavyRain" ? "rain" : null;
-  const strong = a.severity === "danger" || a.dayIndex === 0;
+  const danger = a.severity === "danger";
   return (
-    <div className={cx("overflow-hidden rounded-[12px] text-[#161B19]", strong ? "bg-signal" : "border border-line bg-surface text-ink")}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
-        className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
-        <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full", strong ? "bg-[#161B19]/10" : "bg-signal text-[#161B19]")}>
-          {sky ? <WeatherGlyph sky={sky} size={20} /> : <Icon name="alert" size={20} />}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold leading-tight">{a.title}</span>
-          <span className="block truncate text-[13px]">{existing ? "Auftrag ist angelegt" : a.suggestion}{more.length ? ` · +${more.length} weitere` : ""}</span>
-        </span>
-        <Icon name="chevron-right" size={20} className={cx("shrink-0 transition-transform duration-[200ms]", open && "rotate-90")} />
+    <div className="text-[15px] text-stage-muted">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-3 text-left">
+        <span className={cx("h-2 w-2 shrink-0 rounded-full", danger ? "bg-hazard" : "bg-mint")} aria-hidden />
+        <span className="min-w-0 flex-1 truncate"><span className="text-stage-text">{a.title}</span> · {existing ? "Auftrag angelegt" : a.suggestion}{more.length ? ` · +${more.length}` : ""}</span>
+        <Icon name="chevron-right" size={16} className={cx("shrink-0 transition-transform duration-[200ms]", open && "rotate-90")} />
       </button>
       {open && (
-        <div className="px-3 pb-3 pl-[60px] text-[14px]">
+        <div className="pb-3 pl-5">
           <p>{a.detail}. {a.suggestion}.</p>
           {existing ? (
-            <Link href={`/auftraege/detail?id=${existing.id}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold underline underline-offset-4">Zum Auftrag<Icon name="arrow-right" size={16} /></Link>
+            <Link href={`/auftraege/detail?id=${existing.id}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-stage-text underline underline-offset-4">Zum Auftrag<Icon name="arrow-right" size={16} /></Link>
           ) : can(me.role, "issue.triage") && target ? (
-            <button type="button" onClick={() => void create()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#161B19] px-4 font-semibold text-[#F5F6F3] hover:bg-[#2a312e]">
+            <button type="button" onClick={() => void create()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-stage-line px-4 font-semibold text-stage-text hover:bg-stage-2">
               <Icon name="work-order" size={20} />Auftrag «{title}» anlegen
             </button>
           ) : null}
-          {error && <p role="alert" className="mt-2 font-medium text-[#8a252a]">{error}</p>}
+          {error && <p role="alert" className="mt-2 font-semibold text-hazard">{error}</p>}
           {more.length > 0 && (
-            <ul className="mt-3 border-t border-[#161B19]/15 pt-2">
+            <ul className="mt-3 border-t border-stage-line pt-2">
               {more.map((m) => (
-                <li key={`${m.kind}-${m.date}`} className="py-1.5"><span className="font-semibold">{m.title}</span> · {m.suggestion}</li>
+                <li key={`${m.kind}-${m.date}`} className="py-1.5"><span className="text-stage-text">{m.title}</span> · {m.suggestion}</li>
               ))}
             </ul>
           )}

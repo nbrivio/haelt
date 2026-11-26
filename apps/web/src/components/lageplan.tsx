@@ -34,7 +34,7 @@ export function Lageplan({ elements, shapes, bounds, selectedId, onSelect, compa
             <polygon points={poly.map((p) => p.join(",")).join(" ")} vectorEffect="non-scaling-stroke"
               fill={sel ? "var(--ar-ui-accent)" : zone ? "transparent" : "var(--ar-ui-surface)"}
               stroke={sel ? "var(--ar-ui-text)" : "var(--ar-ui-control)"} strokeWidth={sel ? 2 : 1} strokeDasharray={zone && !sel ? "4 3" : undefined} />
-            <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={500} fill={sel ? "#161B19" : "var(--ar-ui-text-muted)"}>{el.code}</text>
+            <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontWeight={500} fill={sel ? "#0A2724" : "var(--ar-ui-text-muted)"}>{el.code}</text>
             {!compact && el.status.open > 0 && (
               <g transform={`translate(${x} ${y + fs * 1.35})`}>
                 <rect x={-fs * 2.1} y={-fs * 0.66} width={fs * 4.2} height={fs * 1.32} rx={fs * 0.66} fill={hot ? "var(--ar-danger)" : "var(--ar-ui-text)"} />

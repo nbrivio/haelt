@@ -81,10 +81,10 @@ function Inventory() {
           ))}
         </ul>
       ) : needle ? (
-        <Empty title={`Nichts gefunden für «${q.trim()}»`} shape="07-zone">Versuch es mit der INV-Nummer oder der Raumnummer.</Empty>
+        <Empty title={`Nichts gefunden für «${q.trim()}»`} shape="07-zone">INV-Nummer oder Raumnummer versuchen.</Empty>
       ) : active.length ? (
         <Empty title={{ alle: "", handlung: "Kein Handlungsbedarf", offen: "Alles beurteilt", gut: "Noch nichts in Ordnung gemeldet" }[view]} shape="07-zone">
-          {view === "handlung" ? "Kein Objekt ist als mangelhaft oder unsicher beurteilt." : view === "offen" ? "Jedes Objekt hat einen Zustand." : "Beurteile Objekte vor Ort, dann erscheinen sie hier."}
+          {view === "handlung" ? "Kein Objekt ist als mangelhaft oder unsicher beurteilt." : view === "offen" ? "Jedes Objekt hat einen Zustand." : "Noch nichts beurteilt."}
         </Empty>
       ) : (
         <Empty title={place ? `In ${place.name} ist noch nichts erfasst` : "Noch keine Objekte"} shape="07-zone"

@@ -11,8 +11,9 @@
   "dependencies": {
     "@a-real/data": "*",
     "@a-real/domain": "*",
-    "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource-variable/red-hat-display": "^5.3.0",
+    "@fontsource-variable/red-hat-mono": "^5.3.0",
+    "@fontsource-variable/red-hat-text": "^5.3.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "jsqr": "^1.4.0",

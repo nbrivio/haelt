@@ -56,8 +56,8 @@ function Capture() {
         <div className="mb-6 grid h-14 w-14 place-items-center rounded-lg bg-growth text-ground"><Icon name="check" /></div>
         <PageHeader title="Meldung erfasst" />
         {saved.order
-          ? <Notice tone="danger">Gefahr gemeldet. Sichere den Bereich nach deiner Befugnis und folge dem Notfallprozess vor Ort. Ein kritischer Auftrag ist angelegt.</Notice>
-          : <Notice>Die Meldung liegt im Eingang auf diesem Gerät. Es ist noch kein Server verbunden, deshalb wurde niemand benachrichtigt.</Notice>}
+          ? <Notice tone="danger">Gefahr gemeldet. Bereich sichern, Notfallprozess vor Ort befolgen. Kritischer Auftrag ist angelegt.</Notice>
+          : <Notice>Gespeichert auf diesem Gerät. Kein Server verbunden: Niemand wurde benachrichtigt.</Notice>}
         <div className="flex flex-wrap gap-2">
           {saved.order && <LinkButton variant="primary" href={`/auftraege/detail?id=${saved.order.id}`}>Zum Auftrag</LinkButton>}
           <Button variant={saved.order ? "secondary" : "primary"} onClick={() => { setSaved(null); setTried(false); setDescription(""); setHazard(false); setFiles([]); }}>Weitere Meldung</Button>
@@ -79,24 +79,24 @@ function Capture() {
     try {
       const photos = await Promise.all(files.map((f) => preparePhoto(f)));
       const res = await repo.createIssue({ locationId, assetId: data.asset?.id ?? null, description: description.trim() || "Siehe Foto", hazard }, photos, me);
-      if (!res.ok) { setError(res.message ?? "Die Meldung konnte nicht gespeichert werden."); return; }
+      if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
       sessionStorage.removeItem(DRAFT_KEY);
       refresh();
       setSaved({ order: res.value.order });
     } catch {
-      setError("Ein Foto liess sich nicht verarbeiten. Wähle ein anderes Bild oder melde ohne Foto.");
+      setError("Foto nicht lesbar. Anderes Bild wählen oder ohne Foto melden.");
     } finally { setBusy(false); }
   };
 
   return (
     <form className="max-w-xl" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <BackLink href={data.asset ? `/inventar/objekt?id=${data.asset.id}` : "/"}>{data.asset ? data.asset.name : "Heute"}</BackLink>
-      <PageHeader title="Meldung erfassen" eyebrow={data.asset ? <span className="font-mono text-[13px]">{data.asset.assetTag}</span> : undefined} />
+      <PageHeader title="Neue Meldung" eyebrow={data.asset ? <span className="font-mono text-[13px]">{data.asset.assetTag}</span> : undefined} />
       {error && <Notice tone="danger">{error}</Notice>}
 
       <PhotoField files={files} onChange={setFiles} />
       <LocationPicker locations={data.locations} value={locationId} onChange={setLocationId}
-        error={tried && !locationId ? "Wähle den Ort, damit die Meldung am richtigen Ort landet." : null} />
+        error={tried && !locationId ? "Ort fehlt." : null} />
       {!locationId && suggestions.length > 0 && (
         <div className="-mt-3 mb-5 flex flex-wrap items-center gap-1.5" aria-label="Vorschläge für den Ort">
           {suggestions.map((l) => (
@@ -107,14 +107,14 @@ function Capture() {
           ))}
         </div>
       )}
-      <Field label={files.length ? "Was ist los? (freiwillig, das Foto genügt)" : "Was ist los?"} hint="Ein Satz genügt." error={tried && !hasContent ? "Mach ein Foto oder beschreibe kurz, was los ist." : null}>
+      <Field label={files.length ? "Beschreibung (freiwillig)" : "Beschreibung"} error={tried && !hasContent ? "Foto oder Text fehlt." : null}>
         <textarea className={inputCls} rows={files.length ? 2 : 3} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={tried && !hasContent || undefined} placeholder="z. B. Wasserhahn tropft, Becken links" />
       </Field>
 
       <label className={cx("mb-6 flex min-h-16 cursor-pointer items-center gap-4 rounded-md border-2 p-4 transition-colors duration-[120ms]", hazard ? "border-danger bg-[#fbeeee] dark:bg-[#3a2222]" : "border-line bg-surface hover:bg-selected")}>
         <span className="min-w-0 flex-1">
           <span className={cx("flex items-center gap-1.5 font-semibold", hazard && "text-danger")}><Icon name="alert" size={20} />Gefahr für Personen</span>
-          <span className="mt-0.5 block text-[14px] text-muted">{hazard ? "Erzeugt sofort einen kritischen Auftrag. Bei akuter Gefahr zuerst den Notfallprozess vor Ort auslösen; a—real ist kein Notfallkanal." : "Nur wenn sich jemand verletzen könnte."}</span>
+          <span className="mt-0.5 block text-[14px] text-muted">{hazard ? "Legt einen kritischen Auftrag an. Akute Gefahr: zuerst Notfallprozess vor Ort. a—real ist kein Notfallkanal." : "Nur wenn sich jemand verletzen könnte."}</span>
         </span>
         <input type="checkbox" role="switch" className="peer sr-only" checked={hazard} onChange={(e) => setHazard(e.target.checked)} />
         <span aria-hidden className={cx("relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors duration-[200ms] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ar-ui-focus)]", hazard ? "border-danger bg-danger" : "border-control bg-concrete dark:bg-surface-2")}>
@@ -122,8 +122,8 @@ function Capture() {
         </span>
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#161B19] dark:hover:!bg-[#ffb3ac]")}>
-          {busy ? "Wird gespeichert …" : hazard ? "Gefahr melden" : "Meldung senden"}
+        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#0A2724] dark:hover:!bg-[#ffb3ac]")}>
+          {busy ? "Speichert …" : hazard ? "Gefahr melden" : "Meldung senden"}
         </Button>
         <Button variant="quiet" onClick={() => router.back()} className="w-full sm:w-auto">Abbrechen</Button>
       </div>

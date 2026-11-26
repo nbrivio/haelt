@@ -87,7 +87,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
   useEffect(() => { setActive(0); }, [q]);
 
   return (
-    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-[#161B19]/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-[#0A2724]/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Suchen und springen" onMouseDown={(e) => e.stopPropagation()}
         className="w-full max-w-xl overflow-hidden rounded-lg border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
         <div className="flex items-center gap-3 border-b border-line px-4">

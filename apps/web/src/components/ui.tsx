@@ -24,7 +24,7 @@ export function Icon({ name, size = 24, className, label }: { name: IconName; si
 /* ── Buttons ───────────────────────────────────────────────────────────────── */
 type Variant = "primary" | "secondary" | "danger" | "quiet";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-[#2a312e] dark:hover:bg-[#d4e87a]",
+  primary: "bg-primary text-on-primary hover:bg-[#17413B] dark:hover:bg-[#DDFB7C]",
   secondary: "bg-surface text-ink border border-control hover:bg-selected",
   danger: "bg-surface text-danger border border-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]",
   quiet: "text-ink hover:bg-selected",
@@ -77,8 +77,16 @@ export function ConditionPill({ condition }: { condition: Condition }) {
   const icon: IconName = condition === "unknown" ? "inspection" : condition === "good" ? "check" : "alert";
   return <Pill tone={tone} icon={icon}>{conditionLabel[condition]}</Pill>;
 }
+/** Überfällig: Datum mit Fliederpunkt, kein Alarm. Rot bleibt der Gefahr vorbehalten. */
 export function DuePill({ label }: { label: string }) {
-  return <Pill tone="danger" icon="clock">{label}</Pill>;
+  return <span className="inline-flex h-7 shrink-0 items-center gap-2 text-[13px] font-medium text-ink"><LateDot />{label}</span>;
+}
+export function LateDot() {
+  return <span className="h-2 w-2 shrink-0 rounded-full bg-late" aria-hidden />;
+}
+/** Ortsnummer als fester Baustein. */
+export function Code({ children, on }: { children: ReactNode; on?: boolean }) {
+  return <span className={cx("shrink-0 rounded-sm px-2.5 py-1.5 font-mono text-[14px] leading-none", on ? "bg-lime text-[#0A2724]" : "bg-surface-2 text-ink")}>{children}</span>;
 }
 
 /* ── Seitenaufbau ─────────────────────────────────────────────────────────── */
@@ -87,7 +95,7 @@ export function PageHeader({ title, eyebrow, children }: { title: string; eyebro
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6">
       <div className="min-w-0">
         {eyebrow && <p className="text-[13px] font-medium text-muted md:mb-1 md:text-[14px]">{eyebrow}</p>}
-        <h1 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em]">{title}</h1>
+        <h1 className="font-display text-[36px] font-normal leading-[1.02] tracking-[-0.035em] md:text-[44px]">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -97,7 +105,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section className="mb-8">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>
+        <h2 className="font-display text-[22px] font-medium leading-tight tracking-[-0.02em]">{title}</h2>
         {aside && <span className="tnum text-[14px] text-muted">{aside}</span>}
       </div>
       {children}
@@ -105,11 +113,11 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   );
 }
 export function List({ children, label }: { children: ReactNode; label?: string }) {
-  return <ul aria-label={label} className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">{children}</ul>;
+  return <ul aria-label={label} className="divide-y divide-line border-y border-line">{children}</ul>;
 }
 export function RowLink({ href, title, meta, lead, children, current, compact }: { href: string; title: string; meta?: ReactNode; lead?: ReactNode; children?: ReactNode; current?: boolean; compact?: boolean }) {
   return (
-    <li className={cx(current && "bg-selected shadow-[inset_4px_0_0_var(--ar-ui-primary)]")}>
+    <li className={cx(current && "bg-selected")}>
       <Link href={href} aria-current={current || undefined} scroll={!compact} className="group flex min-h-16 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-selected">
         {lead}
         <span className="min-w-0 flex-1">
@@ -170,7 +178,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
 }) {
   const cls = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "bg-primary text-on-primary" : "text-muted hover:text-ink");
   return (
-    <div role="tablist" aria-label={label} className="inline-flex gap-1 rounded-full bg-surface p-1">
+    <div role="tablist" aria-label={label} className="inline-flex gap-1 rounded-full border border-line p-1">
       {options.map(([v, l]) => hrefFor
         ? <Link key={v} role="tab" aria-selected={value === v} href={hrefFor(v)} className={cls(value === v)}>{l}</Link>
         : <button key={v} role="tab" type="button" aria-selected={value === v} onClick={() => onChange?.(v)} className={cls(value === v)}>{l}</button>)}

@@ -34,7 +34,7 @@ export function IssueCard({ issue: i, locations, triage, open = false, onDone }:
           Zum Auftrag<Icon name="arrow-right" size={16} />
         </Link>
       )}
-      {triage ? <Triage issue={i} startOpen={open} onDone={onDone} /> : i.status === "new" && <p className="mt-3 text-[14px] text-muted">Die Leitung macht daraus einen Auftrag.</p>}
+      {triage ? <Triage issue={i} startOpen={open} onDone={onDone} /> : i.status === "new" && <p className="mt-3 text-[14px] text-muted">Wartet auf die Leitung.</p>}
     </li>
   );
 }
@@ -106,10 +106,10 @@ function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?
         <div className="flex flex-wrap gap-1.5">
           {(["low", "normal", "high", "critical"] as const).map((p) => (
             <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
-              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#161B19]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
+              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#0A2724]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
           ))}
         </div>
-        {priority === "critical" && <p className="mt-1.5 text-[13px] text-muted">Kritisch heisst: Abschluss nur mit Foto und Prüfung durch eine zweite Person.</p>}
+        {priority === "critical" && <p className="mt-1.5 text-[13px] text-muted">Kritisch: Abschluss mit Foto und Prüfung durch eine zweite Person.</p>}
       </fieldset>
       <fieldset className="mb-5">
         <legend className="mb-1.5 text-[14px] font-medium">Bis wann? <span className="font-normal text-muted">· jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>

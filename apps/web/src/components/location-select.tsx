@@ -90,7 +90,7 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-[#161B19]/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-[#0A2724]/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Ort wählen" onMouseDown={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[20px] border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] sm:rounded-lg">
         <div className="flex items-center gap-3 border-b border-line px-4">

@@ -122,7 +122,7 @@ export default function NewSitePage() {
       <PageHeader title="Areal einrichten">
         {(state.address || nB || nZ) ? <Button variant="quiet" onClick={() => { ob.reset(); setNearby([]); setLastQueried(null); setShowErrors(false); }}><Icon name="sync" size={20} />Neu beginnen</Button> : null}
       </PageHeader>
-      {ob.restored && <Notice>Dein Entwurf von vorhin ist wiederhergestellt.</Notice>}
+      {ob.restored && <Notice>Entwurf wiederhergestellt.</Notice>}
 
       <ol className="mb-8 grid grid-cols-3 gap-2" aria-label="Ablauf">
         {[["Adresse", !!state.address], ["Gebäude wählen", nB > 0], ["Benennen und bestätigen", false]].map(([label, done], n) => {
@@ -220,7 +220,7 @@ export default function NewSitePage() {
             {pending && (
               <div role="status" className="rounded-lg border border-l-4 border-line border-l-warning bg-surface p-4">
                 <p className="text-[15px] font-semibold">Kein Eintrag im Gebäuderegister</p>
-                <p className="mt-1 text-[14px] text-muted">Kleinbauten wie Unterstände oder Pavillons fehlen dort oft. Du kannst das Gebäude trotzdem übernehmen, dann ohne EGID.</p>
+                <p className="mt-1 text-[14px] text-muted">Kleinbauten fehlen im Register oft. Übernahme ohne EGID möglich.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="primary" onClick={() => { ob.addManual(pending.point, pending.footprint, pending.height); setPending(null); }}><Icon name="plus" size={20} />Ohne EGID übernehmen</Button>
                   <Button variant="quiet" onClick={() => setPending(null)}>Verwerfen</Button>
@@ -232,7 +232,7 @@ export default function NewSitePage() {
               <h2 className="mb-3 flex items-center gap-2 text-[18px] font-semibold"><Icon name="building" size={20} />Gebäude <span className="tnum font-normal text-muted">{nB}</span></h2>
               {problemFor("site", "list") && <p role="alert" className="mb-2 px-1 text-[13px] font-semibold text-danger">{problemFor("site", "list")}</p>}
               {nB === 0 ? (
-                <p className="rounded-lg border border-dashed border-control px-4 py-5 text-[15px] text-muted">Tippe auf der Karte die Gebäude an, die ihr betreut. Jedes bekommt hier euren Namen und einen Code.</p>
+                <p className="rounded-lg border border-dashed border-control px-4 py-5 text-[15px] text-muted">Gebäude auf der Karte antippen, dann Name und Code vergeben.</p>
               ) : (
                 <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                   {state.buildings.map((b) => (

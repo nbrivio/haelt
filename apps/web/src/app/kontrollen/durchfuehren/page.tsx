@@ -83,12 +83,12 @@ function Run() {
         photos: answers[it.id]!.result === "defect" ? await Promise.all((photos[it.id] ?? []).map((f) => preparePhoto(f))) : [],
       })));
       const res = await repo.completeControl(plan.id, plan.version, results, me);
-      if (!res.ok) { setError(res.message ?? "Die Kontrolle konnte nicht gespeichert werden."); return; }
+      if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
       sessionStorage.removeItem(draftKey(id));
       setDone({ orders: res.value.orders, nextDueAt: (await repo.controlPlan(plan.id))?.nextDueAt ?? plan.nextDueAt });
       refresh();
     } catch {
-      setError("Ein Foto liess sich nicht verarbeiten. Entferne es oder wähle ein anderes.");
+      setError("Foto nicht lesbar. Entfernen oder anderes wählen.");
     } finally { setBusy(false); }
   };
 
@@ -129,11 +129,11 @@ function Run() {
             {it.hint && <p className="mt-1 text-[15px] text-muted">{it.hint}</p>}
             <div className="mt-5 grid gap-2">
               <button type="button" onClick={() => choose("ok")} aria-pressed={a?.result === "ok"}
-                className={cx("flex min-h-16 items-center gap-3 rounded-full px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "ok" ? "bg-ground text-growth" : "bg-growth text-ground hover:bg-[#d4e87a]")}>
+                className={cx("flex min-h-16 items-center gap-3 rounded-full px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "ok" ? "bg-ground text-growth" : "bg-growth text-ground hover:bg-[#DDFB7C]")}>
                 <Icon name="check" />In Ordnung
               </button>
               <button type="button" onClick={() => choose("defect")} aria-pressed={a?.result === "defect"}
-                className={cx("flex min-h-16 items-center gap-3 rounded-full border-2 px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "defect" ? "border-danger bg-danger text-white dark:text-[#161B19]" : "border-danger bg-surface text-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]")}>
+                className={cx("flex min-h-16 items-center gap-3 rounded-full border-2 px-5 text-[17px] font-semibold transition-colors duration-[120ms]", a?.result === "defect" ? "border-danger bg-danger text-white dark:text-[#0A2724]" : "border-danger bg-surface text-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]")}>
                 <Icon name="alert" />Mangel
               </button>
               <button type="button" onClick={() => choose("na")} aria-pressed={a?.result === "na"}

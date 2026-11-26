@@ -11,7 +11,7 @@ import { inFootprint, type Footprint } from "@/lib/geo";
 import { Pin } from "./pin";
 import { StageControls } from "./controls";
 
-const GROUND = "#161B19", GROWTH = "#D7FF2E", SKY = "#C8D8E6";
+const GROUND = "#0A2724", GROWTH = "#D7FF2E", SKY = "#C8D8E6";
 const fc = (features: GeoJSON.Feature[]): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features });
 type Prints = Map<string, { f: Footprint; h: number }>;
 function drawAreal(m: maplibregl.Map | null, prints: Prints, selectedId: string | null) {

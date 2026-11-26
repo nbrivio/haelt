@@ -11,7 +11,7 @@ export const themeBoot = `try{var t=localStorage.getItem("${THEME_KEY}")||"hell"
 function apply(choice: ThemeChoice) {
   const dark = choice === "dunkel" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0F1312" : "#161B19");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0A2724" : "#0A2724");
 }
 
 export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {

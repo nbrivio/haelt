@@ -1,93 +1,100 @@
 @import "tailwindcss";
-@import "@fontsource-variable/archivo/wdth.css";
-@import "@fontsource/ibm-plex-mono/latin-400.css";
-@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource-variable/red-hat-display/wght.css";
+@import "@fontsource-variable/red-hat-display/wght-italic.css";
+@import "@fontsource-variable/red-hat-text/wght.css";
+@import "@fontsource-variable/red-hat-mono/wght.css";
 
 /*
- * a—real Design Tokens v1.0.0 (Quelle: _Design/a-real-brand-kit/tokens/brand.css).
- * Produkt: Light Theme. Dark Theme nur über data-theme="dark", noch nicht freigegeben.
- * Schrift: Archivo (variable Strichstärke und Breite) und IBM Plex Mono, beide OFL (ADR 0011).
+ * a—real System 2.0 «Tiefgrün» (ADR 0016). Tiefgrün als Fläche für «Jetzt» und als Hauptaktion auf Papier,
+ * Lime für die eine Aktion, Papier für Listen. Überfällig ist Flieder mit Datum, Rot nur bei Gefahr.
+ * Schrift: Red Hat Display, Text und Mono (OFL). Wortmarke und Signet bleiben im Brand Kit 1.0.
  */
 :root {
-  --ar-ground: #0b2d24;
-  --ar-growth: #d7ff2e;
-  --ar-concrete: #f3f1e8;
-  --ar-sky: #c8d8e6;
-  /* System 1.3: kein Gelb, kein Orange. Hinweis = kräftiges Grün (Growth), «Achtung» = dunkles Grün. */
-  --ar-signal: #d7ff2e;
-  --ar-white: #ffffff;
-  --ar-ink: #17251f;
-  --ar-muted: #50645a;
-  --ar-border: #cdd5ce;
-  --ar-growth-tint: #eef8cb;
+  --ar-stage: #0a2724;
+  --ar-stage-2: #17413b;
+  --ar-stage-line: #2c4f49;
+  --ar-stage-text: #f3f6ee;
+  --ar-stage-muted: #a9bdb5;
+  --ar-stage-dim: #8fa8a0;
+  --ar-lime: #cff25a;
+  --ar-lime-hover: #ddfb7c;
+  --ar-mint: #7de8c3;
+  --ar-sage: #c9d6b4;
+  --ar-paper: #f3f6ee;
+  --ar-late: #b98ac4;
+  --ar-hazard: #ff8f78;
+
   --ar-success: #246b47;
   --ar-warning: #3f5a12;
   --ar-danger: #a22d32;
   --ar-info: #245c82;
 
-  /*
-   * UI-Palette 1.1 (ADR 0009): ruhiger als die Kampagnenfarben. Graphit statt Ground-Fläche, weiches Lime
-   * statt Neon, helles, warmes Beige als Grund. Wortmarke, Signet und Kampagnen bleiben im Brand Kit 1.0.
-   */
-  --ar-ui-ink-strong: #161b19;
-  --ar-ui-accent: #e2f296;
-  --ar-ui-accent-strong: #d7ff2e;
-  --ar-ui-light: #f8f6f1;
-  --ar-ui-canvas: #f3f0e8;
-  --ar-ui-surface: #ffffff;
-  --ar-ui-surface-2: #e9e5db;
-  --ar-ui-text: #161b19;
-  --ar-ui-text-muted: #5e5b53;
-  --ar-ui-primary: #161b19;
-  --ar-ui-on-primary: #f5f6f3;
-  --ar-ui-selected: #f1f6dc;
-  --ar-ui-border: #e4dfd4;
-  /* Eingabegrenzen brauchen mindestens 3:1 gegen Weiss. */
-  --ar-ui-control: #8a867c;
+  --ar-ui-ink-strong: var(--ar-stage);
+  --ar-ui-accent: var(--ar-lime);
+  --ar-ui-accent-strong: var(--ar-lime);
+  --ar-ui-light: var(--ar-paper);
+  --ar-ui-canvas: var(--ar-paper);
+  --ar-ui-surface: #fafcf7;
+  --ar-ui-surface-2: #e2e9d9;
+  --ar-ui-text: #0a2724;
+  --ar-ui-text-muted: #4f635d;
+  --ar-ui-primary: #0a2724;
+  --ar-ui-on-primary: #cff25a;
+  --ar-ui-selected: #e7ede0;
+  --ar-ui-border: #d5ddcb;
+  /* Eingabegrenzen brauchen mindestens 3:1 gegen Papier. */
+  --ar-ui-control: #74877f;
   --ar-ui-focus: var(--ar-info);
 
-  /* Schrift (ADR 0011): Archivo statt GT America, frei lizenziert (OFL). Mono: IBM Plex Mono (OFL). */
-  --ar-font-body: "Archivo Variable", Archivo, system-ui, sans-serif;
-  --ar-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --ar-font-body: "Red Hat Text Variable", "Red Hat Text", system-ui, sans-serif;
+  --ar-font-display: "Red Hat Display Variable", "Red Hat Display", system-ui, sans-serif;
+  --ar-font-mono: "Red Hat Mono Variable", "Red Hat Mono", ui-monospace, monospace;
   --ar-motion-fast: 120ms;
   --ar-motion-normal: 200ms;
   --ar-easing: cubic-bezier(0.2, 0, 0, 1);
 }
-/*
- * Darstellung «Dunkel» (Nachtrag ADR 0009, Version 0.9): wählbar pro Gerät, Standard bleibt hell.
- * Graphit als Grund, weiches Lime als Hauptaktion, Statusfarben aufgehellt für Kontrast auf Dunkel.
- */
+/* Darstellung «Dunkel»: Tiefgrün als Grund, Lime als Hauptaktion. Wählbar pro Gerät, Standard bleibt hell. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --ar-ui-ink-strong: #2b3330;
-  --ar-ui-light: #f2f1ec;
-  --ar-ui-canvas: #0f1312;
-  --ar-ui-surface: #181d1b;
-  --ar-ui-surface-2: #222826;
-  --ar-ui-text: #f2f1ec;
-  --ar-ui-text-muted: #aeaba2;
-  --ar-ui-primary: #e2f296;
-  --ar-ui-on-primary: #161b19;
-  --ar-ui-selected: #252d22;
-  --ar-ui-border: #2e3532;
-  --ar-ui-control: #7c7970;
-  --ar-ui-focus: #e2f296;
+  --ar-ui-canvas: #0a2724;
+  --ar-ui-surface: #0f322d;
+  --ar-ui-surface-2: #17413b;
+  --ar-ui-text: #f3f6ee;
+  --ar-ui-text-muted: #a9bdb5;
+  --ar-ui-primary: #cff25a;
+  --ar-ui-on-primary: #0a2724;
+  --ar-ui-selected: #17413b;
+  --ar-ui-border: #2c4f49;
+  --ar-ui-control: #6f8a82;
+  --ar-ui-focus: #cff25a;
+  --ar-stage: #061c1a;
   --ar-success: #7fd1a0;
   --ar-warning: #c9e86e;
-  --ar-danger: #ff8f86;
+  --ar-danger: #ff8f78;
   --ar-info: #8ec3ec;
 }
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  /* UI-Namen bleiben, Werte kommen aus der UI-Palette 1.1 */
-  --color-ground: var(--ar-ui-ink-strong);
-  --color-growth: var(--ar-ui-accent);
-  --color-growth-strong: var(--ar-ui-accent-strong);
-  --color-concrete: var(--ar-ui-light);
+  --color-ground: var(--ar-stage);
+  --color-stage: var(--ar-stage);
+  --color-stage-2: var(--ar-stage-2);
+  --color-stage-line: var(--ar-stage-line);
+  --color-stage-text: var(--ar-stage-text);
+  --color-stage-muted: var(--ar-stage-muted);
+  --color-stage-dim: var(--ar-stage-dim);
+  --color-growth: var(--ar-lime);
+  --color-growth-strong: var(--ar-lime);
+  --color-lime: var(--ar-lime);
+  --color-lime-hover: var(--ar-lime-hover);
+  --color-mint: var(--ar-mint);
+  --color-sage: var(--ar-sage);
+  --color-late: var(--ar-late);
+  --color-hazard: var(--ar-hazard);
+  --color-concrete: var(--ar-stage-text);
   --color-surface-2: var(--ar-ui-surface-2);
-  --color-sky: var(--ar-sky);
-  --color-signal: var(--ar-signal);
+  --color-sky: var(--ar-stage-muted);
+  --color-signal: var(--ar-mint);
   --color-canvas: var(--ar-ui-canvas);
   --color-surface: var(--ar-ui-surface);
   --color-ink: var(--ar-ui-text);
@@ -102,12 +109,13 @@
   --color-danger: var(--ar-danger);
   --color-info: var(--ar-info);
   --font-sans: var(--ar-font-body);
+  --font-display: var(--ar-font-display);
   --font-mono: var(--ar-font-mono);
-  /* System 1.2: zwei Stärken. «semibold» im Code zeichnet 500, «bold» 700. */
-  --font-weight-semibold: 500;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --font-weight-semibold: 600;
+  /* Ecken 4 px, Aktionen als Pille. */
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
   --ease-ar: var(--ar-easing);
 }
 
@@ -126,7 +134,7 @@ body {
 @layer base {
   :focus-visible { outline: 2px solid var(--ar-ui-focus); outline-offset: 3px; }
 }
-::selection { background: var(--ar-ui-accent); color: var(--ar-ui-ink-strong); }
+::selection { background: var(--ar-lime); color: #0a2724; }
 .tnum { font-variant-numeric: tabular-nums; }
 @keyframes ar-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ar-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -146,8 +154,8 @@ body {
 .ar-code-marker {
   padding: 2px 6px;
   border-radius: 4px;
-  background: var(--ar-ui-ink-strong);
-  color: var(--ar-ui-light);
+  background: var(--ar-stage);
+  color: var(--ar-stage-text);
   font: 500 12px/16px var(--ar-font-mono);
   pointer-events: none;
   white-space: nowrap;

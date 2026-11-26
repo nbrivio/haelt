@@ -27,7 +27,7 @@ export function ControlRow({ plan, locations, canRun, compact }: { plan: Control
       </span>
       {canRun && (
         <Link href={`/kontrollen/durchfuehren?id=${plan.id}`}
-          className={cx("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors duration-[120ms]", urgent ? "bg-primary text-on-primary hover:bg-[#2a312e] dark:hover:bg-[#d4e87a]" : "border border-control hover:bg-selected")}>
+          className={cx("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors duration-[120ms]", urgent ? "bg-primary text-on-primary hover:bg-[#17413B] dark:hover:bg-[#DDFB7C]" : "border border-control hover:bg-selected")}>
           Starten<Icon name="arrow-right" size={16} />
         </Link>
       )}

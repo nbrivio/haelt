@@ -49,7 +49,7 @@ export default function NewControlPage() {
     setTried(true); setError(null);
     if (!locationId || items.length === 0 || name.trim().length < 3) return;
     const res = await repo.createControlPlan({ name, kind, locationId, intervalDays: interval, items, firstDueAt: startAt(start) }, me);
-    if (!res.ok) { setError(res.message ?? "Die Kontrolle konnte nicht angelegt werden."); return; }
+    if (!res.ok) { setError(res.message ?? "Nicht angelegt."); return; }
     refresh(); router.push("/kontrollen");
   };
 
@@ -70,7 +70,7 @@ export default function NewControlPage() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[13px] text-muted">Vorlagen sind ein Ausgangspunkt. Passe sie an eure Anlage, die Herstellerangaben und die Vorgaben der Gemeinde an.</p>
+        <p className="mt-2 text-[13px] text-muted">Vorlage an Anlage, Herstellerangaben und Vorgaben der Gemeinde anpassen.</p>
       </fieldset>
 
       {(tpl || items.length > 0) && (
@@ -79,7 +79,7 @@ export default function NewControlPage() {
             <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
           <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo wird kontrolliert?"
-            error={tried && !locationId ? "Wähle den Ort, z. B. den Pausenplatz oder die Turnhalle." : null} />
+            error={tried && !locationId ? "Ort wählen, z. B. Pausenplatz." : null} />
           <fieldset className="mb-5">
             <legend className="mb-1.5 text-[14px] font-medium">Wie oft?</legend>
             <div className="flex flex-wrap gap-1.5">{INTERVALS.map((d) => <button key={d} type="button" aria-pressed={interval === d} className={chip(interval === d)} onClick={() => setEvery(d)}>{intervalLabel(d)}</button>)}</div>
