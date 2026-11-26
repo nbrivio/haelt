@@ -43,7 +43,7 @@ function Inventory() {
 
   return (
     <>
-      {place && <BackLink href={`/?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
+      {place && <BackLink href={`/areal?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
       <PageHeader title={place ? `Inventar · ${place.name}` : "Inventar"} eyebrow={place ? <span className="font-mono text-[13px]">{place.code}</span> : undefined}>
         {mayCreate && <LinkButton href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} variant="primary"><Icon name="plus" size={20} />Objekt erfassen</LinkButton>}
       </PageHeader>
@@ -65,7 +65,7 @@ function Inventory() {
         <ul aria-label="Objekte" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
           {rows.map((a) => (
             <li key={a.id} className="flex items-stretch">
-              <Link href={`/?ort=${a.locationId}`} title="Auf dem Areal zeigen" aria-label={`${locationPath(a.locationId, data.locations)} auf dem Areal zeigen`}
+              <Link href={`/areal?ort=${a.locationId}`} title="Auf dem Areal zeigen" aria-label={`${locationPath(a.locationId, data.locations)} auf dem Areal zeigen`}
                 className="hidden w-20 shrink-0 place-items-center font-mono text-[12px] font-medium text-muted hover:bg-selected hover:text-ink sm:grid">
                 {locationCode(a.locationId, data.locations)}
               </Link>

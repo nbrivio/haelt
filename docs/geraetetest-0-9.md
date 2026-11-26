@@ -2,6 +2,8 @@
 
 Ziel: die Version 0.9 mit Hauswarten im Alltag prüfen und möglichst viel Rückmeldung sammeln. Rückmeldungen direkt in der App festhalten (Person oben rechts → «Rückmeldung geben»), am Ende unter «Team und Gerät» → «Alle teilen oder kopieren».
 
+> Stand 26.11.2026 (1.0-rc.1): «Heute» ist jetzt die Startseite mit Rundgang nach Gebäude; das Areal liegt im Dock unter «Areal» (Lageplan, 3D auf Wunsch). Die Abläufe 4 und 5 entsprechend lesen: 4 = «Jetzt» und Rundgang, 5 = Areal → Plan und 3D.
+
 ## Geräte
 
 | Gerät | Browser | Wofür |

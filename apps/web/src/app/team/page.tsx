@@ -123,7 +123,7 @@ export default function TeamPage() {
         </Card>
       </Section>
 
-      <Section title="Rückmeldungen zur Version 0.9" aside={notes.length ? `${notes.length}` : undefined}>
+      <Section title="Rückmeldungen zum Test" aside={notes.length ? `${notes.length}` : undefined}>
         <Card>
           <p className="mb-4 text-[15px]">Was stört, fehlt oder gefällt: direkt hier festhalten. Die Rückmeldungen bleiben auf diesem Gerät, bis ihr sie teilt.</p>
           <div className="mb-4 flex flex-wrap gap-2">

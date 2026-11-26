@@ -140,7 +140,7 @@ function Scan() {
 
       {recent.length > 0 && data && (
         <section aria-labelledby="zuletzt">
-          <h2 id="zuletzt" className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Zuletzt geöffnet</h2>
+          <h2 id="zuletzt" className="mb-2 text-[13px] font-semibold text-muted">Zuletzt geöffnet</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {recent.map((a) => (
               <li key={a.id}>

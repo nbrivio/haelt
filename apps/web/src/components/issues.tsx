@@ -24,7 +24,7 @@ export function IssueCard({ issue: i, locations, triage, open = false, onDone }:
         <span className="ml-auto text-[13px] text-muted">{reporter} · {fmtWhen(i.createdAt)}</span>
       </div>
       <p className="text-[18px] font-semibold leading-snug">{i.description}</p>
-      <Link href={`/?ort=${i.locationId}`} title="Auf dem Areal zeigen" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-[14px] text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+      <Link href={`/areal?ort=${i.locationId}`} title="Auf dem Areal zeigen" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-[14px] text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
         <Icon name="pin" size={16} /><span className="font-mono text-[13px]">{locationCode(i.locationId, locations)}</span> · {locationPath(i.locationId, locations)}
       </Link>
       {i.photoIds.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{i.photoIds.map((p) => <Photo key={p} id={p} alt="Foto zur Meldung" />)}</div>}

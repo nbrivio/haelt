@@ -84,11 +84,10 @@ export function DuePill({ label }: { label: string }) {
 /* ── Seitenaufbau ─────────────────────────────────────────────────────────── */
 export function PageHeader({ title, eyebrow, children }: { title: string; eyebrow?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6">
       <div className="min-w-0">
-        <span className="mb-3 hidden h-[3px] w-8 bg-ground md:block" aria-hidden />
         {eyebrow && <p className="text-[13px] font-medium text-muted md:mb-1 md:text-[14px]">{eyebrow}</p>}
-        <h1 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em] md:text-[36px]">{title}</h1>
+        <h1 className="text-[26px] font-bold leading-[1.1] tracking-[-0.03em]">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
@@ -96,9 +95,9 @@ export function PageHeader({ title, eyebrow, children }: { title: string; eyebro
 }
 export function Section({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mb-10">
+    <section className="mb-8">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.015em]">{title}</h2>
+        <h2 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{title}</h2>
         {aside && <span className="tnum text-[14px] text-muted">{aside}</span>}
       </div>
       {children}
@@ -182,7 +181,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
 /** Zähler in Tabs und Listen: ruhig, tabellarisch, nie nur Farbe. */
 export function Count({ n }: { n: number }) {
   if (!n) return null;
-  return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-growth px-1.5 text-[12px] font-semibold text-ground dark:in-aria-selected:bg-[#161B19] dark:in-aria-selected:text-[#E2F296]">{n}</span>;
+  return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-surface-2 px-1.5 text-[12px] font-semibold text-ink in-aria-selected:bg-white/20 in-aria-selected:text-on-primary dark:in-aria-selected:bg-black/15">{n}</span>;
 }
 
 export function Loading() {

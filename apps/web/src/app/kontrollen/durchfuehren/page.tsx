@@ -69,7 +69,7 @@ function Run() {
         ) : <Notice>Ohne Mangel. Der Durchgang steht in der Historie.</Notice>}
         <div className="mt-6 flex flex-wrap gap-2">
           <LinkButton href="/kontrollen" variant="primary">Zu den Kontrollen</LinkButton>
-          <LinkButton href="/" variant="quiet">Zum Areal</LinkButton>
+          <LinkButton href="/" variant="quiet">Zu Heute</LinkButton>
         </div>
       </div>
     );

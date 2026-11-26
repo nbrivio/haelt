@@ -1,6 +1,6 @@
 # ADR 0006: Das Areal ist die Hauptseite, kein Menü
 
-Datum: 25.11.2026 · Status: angenommen
+Datum: 25.11.2026 · Status: ersetzt durch ADR 0014 (26.11.2026)
 
 ## Entscheid
 Die Startseite ist eine 3D-Bühne des Areals. Alle Informationen kommen dort zusammen; es gibt kein klassisches Menü und kein Dashboard aus Kacheln.

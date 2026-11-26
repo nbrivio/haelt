@@ -103,8 +103,8 @@
   --font-sans: var(--ar-font-body);
   --font-mono: var(--ar-font-mono);
   --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --ease-ar: var(--ar-easing);
 }
 

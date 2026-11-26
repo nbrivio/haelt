@@ -50,19 +50,19 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "a-scan", group: "Handeln", label: "Etikett scannen", icon: "qr", href: "/scan", keywords: "qr code inventar id" },
       ...(can(me.role, "asset.create") ? [{ id: "a-objekt", group: "Handeln", label: "Objekt erfassen", icon: "inventory" as const, href: "/inventar/neu", keywords: "inventar neu gerät" }] : []),
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
-      { id: "n-areal", group: "Springen", label: "Areal", meta: "3D-Übersicht", icon: "areal", href: "/", keywords: "start übersicht home heute" },
+      { id: "n-heute", group: "Springen", label: "Heute", meta: "Rundgang durch den Tag", icon: "calendar", href: "/", keywords: "start übersicht home rundgang" },
       { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
       { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },
       { id: "n-kontrollen", group: "Springen", label: "Kontrollen", meta: "Spielplatz, Fluchtwege, Rundgänge", icon: "checklist", href: "/kontrollen", keywords: "prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg" },
       { id: "n-inventar", group: "Springen", label: "Inventar", icon: "inventory", href: "/inventar", keywords: "objekte geräte" },
-      { id: "n-liste", group: "Springen", label: "Gebäude und Räume", meta: "als Liste", icon: "building", href: "/areal", keywords: "räume liste standorte" },
+      { id: "n-liste", group: "Springen", label: "Areal", meta: "Lageplan, Gebäude und Räume", icon: "areal", href: "/areal", keywords: "räume liste standorte plan 3d karte gebäude" },
       { id: "n-team", group: "Springen", label: "Team", icon: "users", href: "/team", keywords: "personen rolle wechseln" },
     ];
     if (!data) return out;
     const { locations, orders, assets, plans } = data;
     if (can(me.role, "control.run")) for (const p of plans) out.push({ id: `k-${p.id}`, group: "Kontrollen", label: `${p.name} durchführen`, meta: locationPath(p.locationId, locations), icon: "checklist", href: `/kontrollen/durchfuehren?id=${p.id}`, keywords: "kontrolle prüfen rundgang" });
     for (const l of locations.filter((x) => x.type !== "site" && !x.archivedAt)) {
-      out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}${l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/?ort=${l.id}`, code: l.code, aliases: l.aliases, keywords: locationPath(l.id, locations) });
+      out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}${l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/areal?ort=${l.id}`, code: l.code, aliases: l.aliases, keywords: locationPath(l.id, locations) });
     }
     const seeAll = can(me.role, "order.viewAll");
     for (const o of orders.filter((x) => x.status !== "completed" && x.status !== "cancelled" && (seeAll || x.ownerId === me.id))) {
@@ -107,7 +107,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
           {flat.length === 0 && <p className="px-5 py-6 text-[15px] text-muted">Nichts gefunden für «{q.trim()}».</p>}
           {groups.map(({ g, list }) => (
             <div key={g} role="group" aria-label={g}>
-              <p className="px-5 pb-1 pt-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{g}</p>
+              <p className="px-5 pb-1 pt-3 text-[12px] font-semibold text-muted">{g}</p>
               {list.map((i) => {
                 const n = flat.indexOf(i);
                 return (

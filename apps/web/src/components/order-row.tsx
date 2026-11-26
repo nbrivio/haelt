@@ -13,7 +13,8 @@ export function OrderRow({ order, locations, members, href, current, compact }: 
   const overdue = !isTerminal(order) && isOverdue(order.dueAt);
   return (
     <RowLink href={href ?? `/auftraege/detail?id=${order.id}`} current={current} compact={compact} title={order.title}
-      meta={<><span className="font-mono text-[13px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)} · {owner}{order.dueAt && !overdue ? ` · fällig ${fmtWhen(order.dueAt)}` : ""}</>}>
+      lead={<span className="w-[62px] shrink-0 font-mono text-[12px] text-muted">{locationCode(order.locationId, locations)}</span>}
+      meta={<>{locationPath(order.locationId, locations)} · {owner}{order.dueAt && !overdue ? ` · fällig ${fmtWhen(order.dueAt)}` : ""}</>}>
       {overdue && <DuePill label={`Überfällig seit ${fmtWhen(order.dueAt!)}`} />}
       <PriorityPill priority={order.priority} />
       <StatusPill status={order.status} />

@@ -21,7 +21,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const home = path === "/";
   return (
     <CommandProvider>
-      {home ? children : <Layer>{children}</Layer>}
+      <Layer>{children}</Layer>
       <Dock home={home} />
     </CommandProvider>
   );
@@ -46,7 +46,8 @@ function Layer({ children }: { children: ReactNode }) {
             <Icon name="search" size={20} /><span className="flex-1">Suchen oder springen</span>
             <kbd className="rounded-sm border border-line px-1.5 font-mono text-[12px]">⌘K</kbd>
           </button>
-          <Profile className="ml-auto md:ml-0" />
+          <button type="button" onClick={() => open()} aria-label="Suchen und springen" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-surface hover:bg-selected md:hidden"><Icon name="search" size={20} /></button>
+          <Profile />
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 pb-36 pt-3 md:px-8 md:pt-6">{children}</main>
@@ -57,7 +58,7 @@ function Layer({ children }: { children: ReactNode }) {
 /** a—real | Areal: Masterlogo unverändert, Ortsname in Standardschrift, getrennt durch eine Linie. */
 export function Lockup({ org, demo, invert, compact }: { org: string; demo: boolean; invert?: boolean; compact?: boolean }) {
   return (
-    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zum Areal`}>
+    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zu Heute`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={invert ? "/brand/logos/wordmark-concrete.svg" : "/brand/logos/wordmark-ground.svg"} alt="" width={96} height={27} className={cx("shrink-0", !invert && "dark:hidden")} />
       {!invert && (
@@ -66,7 +67,7 @@ export function Lockup({ org, demo, invert, compact }: { org: string; demo: bool
       )}
       <span className={cx("h-6 w-px shrink-0", compact && "hidden sm:block", invert ? "bg-concrete/40" : "bg-ground/30")} aria-hidden />
       <span className={cx("truncate text-[15px] font-medium", compact && "hidden sm:block", invert ? "text-concrete" : "text-ink")}>{org}</span>
-      {demo && <span className="shrink-0 rounded-sm bg-signal px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#161B19]">Demo</span>}
+      {demo && <span className="shrink-0 rounded-sm border border-control px-1.5 py-0.5 text-[11px] font-medium text-muted">Demo</span>}
     </Link>
   );
 }
@@ -100,7 +101,7 @@ export function Profile({ className }: { className?: string }) {
           </div>
           {others.length > 0 && (
             <>
-              <p className="px-3 pb-1 pt-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Wechseln zu</p>
+              <p className="px-3 pb-1 pt-4 text-[12px] font-semibold text-muted">Wechseln zu</p>
               <ul>
                 {others.map((m) => (
                   <li key={m.id}>
@@ -133,7 +134,6 @@ export function Profile({ className }: { className?: string }) {
 }
 
 function Dock({ home }: { home: boolean }) {
-  const { open } = useCommand();
   const { me } = useApp();
   const path = usePathname();
   // Badge: was auf eine Handlung von mir wartet. Leitung: neue Meldungen und Prüfungen; sonst: mir zugewiesen, nicht begonnen.
@@ -143,28 +143,29 @@ function Dock({ home }: { home: boolean }) {
       ? issues.filter((i) => i.status === "new").length + orders.filter((o) => o.status === "review").length
       : orders.filter((o) => o.ownerId === me.id && o.status === "assigned").length;
   }, [me.id, me.role]);
-  const work = path.startsWith("/auftraege") || path === "/meldungen";
+  const work = path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen");
   const scan = path.startsWith("/scan");
-  const item = "relative flex h-14 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-medium leading-none transition-colors duration-[120ms] sm:min-w-16 sm:px-3";
-  const on = "bg-growth text-ground";
+  const areal = path.startsWith("/areal") || path.startsWith("/inventar");
+  const item = "relative flex h-14 min-w-[62px] flex-col items-center justify-center gap-0.5 rounded-full px-2.5 text-[11px] font-medium leading-none transition-colors duration-[120ms] sm:min-w-[68px] sm:px-3";
+  const on = "bg-growth text-[#161B19]";
   const off = "hover:bg-white/10";
   return (
     <nav aria-label="Hauptnavigation" className="pointer-events-none fixed inset-x-0 bottom-0 z-[4000] flex justify-center px-2 pb-[max(env(safe-area-inset-bottom),12px)] print:hidden">
-      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-ground p-1.5 text-concrete shadow-[0_12px_32px_rgb(22_27_25/0.35)]">
+      <div className="pointer-events-auto flex items-center gap-0.5 rounded-full bg-ground p-1.5 text-concrete shadow-[0_8px_24px_rgb(22_27_25/0.28)]">
         <Link href="/" aria-current={home ? "page" : undefined} className={cx(item, home ? on : off)}>
-          <Mark size={22} /><span>Areal</span>
+          <Icon name="calendar" size={22} /><span>Heute</span>
         </Link>
         <Link href="/auftraege" aria-current={work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={cx(item, work ? on : off)}>
           <Icon name="work-order" size={22} /><span>Aufträge</span>
-          {!!waiting && <span className={cx("tnum absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold", work ? "bg-ground text-growth" : "bg-growth text-ground")} aria-hidden>{waiting}</span>}
+          {!!waiting && <span className={cx("tnum absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-semibold", work ? "bg-[#161B19] text-[#E2F296]" : "bg-growth text-[#161B19]")} aria-hidden>{waiting}</span>}
         </Link>
         <Link href="/scan" aria-current={scan ? "page" : undefined} className={cx(item, scan ? on : off)}>
           <Icon name="qr" size={22} /><span>Scannen</span>
         </Link>
-        <button type="button" onClick={() => open()} aria-label="Suchen und springen" className={cx(item, off)}>
-          <Icon name="search" size={22} /><span>Suchen</span>
-        </button>
-        <Link href="/meldungen/neu" aria-current={path === "/meldungen/neu" ? "page" : undefined} className="ml-1 flex h-14 items-center gap-1.5 rounded-full bg-concrete pl-3.5 pr-4 text-[15px] font-semibold text-ground transition-colors duration-[120ms] hover:bg-white aria-[current=page]:bg-growth sm:gap-2 sm:px-5">
+        <Link href="/areal" aria-current={areal ? "page" : undefined} className={cx(item, areal ? on : off)}>
+          <Mark size={22} /><span>Areal</span>
+        </Link>
+        <Link href="/meldungen/neu" aria-current={path === "/meldungen/neu" ? "page" : undefined} className="ml-1 flex h-14 items-center gap-1.5 rounded-full bg-concrete pl-3.5 pr-4 text-[15px] font-semibold text-[#161B19] transition-colors duration-[120ms] hover:bg-white aria-[current=page]:bg-growth sm:gap-2 sm:px-5">
           <Icon name="plus" size={22} />Melden
         </Link>
       </div>

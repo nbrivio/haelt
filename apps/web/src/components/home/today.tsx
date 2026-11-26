@@ -2,213 +2,146 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { usePersisted } from "@/lib/persist";
-import { availableActions, can, dueState, greetingFor, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
+import { availableActions, can, dueState, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { workRank } from "@/lib/next";
 import { dueText } from "@/components/controls";
 import type { WeatherAlert } from "@a-real/data";
 import { useApp } from "@/lib/app";
 import { fmtWhen, isOverdue, locationCode, locationPath } from "@/lib/format";
 import { isTerminal } from "@/components/order-row";
-import { cx, Icon, StatusPill, type IconName } from "@/components/ui";
+import { cx, Icon, StatusPill } from "@/components/ui";
 import { WeatherGlyph } from "@/components/weather-glyph";
 
 export interface TodayData { orders: WorkOrder[]; issues: Issue[]; locations: Location[]; assets: Asset[]; members: Member[]; plans: ControlPlan[] }
 
+/** Ein Eintrag im Rundgang: Auftrag, fällige Kontrolle oder neue Meldung, alle im selben Format. */
+export interface TourItem {
+  key: string; kind: "order" | "plan" | "issue"; id: string; locationId: string; code: string; title: string; meta: string;
+  bad: boolean; danger: boolean; rank: number; href: string; action?: string; order?: WorkOrder; plan?: ControlPlan; issue?: Issue;
+}
+export interface TourGroup { id: string; name: string; code: string; items: TourItem[] }
+export interface Tour { items: TourItem[]; groups: TourGroup[]; team: TourItem[]; now: TourItem | undefined; open: number; overdue: number; inbox: number; upcoming: ControlPlan | undefined }
+
 /**
- * «Heute» als eine Fläche in fünf Zonen (Version 0.9, Nachtrag ADR 0008):
- * 1 Kopf mit Kennzahlen · 2 Hinweisstreifen (Wetter) · 3 Gefahr bzw. «Als Nächstes» ·
- * 4 Listen im Einheitsformat · 5 feste Fusszeile. Als Leiste über dem Areal (panel) mit eigenem Scrollbereich,
- * auf dem Handy als Seite. Nichts erscheint, wenn es nichts zu tun gibt.
+ * Der Tag als Rundgang (ADR 0014): was auf mich wartet, nach Gebäude gruppiert. Gebäude mit dem Dringendsten zuerst,
+ * innerhalb eines Gebäudes nach Dringlichkeit. Reine Funktion; die Reihenfolge ist ein Vorschlag, jeder Eintrag ist wählbar.
  */
-export function Today({ data, alerts, onFocus, onCollapse, panel = false }: { data: TodayData; alerts: WeatherAlert[]; onFocus(locationId: string): void; onCollapse?(): void; panel?: boolean }) {
-  const { me } = useApp();
-  const { orders, issues, locations, assets } = data;
+export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
+  const { orders, issues, locations, plans } = data;
   const seeAll = can(me.role, "order.viewAll");
   const lead = can(me.role, "issue.triage");
-  const open = orders.filter((o) => !isTerminal(o) && (seeAll || o.ownerId === me.id));
-  const critical = open.filter((o) => o.priority === "critical");
-  // «Als Nächstes»: die eine Sache, die jetzt am meisten zählt (meine oder ohne Zuständigkeit).
-  const next = open.filter((o) => o.priority !== "critical" && o.status !== "review" && (o.ownerId === me.id || !o.ownerId))
-    .sort((a, b) => workRank(a, me.id) - workRank(b, me.id))[0];
-  const rest = (o: WorkOrder) => o.id !== next?.id && o.priority !== "critical";
-  const mine = open.filter((o) => o.ownerId === me.id && o.status !== "review" && rest(o)).sort((a, b) => workRank(a, me.id) - workRank(b, me.id));
-  const review = lead ? open.filter((o) => o.status === "review" && rest(o)) : [];
-  const unassigned = open.filter((o) => !o.ownerId && rest(o)).sort((a, b) => workRank(a, me.id) - workRank(b, me.id));
-  const others = seeAll ? open.filter((o) => o.ownerId && o.ownerId !== me.id && o.status !== "review" && rest(o)) : [];
-  const overdue = open.filter((o) => isOverdue(o.dueAt));
-  const inbox = issues.filter((i) => i.status === "new").sort((a, b) => Number(b.hazard) - Number(a.hazard));
-  const unchecked = assets.filter((a) => a.condition === "unknown" && a.lifecycle === "active");
-  const now = new Date();
-  const date = new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long" }).format(now);
-  const duePlans = can(me.role, "control.run") ? data.plans.filter((p) => ["overdue", "today"].includes(dueState(p.nextDueAt))) : [];
-  // Hinweise: gefährliche und (vor 10 Uhr) Glätte/Schnee von heute zuerst.
-  const early = (a: WeatherAlert) => a.dayIndex === 0 && (a.kind === "snow" || a.kind === "frost") && now.getHours() < 10;
-  const hints = [...alerts].sort((a, b) => Number(early(b)) - Number(early(a)) || Number(b.severity === "danger") - Number(a.severity === "danger") || a.dayIndex - b.dayIndex);
-  const calm = !critical.length && !next && !inbox.length && !review.length && !alerts.length && !duePlans.length;
-  const ordersHref = seeAll ? "/auftraege?f=team" : "/auftraege";
+  const visible = orders.filter((o) => !isTerminal(o) && (seeAll || o.ownerId === me.id));
+  const code = (id: string) => locationCode(id, locations);
+  const fromOrder = (o: WorkOrder): TourItem => {
+    const late = isOverdue(o.dueAt, now);
+    const owner = !o.ownerId ? "noch niemand zuständig" : o.ownerId === me.id ? null : data.members.find((m) => m.id === o.ownerId)?.displayName ?? null;
+    const when = late ? `überfällig seit ${fmtWhen(o.dueAt!)}` : o.status === "inProgress" ? "in Arbeit" : o.status === "review" ? "wartet auf Prüfung" : o.status === "blocked" ? "blockiert" : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : "ohne Termin";
+    return { key: `o-${o.id}`, kind: "order", id: o.id, locationId: o.locationId, code: code(o.locationId), title: o.title, meta: [when, owner].filter(Boolean).join(" · "),
+      bad: late, danger: o.priority === "critical", rank: workRank(o, me.id, now), href: `/auftraege/detail?id=${o.id}`, order: o };
+  };
+  const mineOrders = visible.filter((o) => o.ownerId === me.id ? o.status !== "review" || lead : !o.ownerId || (lead && o.status === "review"));
+  const teamOrders = visible.filter((o) => !mineOrders.includes(o));
+  const duePlans = can(me.role, "control.run") ? plans.filter((p) => ["overdue", "today"].includes(dueState(p.nextDueAt, now))) : [];
+  const inbox = lead ? issues.filter((i) => i.status === "new") : [];
+  const items: TourItem[] = [
+    ...mineOrders.map(fromOrder),
+    ...duePlans.map((p): TourItem => {
+      const st = dueState(p.nextDueAt, now);
+      return { key: `k-${p.id}`, kind: "plan", id: p.id, locationId: p.locationId, code: code(p.locationId), title: p.name, meta: `Kontrolle · ${dueText(p, st).replace(/^Ü/, "ü").replace(/^H/, "h")}`,
+        bad: st === "overdue", danger: false, rank: st === "overdue" ? -400 : -150, href: `/kontrollen/durchfuehren?id=${p.id}`, action: "Starten", plan: p };
+    }),
+    ...inbox.map((i): TourItem => ({ key: `m-${i.id}`, kind: "issue", id: i.id, locationId: i.locationId, code: code(i.locationId), title: i.description, meta: `neue Meldung · ${fmtWhen(i.createdAt)}`,
+      bad: false, danger: i.hazard, rank: i.hazard ? -900 : -120, href: `/auftraege?f=eingang&m=${i.id}`, action: "Sichten", issue: i })),
+  ].sort((a, b) => a.rank - b.rank);
 
-  const chips: { n: number; label: string; href: string; bad?: boolean }[] = [
-    { n: open.length, label: "offen", href: ordersHref },
-    { n: overdue.length, label: "überfällig", href: ordersHref, bad: overdue.length > 0 },
-    ...(lead ? [{ n: inbox.length, label: "neu", href: "/auftraege?f=eingang" }] : []),
-  ];
-
-  const head = (
-    <header className={cx(panel ? "px-4 pb-3 pt-3" : "px-1 pb-3 pt-1")}>
-      <div className="flex min-h-9 items-center gap-2">
-        <p className="flex-1 text-[13px] font-medium capitalize text-muted">{date}</p>
-        {onCollapse && (
-          <button type="button" onClick={onCollapse} className="-mr-2 inline-flex min-h-9 shrink-0 items-center rounded-full px-3 text-[13px] font-semibold text-muted transition-colors hover:bg-selected hover:text-ink">
-            Ausblenden
-          </button>
-        )}
-      </div>
-      <h1 className="text-[20px] font-bold leading-tight tracking-[-0.02em]">{greetingFor(now.getHours())}, {me.displayName}</h1>
-      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Kennzahlen">
-        {chips.map((c) => (
-          <li key={c.label}>
-            <Link href={c.href} className={cx("inline-flex min-h-9 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[13px] transition-colors duration-[120ms] hover:bg-selected", c.bad ? "text-danger" : "text-muted")}>
-              <span className={cx("tnum text-[15px] font-bold", c.bad ? "text-danger" : "text-ink")}>{c.n}</span>{c.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </header>
-  );
-
-  const body = (
-    <div className={cx("flex flex-col gap-3", panel ? "px-3 pb-4" : "")}>
-      {critical.map((o) => (
-        <Link key={o.id} href={`/auftraege/detail?id=${o.id}`} className="block rounded-[12px] border-2 border-danger bg-surface p-4 hover:bg-selected motion-safe:animate-[ar-rise_320ms_cubic-bezier(0.2,0,0,1)_both]">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-danger"><Icon name="alert" size={16} />Gefahr</p>
-          <p className="mt-0.5 text-[13px] text-muted"><span className="font-mono">{locationCode(o.locationId, locations)}</span> · {locationPath(o.locationId, locations)}</p>
-          <p className="mt-0.5 text-[18px] font-bold leading-tight">{o.title}</p>
-          <p className="mt-1 text-[14px]">Notfallprozess vor Ort gilt. Abschluss nur mit Foto und Prüfung durch eine zweite Person.</p>
-        </Link>
-      ))}
-
-      {hints[0] && <Hint alert={hints[0]} more={hints.slice(1)} data={data} />}
-
-      {next && <Next order={next} data={data} onFocus={onFocus} />}
-
-      {lead && inbox.length > 0 && (
-        <Group title="Eingang" icon="message" count={inbox.length} href="/auftraege?f=eingang">
-          {inbox.slice(0, 3).map((i) => (
-            <Row key={i.id} code={locationCode(i.locationId, locations)} onCode={() => onFocus(i.locationId)} href={`/auftraege?f=eingang&m=${i.id}`}
-              title={i.description} meta={`${i.hazard ? "Gefahr · " : ""}${fmtWhen(i.createdAt)}`} bad={i.hazard} action="Sichten" />
-          ))}
-        </Group>
-      )}
-
-      {duePlans.length > 0 && (
-        <Group title="Kontrollen fällig" icon="checklist" count={duePlans.length} href="/kontrollen">
-          {duePlans.slice(0, 4).map((p) => {
-            const st = dueState(p.nextDueAt);
-            return (
-              <Row key={p.id} code={locationCode(p.locationId, locations).split("-")[0] ?? ""} onCode={() => onFocus(p.locationId)} href={`/kontrollen/durchfuehren?id=${p.id}`}
-                title={p.name} meta={dueText(p, st)} bad={st === "overdue"} action="Starten" />
-            );
-          })}
-        </Group>
-      )}
-
-      {review.length > 0 && <OrderGroup title="Zur Prüfung" icon="inspection" orders={review} data={data} onFocus={onFocus} />}
-      {mine.length > 0 && <OrderGroup title="Danach für dich" icon="user" orders={mine} data={data} onFocus={onFocus} />}
-      {unassigned.length > 0 && <OrderGroup title="Ohne Zuständigkeit" icon="users" orders={unassigned} data={data} onFocus={onFocus} />}
-      {others.length > 0 && <OrderGroup title="Im Team" icon="users" orders={others} data={data} onFocus={onFocus} folded0 />}
-
-      {calm && (
-        <div className="flex items-center gap-4 rounded-[12px] border border-line bg-surface p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/shapes/06-route-ground.svg" alt="" width={40} height={40} className="dark:invert" />
-          <div><p className="font-semibold">Alles erledigt.</p><p className="text-[14px] text-muted">Nichts offen für dich. Neue Meldungen erscheinen hier.</p></div>
-        </div>
-      )}
-
-      {unchecked.length > 0 && seeAll && (
-        <Link href="/inventar?zustand=offen" className="flex min-h-12 items-center gap-2 rounded-[12px] px-3 text-[14px] text-muted hover:bg-selected hover:text-ink">
-          <Icon name="inventory" size={20} />
-          <span className="flex-1">{unchecked.length} {unchecked.length === 1 ? "Objekt ist" : "Objekte sind"} noch nie beurteilt</span>
-          <Icon name="chevron-right" size={20} />
-        </Link>
-      )}
-    </div>
-  );
-
-  const foot = (
-    <Link href={ordersHref} className={cx("flex min-h-12 items-center gap-2 font-semibold transition-colors duration-[120ms] hover:bg-selected",
-      panel ? "border-t border-line bg-surface px-4" : "mt-3 rounded-[12px] border border-line bg-surface px-4")}>
-      Alle Aufträge<Icon name="arrow-right" size={20} />
-      <span className="tnum ml-auto text-[13px] font-normal text-muted">{open.length} offen{duePlans.length ? ` · ${duePlans.length} ${duePlans.length === 1 ? "Kontrolle" : "Kontrollen"}` : ""}</span>
-    </Link>
-  );
-
-  if (!panel) return <div>{head}{body}{foot}</div>;
-  return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-line bg-canvas shadow-[0_18px_48px_rgb(22_27_25/0.28)]">
-      {head}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">{body}</div>
-      {foot}
-    </div>
-  );
+  // Oberster Ort unter dem Areal (Gebäude oder Aussenzone)
+  const byId = new Map(locations.map((l) => [l.id, l]));
+  const top = (id: string): Location | undefined => {
+    let l = byId.get(id);
+    while (l && l.parentId && byId.get(l.parentId)?.type !== "site") l = byId.get(l.parentId);
+    return l;
+  };
+  const groups: TourGroup[] = [];
+  for (const it of items) {
+    const t = top(it.locationId);
+    const gid = t?.id ?? "-";
+    let g = groups.find((x) => x.id === gid);
+    if (!g) { g = { id: gid, name: t?.name ?? "Areal", code: t?.code ?? "", items: [] }; groups.push(g); }
+    g.items.push(it);
+  }
+  const upcoming = can(me.role, "control.run") ? plans.filter((p) => !duePlans.includes(p)).sort((a, b) => a.nextDueAt.localeCompare(b.nextDueAt))[0] : undefined;
+  return { items, groups, team: teamOrders.map(fromOrder).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
 }
 
-/** Abschnitt mit Titel und Liste im Einheitsformat; Titel bleibt beim Scrollen stehen. */
-function Group({ title, icon, count, href, children, folded, onToggle }: { title: string; icon: IconName; count: number; href?: string; children: ReactNode; folded?: boolean; onToggle?(): void }) {
-  const label = <><Icon name={icon} size={16} />{title}<span className="tnum font-normal">· {count}</span></>;
+/** Eine Zeile im Einheitsformat: Ortsnummer · Titel und Zustand · Aktion oder Pfeil. */
+export function TourRow({ item: it, href, current, isNow }: { item: TourItem; href: string; current?: boolean; isNow?: boolean }) {
   return (
-    <section>
-      <h2 className="z-10 flex min-h-10 lg:sticky lg:top-0 items-center gap-1.5 bg-canvas px-1 text-[13px] font-semibold text-muted">
-        {onToggle
-          ? <button type="button" onClick={onToggle} aria-expanded={!folded} className="flex min-h-10 flex-1 items-center gap-1.5 text-left hover:text-ink">{label}<Icon name="chevron-right" size={16} className={cx("ml-auto transition-transform duration-[200ms]", !folded && "rotate-90")} /></button>
-          : <>{label}{href && <Link href={href} className="ml-auto inline-flex min-h-10 items-center gap-0.5 hover:text-ink">Alle<Icon name="chevron-right" size={16} /></Link>}</>}
-      </h2>
-      {!folded && <ul className="overflow-hidden rounded-[12px] border border-line bg-surface">{children}</ul>}
-    </section>
-  );
-}
-
-/** Eine Zeile: Nummer (zeigt den Ort auf dem Areal), Titel, Status, rechts Aktion oder Pfeil. */
-function Row({ code, onCode, href, title, meta, bad, action, status }: { code: string; onCode(): void; href: string; title: string; meta: string; bad?: boolean; action?: string; status?: ReactNode }) {
-  return (
-    <li className="flex items-stretch border-t border-line first:border-t-0">
-      <button type="button" onClick={onCode} title="Auf dem Areal zeigen" aria-label={`${code} auf dem Areal zeigen`}
-        className="grid w-14 shrink-0 place-items-center font-mono text-[12px] font-medium text-muted hover:bg-selected hover:text-ink">{code}</button>
-      <Link href={href} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 py-2.5 pr-3 hover:bg-selected">
+    <li className={cx("border-t border-line first:border-t-0", current && "bg-selected shadow-[inset_3px_0_0_var(--ar-ui-text)]")}>
+      <Link href={href} scroll={false} aria-current={current || undefined} className="flex min-h-14 items-center gap-3 px-4 py-2.5 transition-colors duration-[120ms] hover:bg-selected">
+        <span className="w-[62px] shrink-0 font-mono text-[12px] text-muted">{it.code}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{title}</span>
-          <span className={cx("block truncate text-[13px]", bad ? "font-medium text-danger" : "text-muted")}>{meta}</span>
+          <span className="block truncate text-[15px] font-semibold">{it.title}</span>
+          <span className={cx("block truncate text-[13px]", it.bad || it.danger ? "font-medium text-danger" : "text-muted")}>{it.danger && <><Icon name="alert" size={16} className="-mt-0.5 mr-1 inline" />Gefahr · </>}{it.meta}</span>
         </span>
-        {status}
-        {action
-          ? <span className="inline-flex min-h-9 shrink-0 items-center rounded-full border border-control px-3 text-[13px] font-semibold">{action}</span>
+        {it.order && ["blocked", "review"].includes(it.order.status) && <StatusPill status={it.order.status} />}
+        {isNow ? <span className="shrink-0 rounded-full bg-growth px-2 py-0.5 text-[12px] font-semibold text-[#161B19]">Jetzt</span>
           : <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />}
       </Link>
     </li>
   );
 }
 
-function OrderGroup({ title, icon, orders, data, onFocus, folded0 = false }: { title: string; icon: IconName; orders: WorkOrder[]; data: TodayData; onFocus(id: string): void; folded0?: boolean }) {
-  const { me } = useApp();
-  const [folded, setFolded] = usePersisted(`heute.${title}`, folded0);
+/** Der Rundgang als Liste: Gruppen nach Gebäude, darunter «Im Team» eingeklappt. */
+export function TourList({ tour, hrefFor, currentKey, skipKey }: { tour: Tour; hrefFor(it: TourItem): string; currentKey?: string; /** Handy: «Jetzt» steht als Block darüber. */ skipKey?: string }) {
+  const [teamOpen, setTeamOpen] = usePersisted("heute.team", false);
   return (
-    <Group title={title} icon={icon} count={orders.length} folded={folded} onToggle={() => setFolded(!folded)}>
-      {orders.map((o) => {
-        const late = isOverdue(o.dueAt);
-        const owner = o.ownerId === me.id ? null : data.members.find((m) => m.id === o.ownerId)?.displayName;
-        const when = late ? `Überfällig seit ${fmtWhen(o.dueAt!)}` : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : locationPath(o.locationId, data.locations);
-        return (
-          <Row key={o.id} code={locationCode(o.locationId, data.locations).split("-")[0] ?? ""} onCode={() => onFocus(o.locationId)} href={`/auftraege/detail?id=${o.id}`}
-            title={o.title} meta={`${when}${owner ? ` · ${owner}` : ""}`} bad={late}
-            status={o.status !== "open" && o.status !== "assigned" ? <StatusPill status={o.status} /> : undefined} />
-        );
-      })}
-    </Group>
+    <>
+      {tour.groups.map((g) => ({ ...g, items: g.items.filter((it) => it.key !== skipKey) })).filter((g) => g.items.length).map((g) => (
+        <TourSection key={g.id} title={g.name} code={g.code} count={g.items.length}>
+          {g.items.map((it) => <TourRow key={it.key} item={it} href={hrefFor(it)} current={it.key === currentKey} isNow={it.key === tour.now?.key} />)}
+        </TourSection>
+      ))}
+      {tour.team.length > 0 && (
+        <section>
+          <h2 className="border-t border-line">
+            <button type="button" onClick={() => setTeamOpen(!teamOpen)} aria-expanded={teamOpen} className="flex min-h-11 w-full items-center gap-2 px-4 text-left text-[13px] font-medium text-muted hover:text-ink">
+              Im Team<span className="tnum">· {tour.team.length}</span><Icon name="chevron-right" size={16} className={cx("ml-auto transition-transform duration-[200ms]", teamOpen && "rotate-90")} />
+            </button>
+          </h2>
+          {teamOpen && <ul className="border-t border-line">{tour.team.map((it) => <TourRow key={it.key} item={it} href={hrefFor(it)} current={it.key === currentKey} />)}</ul>}
+        </section>
+      )}
+    </>
+  );
+}
+function TourSection({ title, code, count, children }: { title: string; code: string; count: number; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="flex min-h-9 items-end gap-2 border-t border-line bg-canvas px-4 pb-1.5 pt-3 text-[13px] font-medium text-muted">
+        <span className="truncate text-ink">{title}</span><span className="font-mono text-[12px]">{code}</span><span className="tnum ml-auto">{count}</span>
+      </h2>
+      <ul className="border-t border-line">{children}</ul>
+    </section>
+  );
+}
+
+/** «Jetzt» für Kontrolle oder Meldung auf dem Handy: gleicher Block wie beim Auftrag, eine Aktion. */
+export function NowBlock({ item: it, locations }: { item: TourItem; locations: Location[] }) {
+  return (
+    <article className="rounded-[12px] bg-ground p-4 text-concrete">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Jetzt</p>
+      <p className="mt-2 text-[13px] text-sky"><span className="font-mono">{it.code}</span> · {locationPath(it.locationId, locations)}</p>
+      <p className="mt-1 text-[20px] font-bold leading-tight tracking-[-0.02em]">{it.title}</p>
+      <p className={cx("mt-1 text-[14px]", it.bad || it.danger ? "font-semibold text-signal" : "text-sky")}>{it.danger ? "Gefahr · " : ""}{it.meta}</p>
+      <Link href={it.href} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-growth px-4 text-[16px] font-semibold text-[#161B19] hover:bg-[#d4e87a] sm:w-auto">
+        {it.action ?? "Öffnen"}<Icon name="arrow-right" size={20} />
+      </Link>
+    </article>
   );
 }
 
 /** Die eine nächste Handlung. Starten und Übernehmen gehen direkt von hier. */
-function Next({ order: o, data, onFocus }: { order: WorkOrder; data: TodayData; onFocus(id: string): void }) {
+export function Next({ order: o, data }: { order: WorkOrder; data: TodayData }) {
   const { repo, me, refresh } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -224,10 +157,10 @@ function Next({ order: o, data, onFocus }: { order: WorkOrder; data: TodayData; 
   };
   return (
     <article className="rounded-[12px] bg-ground p-4 text-concrete ring-1 ring-black/5 dark:ring-white/10 motion-safe:animate-[ar-rise_320ms_cubic-bezier(0.2,0,0,1)_both]">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Als Nächstes{o.status === "inProgress" && <span className="font-medium text-sky">· in Arbeit</span>}</p>
-      <button type="button" onClick={() => onFocus(o.locationId)} className="mt-2 flex min-h-9 items-center gap-1.5 text-left text-[13px] text-sky underline decoration-sky/40 underline-offset-4 hover:decoration-sky">
+      <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Jetzt{o.status === "inProgress" && <span className="font-medium text-sky">· in Arbeit</span>}</p>
+      <Link href={`/areal?ort=${o.locationId}`} className="mt-2 flex min-h-9 items-center gap-1.5 text-[13px] text-sky underline decoration-sky/40 underline-offset-4 hover:decoration-sky">
         <Icon name="pin" size={16} /><span className="font-mono">{locationCode(o.locationId, data.locations)}</span> · {locationPath(o.locationId, data.locations)}
-      </button>
+      </Link>
       <Link href={`/auftraege/detail?id=${o.id}`} className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.02em] hover:underline hover:decoration-growth hover:underline-offset-4">{o.title}</Link>
       <p className={cx("mt-1 text-[14px]", late ? "font-semibold text-signal" : "text-sky")}>
         {late ? `Überfällig seit ${fmtWhen(o.dueAt!)}` : o.dueAt ? `Fällig ${fmtWhen(o.dueAt)}` : "Ohne Termin"}{!o.ownerId ? " · noch niemand zuständig" : o.ownerId === me.id ? " · dir zugewiesen" : ""}
@@ -235,12 +168,12 @@ function Next({ order: o, data, onFocus }: { order: WorkOrder; data: TodayData; 
       <div className="mt-4 flex flex-wrap gap-2">
         {quick ? (
           <button type="button" onClick={() => void go()} disabled={busy}
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md bg-growth px-4 text-[16px] font-semibold text-ground transition-colors duration-[120ms] hover:bg-[#d4e87a] disabled:opacity-60 sm:flex-none">
+            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-growth px-5 text-[16px] font-semibold text-ground transition-colors duration-[120ms] hover:bg-[#d4e87a] disabled:opacity-60 sm:flex-none">
             <Icon name={quick.type === "start" ? "maintenance" : "user"} size={20} />{busy ? "…" : quick.type === "start" ? "Jetzt starten" : "Übernehmen"}
           </button>
         ) : null}
         <Link href={`/auftraege/detail?id=${o.id}`}
-          className={cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-4 text-[15px] font-semibold transition-colors duration-[120ms]", quick ? "border border-concrete/40 hover:bg-white/10" : "flex-1 bg-growth text-ground hover:bg-[#d4e87a] sm:flex-none")}>
+          className={cx("inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-semibold transition-colors duration-[120ms]", quick ? "border border-concrete/40 hover:bg-white/10" : "flex-1 bg-growth text-ground hover:bg-[#d4e87a] sm:flex-none")}>
           {quick ? "Details" : "Öffnen"}<Icon name="arrow-right" size={20} />
         </Link>
       </div>
@@ -250,7 +183,7 @@ function Next({ order: o, data, onFocus }: { order: WorkOrder; data: TodayData; 
 }
 
 /** Hinweisstreifen: eine Zeile mit Sofortmassnahme; ein Tipp zeigt Details und (Leitung) «Auftrag anlegen». */
-function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?: WeatherAlert[]; data: TodayData }) {
+export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?: WeatherAlert[]; data: TodayData }) {
   const { repo, me, refresh } = useApp();
   const [open, setOpen] = useState(false);
   const title = `${a.kind === "snow" || a.kind === "frost" ? "Winterdienst" : a.title.replace(/^(Heute|Morgen|Übermorgen) /, "")} ${new Date(`${a.date}T12:00:00`).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" })}`;

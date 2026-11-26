@@ -51,7 +51,9 @@ _Design/             Brand Kit (Quelle der Wahrheit für Gestaltung)
 
 Version 0.9 (Test mit Hauswarten): Handy zeigt «Heute» zuerst und das Areal auf Abruf, Tablet zweispaltig, «Wer arbeitet?» für geteilte Geräte (ADR 0012), Rufnamen und Tagesende (ADR 0013), Darstellung «Dunkel» wählbar (Nachtrag ADR 0009), Rückmeldungen in der App. Testablauf: `docs/geraetetest-0-9.md`.
 
-Navigation (Dock, immer beschriftet): Areal, Aufträge, Scannen, Suchen und die Handlung «Melden». Meldungen liegen als «Eingang» bei den Aufträgen. Inventar, Gebäude und Räume sowie Team über Suchen (⌘K) und über das Areal. Siehe ADR 0008. Farben und Masse nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
+Seit 1.0-rc.1 ist «Heute» die Hauptseite (Rundgang nach Gebäude), das Areal ein eigener Ort mit Lageplan und 3D auf Wunsch (ADR 0014, ersetzt 0006).
+
+Navigation (Dock, immer beschriftet): Heute, Aufträge, Scannen, Areal und die Handlung «Melden»; Suchen im Kopf. Meldungen liegen als «Eingang» bei den Aufträgen. Inventar, Gebäude und Räume sowie Team über Suchen (⌘K) und über das Areal. Siehe ADR 0008. Farben und Masse nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
 
 ## Demo-Daten
 

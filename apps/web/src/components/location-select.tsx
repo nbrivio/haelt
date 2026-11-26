@@ -108,13 +108,13 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
             <>
               {recents.length > 0 && (
                 <section className="mb-2">
-                  <h3 className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Zuletzt</h3>
+                  <h3 className="px-3 pb-1 pt-2 text-[12px] font-semibold text-muted">Zuletzt</h3>
                   <ul>{recents.map((l) => row(l))}</ul>
                 </section>
               )}
               {tops.map((t) => (
                 <section key={t.id} className="mb-2">
-                  <h3 className="px-3 pb-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{t.name}</h3>
+                  <h3 className="px-3 pb-1 pt-2 text-[12px] font-semibold text-muted">{t.name}</h3>
                   <ul>{row(t)}{under(t).map((l) => row(l, true))}</ul>
                 </section>
               ))}

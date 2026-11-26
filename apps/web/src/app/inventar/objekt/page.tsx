@@ -39,7 +39,7 @@ function AssetDetail() {
     <>
       <BackLink href={`/inventar?ort=${asset.locationId}`}>Inventar · {locations.find((l) => l.id === asset.locationId)?.name}</BackLink>
       <PageHeader title={asset.name}
-        eyebrow={<Link href={`/?ort=${asset.locationId}`} title="Auf dem Areal zeigen" className="inline-flex min-h-9 items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+        eyebrow={<Link href={`/areal?ort=${asset.locationId}`} title="Auf dem Areal zeigen" className="inline-flex min-h-9 items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
           <Icon name="pin" size={16} /><span className="font-mono text-[13px]">{locationCode(asset.locationId, locations)}</span> · {place}
         </Link>}>
         <ConditionPill condition={asset.condition} />

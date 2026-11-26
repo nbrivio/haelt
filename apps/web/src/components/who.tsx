@@ -50,7 +50,7 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
           <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={96} height={27} className="hidden dark:block" />
           <span className="h-6 w-px bg-line" aria-hidden />
           <span className="truncate text-[15px] font-medium">{org.name}</span>
-          {org.isDemo && <span className="shrink-0 rounded-sm bg-signal px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#161B19]">Demo</span>}
+          {org.isDemo && <span className="shrink-0 rounded-sm border border-control px-1.5 py-0.5 text-[11px] font-medium text-muted">Demo</span>}
           {onCancel && (
             <button type="button" onClick={onCancel} aria-label="Schliessen, weiter wie bisher" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink">
               <Icon name="close" size={20} />

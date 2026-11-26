@@ -74,7 +74,7 @@ function Orders() {
                   : <IssueList issues={inbox} locations={data.locations} current={pickedIssue?.id} />}
                 {handled.length > 0 && (
                   <>
-                    <p className="mb-2 mt-6 px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Bearbeitet · {handled.length}</p>
+                    <p className="mb-2 mt-6 px-1 text-[12px] font-semibold text-muted">Bearbeitet · {handled.length}</p>
                     <IssueList issues={handled} locations={data.locations} current={pickedIssue?.id} />
                   </>
                 )}

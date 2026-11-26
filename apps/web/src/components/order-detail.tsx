@@ -9,7 +9,7 @@ import { BackLink, Card, cx, Empty, Facts, Icon, Loading, PageHeader, Photo, Pri
 import { NextStep } from "./next-step";
 
 /** Ein Auftrag: nächster Schritt, Fakten, Verlauf. Ganze Seite auf dem Handy, rechte Spalte ab Tablet. */
-export function OrderDetail({ id, embedded = false }: { id: string; embedded?: boolean }) {
+export function OrderDetail({ id, embedded = false, hideLocation = false }: { id: string; embedded?: boolean; hideLocation?: boolean }) {
   const { repo, me, members, refresh } = useApp();
   const data = useData(async (r) => {
     const order = await r.order(id);
@@ -46,7 +46,7 @@ export function OrderDetail({ id, embedded = false }: { id: string; embedded?: b
     <>
       {!embedded && <BackLink href="/auftraege">Aufträge</BackLink>}
       <PageHeader title={order.title}
-        eyebrow={<Link href={`/?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[13px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
+        eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[13px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
         <PriorityPill priority={order.priority} /><StatusPill status={order.status} />
       </PageHeader>
 
