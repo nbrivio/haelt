@@ -132,7 +132,7 @@ export function NowBlock({ item: it, locations }: { item: TourItem; locations: L
       <p className="flex items-center gap-2 text-[13px] font-semibold text-growth"><span className="h-1 w-6 bg-growth" aria-hidden />Jetzt</p>
       <p className="mt-2 text-[13px] text-sky"><span className="font-mono">{it.code}</span> · {locationPath(it.locationId, locations)}</p>
       <p className="mt-1 text-[20px] font-bold leading-tight tracking-[-0.02em]">{it.title}</p>
-      <p className={cx("mt-1 text-[14px]", it.bad || it.danger ? "font-semibold text-signal" : "text-sky")}>{it.danger ? "Gefahr · " : ""}{it.meta}</p>
+      <p className={cx("mt-1 text-[14px]", it.bad || it.danger ? "font-semibold text-[#ff9d95]" : "text-sky")}>{it.danger ? "Gefahr · " : ""}{it.meta}</p>
       <Link href={it.href} className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-growth px-4 text-[16px] font-semibold text-[#161B19] hover:bg-[#d4e87a] sm:w-auto">
         {it.action ?? "Öffnen"}<Icon name="arrow-right" size={20} />
       </Link>
@@ -162,7 +162,7 @@ export function Next({ order: o, data }: { order: WorkOrder; data: TodayData }) 
         <Icon name="pin" size={16} /><span className="font-mono">{locationCode(o.locationId, data.locations)}</span> · {locationPath(o.locationId, data.locations)}
       </Link>
       <Link href={`/auftraege/detail?id=${o.id}`} className="mt-1 block text-[22px] font-bold leading-tight tracking-[-0.02em] hover:underline hover:decoration-growth hover:underline-offset-4">{o.title}</Link>
-      <p className={cx("mt-1 text-[14px]", late ? "font-semibold text-signal" : "text-sky")}>
+      <p className={cx("mt-1 text-[14px]", late ? "font-semibold text-[#ff9d95]" : "text-sky")}>
         {late ? `Überfällig seit ${fmtWhen(o.dueAt!)}` : o.dueAt ? `Fällig ${fmtWhen(o.dueAt)}` : "Ohne Termin"}{!o.ownerId ? " · noch niemand zuständig" : o.ownerId === me.id ? " · dir zugewiesen" : ""}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export function Next({ order: o, data }: { order: WorkOrder; data: TodayData }) 
           {quick ? "Details" : "Öffnen"}<Icon name="arrow-right" size={20} />
         </Link>
       </div>
-      {error && <p role="alert" className="mt-2 text-[14px] font-medium text-signal">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[14px] font-medium text-[#ff9d95]">{error}</p>}
     </article>
   );
 }

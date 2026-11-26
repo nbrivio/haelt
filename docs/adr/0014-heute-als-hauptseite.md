@@ -39,3 +39,12 @@ UX/UI-Review vom 26.11.2026 (Projektdokument `ux-review-sprint-2026-11-26`): Die
 - Nachtrag 26.11. morgens: zwei Schriftstärken (500, 700), Zeilenformat mit Ortsnummer auch in Inventar und Kontrollen, Ladezustand im Zeilenformat. «Areal einrichten» ab Schritt 2 (Karte) noch nicht im neuen System geprüft.
 - Daten einmal laden und teilen (mit dem Server).
 - Brand Kit um «Produkt 1.2» nachführen.
+
+## Nachtrag 26.11.2026: Farbe 1.3, nur Grün
+
+Entscheid Product Owner: Gelb und Orange verlassen das Farbsystem; die Oberfläche bleibt bei einer Farbfamilie, Grün in hellen bis kräftigen Stufen. Das beruhigt.
+
+- Hinweis (`--ar-signal`): kräftiges Grün #D7FF2E (Growth aus dem Brand Kit) statt Gelb #F6D544.
+- Achtung (`--ar-warning`, z. B. «Hoch», «Befriedigend», «1 offen»): dunkles Grün #3F5A12 (hell) bzw. #C9E86E (dunkel) statt Orange; Tönung #EEF5D6 bzw. #27321A. Bedeutung trägt weiterhin Wort und Icon, nie die Farbe allein.
+- Gewählt und «Jetzt» bleiben weiches Lime #E2F296. 3D: Fensterlicht und Herbstkronen ohne Gelb.
+- **Rot bleibt** für Gefahr und überfällig, als einzige Farbe ausserhalb der Grünfamilie; auf dem dunklen «Jetzt»-Block helles Rot statt Gelb.

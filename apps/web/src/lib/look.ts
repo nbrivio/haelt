@@ -17,7 +17,7 @@ export type LookId = "standard" | "modell" | "himmel" | "ground";
 export const LOOKS: LookId[] = ["standard", "modell", "himmel", "ground"];
 export const lookLabel: Record<LookId, string> = { standard: "Studienmodell, Graphit bei Nacht", modell: "Architekturmodell", himmel: "Open Sky", ground: "Ground" };
 
-const base = { growth: "#D7FF2E", snow: "#F4F7F8", lit: "#F6D544" };
+const base = { growth: "#D7FF2E", snow: "#F4F7F8", lit: "#E6F7A8" };
 
 /** Architekturmodell: weisses Studienmodell bei Tag, Graphit mit warmem Licht bei Nacht. */
 const modell = {
@@ -26,7 +26,7 @@ const modell = {
     plate: "#F6F3EC", plateEdge: "#DAD4C7", lawn: "#E3E5D3", lawnWinter: "#E8E5DB", path: "#EEEAE1", paved: "#F0ECE4", court: "#DCE4EA",
     plaster: "#FBFAF6", concrete: "#EFECE5", wood: "#DCD4C4", woodSlat: "#CBC2AF", roof: "#E6E2D9", roofFlat: "#F2EFE8", rim: "#DCD6CA",
     glass: "#9AACB6", trunk: "#C2BBAA", conifer: "#CDD4C6",
-    crowns: { spring: ["#E1E8D2", "#D9E2C8"], summer: ["#D5DDC9", "#CBD5BE"], autumn: ["#E8DDC8", "#E2D2B8"], winter: [] }, ink: "#17251F",
+    crowns: { spring: ["#E1E8D2", "#D9E2C8"], summer: ["#D5DDC9", "#CBD5BE"], autumn: ["#DDE3CC", "#D3DBC0"], winter: [] }, ink: "#17251F",
   },
   night: {
     ...base, bg: "#171D1C", hemiSky: "#8EA3B3", hemiGround: "#171D1C", ambient: 0.85, moon: 1.15,
@@ -40,7 +40,7 @@ const modell = {
 /** Open Sky: heller Himmel bei Tag, tiefes Schieferblau bei Nacht, Modell in warmen Neutraltönen. */
 const himmel = {
   day: { ...modell.day, bg: "#D9E3EB", hemiGround: "#C6CDCF", plate: "#EEEDE7", lawn: "#D8DFCC", court: "#C8D8E6", glass: "#5F7A8C",
-    crowns: { spring: ["#B9CC94", "#C6D6A4"], summer: ["#9DB384", "#A9BE90"], autumn: ["#D3A56E", "#C9B07A"], winter: [] }, conifer: "#8FA287" },
+    crowns: { spring: ["#B9CC94", "#C6D6A4"], summer: ["#9DB384", "#A9BE90"], autumn: ["#B7C790", "#A9BC84"], winter: [] }, conifer: "#8FA287" },
   night: { ...modell.night, bg: "#172431", hemiSky: "#9DB6CA", hemiGround: "#172431", plate: "#26343F", plateEdge: "#1C2832", lawn: "#273739",
     plaster: "#566676", concrete: "#4C5B69", roof: "#435260", roofFlat: "#4B5A68", rim: "#3A4855", glass: "#1C2A35" },
 };
