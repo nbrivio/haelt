@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { controlKindLabel, dueState, intervalLabel, type ControlPlan, type DueState, type Location } from "@a-real/domain";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
-import { cx, Icon, type IconName } from "./ui";
+import { cx, Icon, LateDot, type IconName } from "./ui";
 
 export const kindIcon: Record<ControlPlan["kind"], IconName> = {
   playground: "playground", safety: "inspection", fire: "alert", technical: "maintenance", grounds: "grounds", cleaning: "cleaning",
@@ -10,24 +10,21 @@ export const kindIcon: Record<ControlPlan["kind"], IconName> = {
 export const dueText = (p: ControlPlan, s: DueState) =>
   s === "overdue" ? `Überfällig seit ${fmtWhen(p.nextDueAt)}` : s === "today" ? "Heute fällig" : `Fällig ${fmtWhen(p.nextDueAt)}`;
 
-/** Eine Kontrolle in der Liste: was, wo, wie oft, wann fällig, und direkt starten. */
+/** Eine Kontrolle in der Liste: Ortsnummer, Name, Fälligkeit, Starten. Überfällig ist ein Datum mit Fliederpunkt. */
 export function ControlRow({ plan, locations, canRun, compact }: { plan: ControlPlan; locations: Location[]; canRun: boolean; compact?: boolean }) {
   const s = dueState(plan.nextDueAt);
   const urgent = s === "overdue" || s === "today";
+  const when = s === "overdue" ? `fällig seit ${fmtWhen(plan.nextDueAt)}` : s === "today" ? "heute fällig" : `fällig ${fmtWhen(plan.nextDueAt)}`;
   return (
-    <li className="flex items-center gap-3 border-t border-line px-4 py-3 first:border-t-0">
-      <span className="w-[62px] shrink-0 font-mono text-[12px] text-muted">{locationCode(plan.locationId, locations)}</span>
+    <li className="flex items-center gap-3 px-3 py-4">
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-[15px] font-semibold leading-snug">{plan.name}</span>
-        <span className="block truncate text-[13px] text-muted">
-          <span className={cx(s === "overdue" && "font-semibold text-danger", s === "today" && "font-semibold text-ink")}>{dueText(plan, s)}</span>
-          {!compact && <> · {locationPath(plan.locationId, locations)} · {intervalLabel(plan.intervalDays)}</>}
-          {compact && <> · {locationPath(plan.locationId, locations)}</>}
-        </span>
+        <span className="block text-[17px] font-semibold leading-snug">{plan.name}</span>
+        <span className="mt-1 block text-[14px] text-muted"><span className="font-mono">{locationCode(plan.locationId, locations)}</span> · {locationPath(plan.locationId, locations)}{!compact && <> · {intervalLabel(plan.intervalDays)}</>}</span>
+        <span className={cx("mt-1 flex items-center gap-2 text-[14px]", urgent ? "text-ink" : "text-muted")}>{s === "overdue" && <LateDot />}{when}</span>
       </span>
       {canRun && (
         <Link href={`/kontrollen/durchfuehren?id=${plan.id}`}
-          className={cx("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors duration-[120ms]", urgent ? "bg-primary text-on-primary hover:bg-[#17413B] dark:hover:bg-[#DDFB7C]" : "border border-control hover:bg-selected")}>
+          className={cx("inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-5 text-[15px] font-semibold transition-colors duration-[120ms]", urgent ? "bg-primary text-on-primary hover:bg-[#17413B] dark:hover:bg-[#DDFB7C]" : "border border-control hover:bg-selected")}>
           Starten<Icon name="arrow-right" size={16} />
         </Link>
       )}

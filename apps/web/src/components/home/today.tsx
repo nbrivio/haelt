@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { usePersisted } from "@/lib/persist";
 import { availableActions, can, dueState, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { workRank } from "@/lib/next";
@@ -139,7 +139,7 @@ const ghost = "inline-flex min-h-16 items-center justify-center gap-2 rounded-fu
  * Die Fläche für «Jetzt» (ADR 0016): Ortsnummer, Titel gross, Gebäude kursiv, drei Fakten, eine Aktion.
  * Starten und Übernehmen gehen direkt von hier.
  */
-export function Stage({ item: it, nr, total, data, detailBelow = false }: { item: TourItem; nr: number; total: number; data: TodayData; /** Ab Tablet steht der Auftrag darunter; «Öffnen» entfällt. */ detailBelow?: boolean }) {
+export function Stage({ item: it, nr, total, data, detailBelow = false, plan }: { item: TourItem; nr: number; total: number; data: TodayData; /** Ab Tablet steht der Auftrag darunter; «Öffnen» entfällt. */ detailBelow?: boolean; /** Punktplan: ab 1280 px neben Fakten und Aktion, darunter über dem Titel. */ plan?: ReactNode }) {
   const { repo, me, refresh } = useApp();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -167,15 +167,16 @@ export function Stage({ item: it, nr, total, data, detailBelow = false }: { item
   } else if (it.issue) facts.push(["Gemeldet", fmtWhen(it.issue.createdAt)]);
   const kind = it.kind === "plan" ? "Kontrolle" : it.kind === "issue" ? "Meldung" : o?.status === "inProgress" ? "In Arbeit" : null;
   return (
-    <article className="flex min-w-0 flex-col gap-6">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-stage-muted">
+    <article className={cx("min-w-0", plan ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:items-end" : "flex flex-col gap-6")}>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-stage-muted xl:col-span-2">
         <span className="rounded-sm bg-lime px-2.5 py-1.5 font-mono text-[14px] leading-none text-[#0A2724]">{it.code}</span>
         <span className="tnum">{nr === 1 ? "Jetzt · " : ""}{two(nr)} / {two(total)}{kind ? ` · ${kind}` : ""}</span>
         {it.danger && <span className="inline-flex items-center gap-1.5 font-semibold text-hazard"><Icon name="alert" size={16} />Gefahr</span>}
       </p>
-      <h1 className="font-display text-[44px] font-normal leading-none tracking-[-0.035em] lg:text-[clamp(44px,5.2vw,76px)]">
+      <h1 className="font-display text-[44px] font-normal leading-none tracking-[-0.035em] lg:text-[clamp(44px,5.2vw,76px)] xl:col-span-2">
         {it.title}{it.place && <> <span className="font-light italic text-stage-dim">{it.place}</span></>}
       </h1>
+      <div className="flex min-w-0 flex-col gap-6">
       <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[15px]">
         {facts.map(([k, v]) => (
           <div key={k}><dt className="text-stage-dim">{k}</dt><dd className="tnum mt-1 flex items-center gap-2 text-[17px]">{k === "Fällig" && (late || it.bad) && <LateDot />}{v}</dd></div>
@@ -191,6 +192,8 @@ export function Stage({ item: it, nr, total, data, detailBelow = false }: { item
         {!o && <Link href={it.href} className={cx(lime, "flex-1 sm:flex-none")}>{it.kind === "plan" ? "Kontrolle starten" : "Sichten"}<Icon name="arrow-right" size={20} /></Link>}
       </div>
       {error && <p role="alert" className="text-[15px] font-semibold text-hazard">{error}</p>}
+      </div>
+      {plan && <div className="order-first max-w-[440px] xl:order-none">{plan}</div>}
     </article>
   );
 }

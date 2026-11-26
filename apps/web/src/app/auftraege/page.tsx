@@ -96,7 +96,7 @@ function Orders() {
                 )
                 : <Empty title="Nichts zu sichten" shape="06-route">{triage ? "Noch nichts gemeldet." : "Die Leitung sichtet Meldungen."}</Empty>
               : pickedOrder
-                ? <div className="rounded-lg border border-line bg-canvas p-4 lg:p-6"><OrderDetail key={pickedOrder.id} id={pickedOrder.id} embedded /></div>
+                ? <div className="rounded-lg bg-surface p-4 lg:p-6"><OrderDetail key={pickedOrder.id} id={pickedOrder.id} embedded /></div>
                 : <Empty title="Kein Auftrag gewählt" shape="03-steps">Wähle links einen Auftrag.</Empty>}
           </section>
         </div>
@@ -134,7 +134,7 @@ function Orders() {
 function IssueList({ issues, locations, current }: { issues: Issue[]; locations: Location[]; current?: string }) {
   const { members } = useApp();
   return (
-    <ul aria-label="Meldungen" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+    <ul aria-label="Meldungen" className="divide-y divide-line border-y border-line">
       {issues.map((i) => (
         <li key={i.id} className={cx(i.id === current && "bg-selected shadow-[inset_4px_0_0_var(--ar-ui-primary)]")}>
           <Link href={`/auftraege?f=eingang&m=${i.id}`} scroll={false} aria-current={i.id === current || undefined} className="flex min-h-16 items-start gap-3 px-4 py-3 hover:bg-selected">

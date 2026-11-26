@@ -3,12 +3,13 @@ import { useId } from "react";
 import { conditionLabel, type Condition } from "@a-real/domain";
 import { cx, Icon, type IconName } from "./ui";
 
-const meta: Record<Condition, { icon: IconName; hint: string; on: string }> = {
-  good: { icon: "check", hint: "Keine Mängel", on: "border-success bg-[#e7f1ea] dark:bg-[#1d3326] text-success" },
-  fair: { icon: "inspection", hint: "Gebrauchsspuren", on: "border-warning bg-[#eef5d6] dark:bg-[#27321a] text-warning" },
-  poor: { icon: "alert", hint: "Reparatur nötig", on: "border-warning bg-[#eef5d6] dark:bg-[#27321a] text-warning" },
-  unsafe: { icon: "alert", hint: "Nicht benutzen", on: "border-danger bg-[#fbeeee] dark:bg-[#3a2222] text-danger" },
-  unknown: { icon: "inspection", hint: "Noch offen", on: "border-ground bg-selected text-ink" },
+/** Vier Farbkacheln wie beim Melden (ADR 0016). Die Farbe ordnet, das Wort entscheidet. */
+const meta: Record<Condition, { icon: IconName; hint: string; cls: string }> = {
+  good: { icon: "check", hint: "Keine Mängel", cls: "bg-mint" },
+  fair: { icon: "inspection", hint: "Gebrauchsspuren", cls: "bg-sage" },
+  poor: { icon: "maintenance", hint: "Reparatur nötig", cls: "bg-lime" },
+  unsafe: { icon: "alert", hint: "Nicht benutzen", cls: "bg-hazard" },
+  unknown: { icon: "inspection", hint: "Noch offen", cls: "bg-surface-2" },
 };
 
 /** Zustand mit einem Tipp wählen: grosse Kacheln, Text plus Symbol, nie nur Farbe. */
@@ -25,11 +26,14 @@ export function ConditionPicker({ value, onChange, withUnknown = false, label = 
           const m = meta[c];
           const on = value === c;
           return (
-            <label key={c} className={cx("relative flex min-h-16 cursor-pointer flex-col justify-center gap-0.5 rounded-md border-2 px-3 py-2 transition-colors duration-[120ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ar-ui-focus)]",
-              on ? m.on : "border-line bg-surface text-ink hover:border-control hover:bg-selected", disabled && "cursor-not-allowed opacity-50")}>
+            <label key={c} className={cx("relative flex min-h-28 cursor-pointer flex-col items-start justify-between rounded-lg p-4 text-[#0A2724] transition-opacity duration-[120ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ar-ui-focus)]",
+              m.cls, c === "unknown" && "dark:text-stage-text", value && !on && "opacity-45", on && "ring-[3px] ring-inset ring-[#0A2724]", disabled && "cursor-not-allowed opacity-50")}>
               <input type="radio" name={name} value={c} checked={on} onChange={() => onChange(c)} className="sr-only" />
-              <span className="flex items-center gap-1.5 font-semibold"><Icon name={m.icon} size={20} />{conditionLabel[c]}</span>
-              <span className={cx("text-[13px]", on ? "" : "text-muted")}>{m.hint}</span>
+              <Icon name={m.icon} />
+              <span>
+                <span className="block font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">{conditionLabel[c]}</span>
+                <span className="mt-0.5 block text-[13px]">{m.hint}</span>
+              </span>
             </label>
           );
         })}

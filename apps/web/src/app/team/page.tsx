@@ -11,7 +11,7 @@ import { APP_VERSION } from "@/lib/version";
 import { isTerminal } from "@/components/order-row";
 import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
-import { Button, Card, cx, Icon, PageHeader, Section } from "@/components/ui";
+import { Button, Card, cx, Icon, listCls, PageHeader, Section } from "@/components/ui";
 
 const entityLabel: Record<SyncOperation["entity"], string> = { asset: "Objekt", issue: "Meldung", workOrder: "Auftrag", attachment: "Foto", location: "Ort", controlPlan: "Kontrolle", controlRun: "Kontrolle", organization: "Team" };
 const kindLabel: Record<string, string> = {
@@ -60,22 +60,20 @@ export default function TeamPage() {
       <PageHeader title="Team und Gerät" eyebrow={org.name} />
 
       <Section title="Personen" aside={`${members.filter((m) => m.active).length}`}>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className={listCls}>
           {members.filter((m) => m.active).map((m) => {
             const mine = load(m.id);
             const started = mine.filter((o) => o.status === "inProgress").length;
             return (
-              <li key={m.id} className={cx("flex flex-col gap-4 rounded-lg border bg-surface p-4", m.id === me.id ? "border-2 border-primary" : "border-line")}>
-                <div className="flex items-center gap-3">
-                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", m.id === me.id ? "bg-growth text-[#0A2724]" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[17px] font-semibold">{m.displayName}{m.id === me.id && <span className="font-normal text-muted"> · du</span>}</span>
-                    <span className="block text-[14px] text-muted">{roleLabel[m.role]}</span>
-                  </span>
-                </div>
-                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line">
-                  <div className="bg-surface px-3 py-2"><dd className="tnum text-[20px] font-bold leading-none">{mine.length}</dd><dt className="mt-1 text-[12px] text-muted">offen</dt></div>
-                  <div className="bg-surface px-3 py-2"><dd className="tnum text-[20px] font-bold leading-none">{started}</dd><dt className="mt-1 text-[12px] text-muted">in Arbeit</dt></div>
+              <li key={m.id} className="flex items-center gap-4 px-3 py-4">
+                <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", m.id === me.id ? "bg-lime text-[#0A2724]" : "bg-surface-2 text-ink")}>{initials(m.displayName)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] font-semibold leading-snug">{m.displayName}{m.id === me.id && <span className="font-normal text-muted"> · du</span>}</span>
+                  <span className="block text-[14px] text-muted">{roleLabel[m.role]}</span>
+                </span>
+                <dl className="flex shrink-0 gap-6 text-right">
+                  <div><dd className="tnum font-display text-[32px] font-light leading-none">{mine.length}</dd><dt className="mt-1 text-[13px] text-muted">offen</dt></div>
+                  <div><dd className="tnum font-display text-[32px] font-light leading-none">{started}</dd><dt className="mt-1 text-[13px] text-muted">in Arbeit</dt></div>
                 </dl>
               </li>
             );
@@ -86,23 +84,21 @@ export default function TeamPage() {
       <Section title="Dieses Gerät">
         <Card>
           <fieldset className="mb-6">
-            <legend className="mb-1 text-[15px] font-semibold">Wer nutzt es?</legend>
-            <p className="mb-3 text-[14px] text-muted">Bestimmt, wann a—real fragt «Wer arbeitet?».</p>
+            <legend className="mb-3 text-[15px] font-semibold">Nutzung</legend>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Wer nutzt das Gerät">
               {SHARE_MODES.map((m) => (
                 <button key={m.id} type="button" role="radio" aria-checked={shareMode === m.id} onClick={() => setShareMode(m.id)}
-                  className={cx("flex min-h-16 flex-col items-start justify-center rounded-md border px-4 py-2.5 text-left transition-colors duration-[120ms]",
-                    shareMode === m.id ? "border-2 border-primary bg-selected" : "border-control bg-surface hover:bg-selected")}>
-                  <span className="flex items-center gap-1.5 font-semibold">{shareMode === m.id && <Icon name="check" size={16} />}{m.label}</span>
-                  <span className="text-[13px] text-muted">{m.hint}</span>
+                  className={cx("flex min-h-20 flex-col items-start justify-center rounded-lg px-4 py-3 text-left transition-colors duration-[120ms]",
+                    shareMode === m.id ? "bg-primary text-on-primary" : "bg-surface-2 hover:bg-selected")}>
+                  <span className="flex items-center gap-1.5 font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">{shareMode === m.id && <Icon name="check" size={20} />}{m.label}</span>
+                  <span className={cx("mt-0.5 text-[13px]", shareMode !== m.id && "text-muted")}>{m.hint}</span>
                 </button>
               ))}
             </div>
-            <Button variant="quiet" className="-ml-3 mt-2" onClick={handOver}><Icon name="users" size={20} />Gerät jetzt übergeben</Button>
+            <Button variant="quiet" className="-ml-3 mt-2" onClick={handOver}><Icon name="users" size={20} />Gerät übergeben</Button>
           </fieldset>
           <fieldset>
-            <legend className="mb-1 text-[15px] font-semibold">Darstellung</legend>
-            <p className="mb-3 text-[14px] text-muted">Gilt nur für dieses Gerät.</p>
+            <legend className="mb-3 text-[15px] font-semibold">Darstellung</legend>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Darstellung">
               {THEMES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)} className={choice(theme === k)}>{l}</button>)}
             </div>
@@ -112,29 +108,29 @@ export default function TeamPage() {
 
       <Section title="Arbeitstag">
         <Card>
-          <p className="mb-1 text-[15px] font-semibold">Tagesende für Termine</p>
-          <p className="mb-3 text-[14px] text-muted">«Heute», «Morgen» und «Bis Freitag» sind um diese Zeit fällig. So wird «überfällig» sichtbar, solange noch jemand da ist.</p>
+          <p className="mb-1 text-[15px] font-semibold">Tagesende</p>
+          <p className="mb-3 text-[14px] text-muted">Termine «Heute», «Morgen» und «Bis Freitag» sind um diese Zeit fällig.</p>
           {lead ? (
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tagesende">
               {DAY_ENDS.map((t) => <button key={t} type="button" role="radio" aria-checked={dayEnd === t} onClick={() => void setDayEnd(t)} className={cx(choice(dayEnd === t), "tnum")}>{t}</button>)}
             </div>
-          ) : <p className="tnum text-[20px] font-bold">{dayEnd} Uhr <span className="text-[14px] font-normal text-muted">· ändert die Leitung</span></p>}
+          ) : <p className="tnum font-display text-[32px] font-light leading-none">{dayEnd} <span className="font-sans text-[14px] font-normal text-muted">ändert die Leitung</span></p>}
           {dayError && <p role="alert" className="mt-2 text-[14px] font-medium text-danger">{dayError}</p>}
         </Card>
       </Section>
 
-      <Section title="Rückmeldungen zum Test" aside={notes.length ? `${notes.length}` : undefined}>
+      <Section title="Rückmeldungen" aside={notes.length ? `${notes.length}` : undefined}>
         <Card>
-          <p className="mb-4 text-[15px]">Bleibt auf diesem Gerät, bis ihr sie teilt.</p>
+          <p className="mb-4 text-[15px]">Bleiben auf diesem Gerät, bis ihr sie teilt.</p>
           <div className="mb-4 flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => setWriting(true)}><Icon name="message" size={20} />Rückmeldung geben</Button>
-            {notes.length > 0 && <Button onClick={() => void share()}><Icon name="export" size={20} />{copied ? "Kopiert" : "Alle teilen oder kopieren"}</Button>}
+            {notes.length > 0 && <Button onClick={() => void share()}><Icon name="export" size={20} />{copied ? "Kopiert" : "Teilen"}</Button>}
           </div>
           {notes.length > 0 && (
             <>
-              <ol className="max-h-80 overflow-auto rounded-md border border-line">
+              <ol className="max-h-80 overflow-auto border-y border-line">
                 {notes.map((n) => (
-                  <li key={n.id} className="border-t border-line px-3 py-2.5 first:border-t-0">
+                  <li key={n.id} className="border-t border-line py-2.5 first:border-t-0">
                     <p className="text-[13px] text-muted">{n.kind ? `${feedbackKindLabel[n.kind]} · ` : ""}{n.person} · {fmtWhen(n.at)} · <span className="font-mono">{n.page}</span></p>
                     <p className="text-[15px]">{n.text}</p>
                   </li>
@@ -153,12 +149,12 @@ export default function TeamPage() {
         <Card>
           <p className="mb-4 flex gap-2 text-[15px]">
             <Icon name="offline" size={20} className="mt-0.5 shrink-0 text-muted" />
-            <span>Kein Server verbunden. Alles liegt auf diesem Gerät, niemand sonst sieht es.</span>
+            <span>Kein Server verbunden. Alles liegt nur auf diesem Gerät.</span>
           </p>
           {pending.length === 0 ? <p className="text-[15px] text-muted">Keine offenen Änderungen.</p> : (
-            <ol className="max-h-72 overflow-auto rounded-md border border-line">
+            <ol className="max-h-72 overflow-auto border-y border-line">
               {pending.slice().reverse().map((o) => (
-                <li key={o.clientOperationId} className="flex items-center gap-3 border-t border-line px-3 py-2 text-[14px] first:border-t-0">
+                <li key={o.clientOperationId} className="flex items-center gap-3 border-t border-line py-2.5 text-[14px] first:border-t-0">
                   <span className="min-w-0 flex-1 truncate">{entityLabel[o.entity]} {kindLabel[o.kind.split(":").at(-1) ?? o.kind] ?? "geändert"}</span>
                   <span className="tnum shrink-0 text-muted">{fmtWhen(o.createdAt)}</span>
                 </li>
@@ -171,7 +167,7 @@ export default function TeamPage() {
       {org.isDemo && (
         <Section title="Demo">
           <Card className="bg-surface-2">
-            <p className="mb-3 text-[15px]">Demo: Das Team ist auf diesem Gerät simuliert. Person wechseln: oben rechts.</p>
+            <p className="mb-3 text-[15px]">Team und Daten sind erfunden.</p>
             <Button variant="quiet" className="-ml-3 !text-danger"
               onClick={async () => { if (window.confirm("Alle Demo-Änderungen auf diesem Gerät löschen? Das lässt sich nicht rückgängig machen.")) { await repo.resetDemo(); refresh(); } }}>
               Demo-Daten zurücksetzen

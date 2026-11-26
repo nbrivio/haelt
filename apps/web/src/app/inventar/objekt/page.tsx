@@ -31,7 +31,7 @@ function AssetDetail() {
   }, [token]);
 
   if (data === undefined) return <Loading />;
-  if (data === null) return <Empty title="Objekt nicht gefunden" action={<BackLink href="/inventar">Zum Inventar</BackLink>}>Der Code gehört zu keinem Objekt auf diesem Gerät.</Empty>;
+  if (data === null) return <Empty title="Objekt nicht gefunden" action={<BackLink href="/inventar">Zum Inventar</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
   const { asset, events, locations, orders } = data;
   const place = locationPath(asset.locationId, locations);
   const mayAssess = can(me.role, "asset.edit");
@@ -49,19 +49,18 @@ function AssetDetail() {
         <div className="flex min-w-0 flex-col gap-4">
           {mayAssess ? <Assess asset={asset} /> : (
             <Card>
-              <p className="mb-3 text-[15px]">Mangel an diesem Objekt melden.</p>
-              <LinkButton href={`/meldungen/neu?asset=${asset.id}`} variant="primary"><Icon name="message" size={20} />Problem melden</LinkButton>
+              <LinkButton href={`/meldungen/neu?asset=${asset.id}`} variant="primary"><Icon name="plus" size={20} />Melden</LinkButton>
             </Card>
           )}
 
           {orders.length > 0 && (
             <Card className="!p-0">
-              <h2 className="px-4 pb-2 pt-4 text-[13px] font-semibold md:px-6">Offen an diesem Objekt</h2>
+              <h2 className="px-4 pb-2 pt-4 text-[14px] font-medium text-muted md:px-6">Offene Aufträge</h2>
               <ul>
                 {orders.map((o) => (
                   <li key={o.id} className="border-t border-line">
                     <Link href={`/auftraege/detail?id=${o.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-selected md:px-6">
-                      <span className="min-w-0 flex-1 truncate font-semibold">{o.title}</span>
+                      <span className="min-w-0 flex-1 font-semibold">{o.title}</span>
                       <StatusPill status={o.status} /><Icon name="chevron-right" size={20} className="text-muted" />
                     </Link>
                   </li>
@@ -82,7 +81,7 @@ function AssetDetail() {
         </div>
 
         <Card className="flex flex-col items-start gap-4 self-start">
-          <h2 className="text-[13px] font-semibold">Etikett</h2>
+          <h2 className="text-[14px] font-medium text-muted">Etikett</h2>
           {/* Inventaretikett: Signet, echte Inventar-ID, echter QR-Code, lesbare Bezeichnung */}
           <div className="print-area flex w-[300px] max-w-full items-stretch gap-4 rounded-md border border-line bg-white p-4 text-[#0B2D24]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -95,12 +94,11 @@ function AssetDetail() {
             </div>
           </div>
           <Button onClick={() => window.print()}><Icon name="export" size={20} />Etikett drucken</Button>
-          <p className="text-[13px] text-muted">Der Code öffnet dieses Objekt.</p>
         </Card>
       </div>
 
       <Section title="Historie">
-        <Timeline empty="Noch keine Einträge."
+        <Timeline empty="Keine Einträge."
           items={events.map((e) => ({ id: e.id, title: e.summary, meta: `${members.find((m) => m.id === e.actorId)?.displayName ?? "Unbekannt"} · ${fmtDateTime(e.createdAt)}` }))} />
       </Section>
     </>
@@ -127,28 +125,28 @@ function Assess({ asset }: { asset: Asset }) {
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[17px] font-semibold">Zustand beurteilen</h2>
-        <span className="text-[14px] text-muted">{asset.assessedAt ? `zuletzt am ${fmtDate(asset.assessedAt)}` : "noch nie beurteilt"}</span>
+        <h2 className="font-display text-[22px] font-medium leading-tight tracking-[-0.02em]">Zustand</h2>
+        <span className="tnum text-[14px] text-muted">{asset.assessedAt ? `beurteilt ${fmtDate(asset.assessedAt)}` : "nie beurteilt"}</span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {saved && !pick && (
         <Notice tone={bad(saved) ? "warning" : "info"}>
-          Gespeichert. {bad(saved) ? <>Soll daraus ein Auftrag werden? <Link className="font-semibold underline underline-offset-4" href={`/meldungen/neu?asset=${asset.id}`}>Problem melden</Link></> : "Steht in der Historie."}
+          Gespeichert.{bad(saved) && <> <Link className="font-semibold underline underline-offset-4" href={`/meldungen/neu?asset=${asset.id}`}>Melden</Link></>}
         </Notice>
       )}
-      <ConditionPicker label="Wie ist es jetzt?" value={pick} onChange={(c) => { setPick(c); setSaved(null); }} disabled={busy} />
+      <ConditionPicker label="Zustand heute" value={pick} onChange={(c) => { setPick(c); setSaved(null); }} disabled={busy} />
       {pick && (
         <div className="motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
-          <Field label="Bemerkung" hint={bad(pick) ? "Was genau? Hilft bei der Reparatur." : "Freiwillig."}>
+          <Field label="Bemerkung" hint={bad(pick) ? undefined : "Freiwillig."}>
             <input className={inputCls} value={note} onChange={(e) => setNote(e.target.value)} placeholder={bad(pick) ? "z. B. Gurt ausgefranst" : ""} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" disabled={busy} onClick={() => void save()} className={cx("w-full sm:w-auto")}>{busy ? "Wird gespeichert …" : "Zustand speichern"}</Button>
-            {bad(pick) && <LinkButton href={`/meldungen/neu?asset=${asset.id}`} className="w-full sm:w-auto"><Icon name="message" size={20} />Gleich als Problem melden</LinkButton>}
+            <Button variant="primary" disabled={busy} onClick={() => void save()} className={cx("w-full sm:w-auto")}>{busy ? "Speichert …" : "Speichern"}</Button>
+            {bad(pick) && <LinkButton href={`/meldungen/neu?asset=${asset.id}`} className="w-full sm:w-auto"><Icon name="plus" size={20} />Melden</LinkButton>}
           </div>
         </div>
       )}
-      {!pick && <LinkButton href={`/meldungen/neu?asset=${asset.id}`} variant="quiet" className="-ml-3"><Icon name="message" size={20} />Problem melden</LinkButton>}
+      {!pick && <LinkButton href={`/meldungen/neu?asset=${asset.id}`} variant="quiet" className="-ml-3"><Icon name="plus" size={20} />Melden</LinkButton>}
     </Card>
   );
 }

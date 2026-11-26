@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { can, type Asset } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { locationCode, locationPath } from "@/lib/format";
-import { BackLink, ConditionPill, Count, Empty, Icon, inputCls, LinkButton, Loading, PageHeader, Segmented } from "@/components/ui";
+import { BackLink, ConditionPill, Count, Empty, Icon, inputCls, LinkButton, listCls, Loading, PageHeader, Segmented } from "@/components/ui";
 
 type View = "alle" | "handlung" | "offen" | "gut";
 /** Was Aufmerksamkeit braucht, zuerst: unsicher, mangelhaft, nie beurteilt, befriedigend, gut. */
@@ -62,20 +62,18 @@ function Inventory() {
       )}
 
       {rows.length ? (
-        <ul aria-label="Objekte" className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+        <ul aria-label="Objekte" className={listCls}>
           {rows.map((a) => (
-            <li key={a.id} className="flex items-stretch">
-              <Link href={`/areal?ort=${a.locationId}`} title="Auf dem Areal zeigen" aria-label={`${locationPath(a.locationId, data.locations)} auf dem Areal zeigen`}
-                className="grid w-[78px] shrink-0 place-items-center font-mono text-[12px] text-muted hover:bg-selected hover:text-ink">
-                {locationCode(a.locationId, data.locations)}
-              </Link>
-              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pr-4 transition-colors duration-[120ms] hover:bg-selected">
+            <li key={a.id}>
+              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-[15px] font-semibold leading-snug sm:line-clamp-1">{a.name}</span>
-                  <span className="block truncate text-[13px] text-muted"><span className="font-mono">{a.assetTag}</span> · {a.category} · {locationPath(a.locationId, data.locations)}</span>
+                  <span className="block text-[17px] font-semibold leading-snug">{a.name}</span>
+                  <span className="mt-1 block text-[14px] text-muted"><span className="font-mono">{locationCode(a.locationId, data.locations)}</span> · {locationPath(a.locationId, data.locations)}</span>
+                  <span className="mt-1 block text-[14px] text-muted"><span className="font-mono">{a.assetTag}</span> · {a.category}</span>
+                  <span className="mt-1 block sm:hidden"><ConditionPill condition={a.condition} /></span>
                 </span>
-                <ConditionPill condition={a.condition} />
-                <Icon name="chevron-right" size={20} className="hidden text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5 sm:block" />
+                <span className="hidden sm:block"><ConditionPill condition={a.condition} /></span>
+                <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
               </Link>
             </li>
           ))}
@@ -83,13 +81,13 @@ function Inventory() {
       ) : needle ? (
         <Empty title={`Nichts gefunden für «${q.trim()}»`} shape="07-zone">INV-Nummer oder Raumnummer versuchen.</Empty>
       ) : active.length ? (
-        <Empty title={{ alle: "", handlung: "Kein Handlungsbedarf", offen: "Alles beurteilt", gut: "Noch nichts in Ordnung gemeldet" }[view]} shape="07-zone">
-          {view === "handlung" ? "Kein Objekt ist als mangelhaft oder unsicher beurteilt." : view === "offen" ? "Jedes Objekt hat einen Zustand." : "Noch nichts beurteilt."}
+        <Empty title={{ alle: "", handlung: "Kein Handlungsbedarf", offen: "Alles beurteilt", gut: "Nichts in Ordnung" }[view]} shape="07-zone">
+          {view === "handlung" ? "Nichts mangelhaft oder unsicher." : view === "offen" ? "Jedes Objekt hat einen Zustand." : "Noch nichts beurteilt."}
         </Empty>
       ) : (
         <Empty title={place ? `In ${place.name} ist noch nichts erfasst` : "Noch keine Objekte"} shape="07-zone"
           action={mayCreate && <LinkButton href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} variant="primary">Erstes Objekt erfassen</LinkButton>}>
-          Ein Objekt ist in unter einer Minute erfasst, mit Etikett und QR-Code.
+          Name, Ort, Etikett mit QR-Code.
         </Empty>
       )}
     </>

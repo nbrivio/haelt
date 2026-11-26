@@ -20,11 +20,13 @@ export { initials };
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const home = path === "/";
+  // Kontrolle vor Ort: ganze Fläche, keine Leiste. Die Antworten bleiben beim Verlassen erhalten.
+  const run = path === "/kontrollen/durchfuehren";
   return (
     <CommandProvider>
       <OfflineReady />
-      <Layer home={home}>{children}</Layer>
-      <Dock home={home} />
+      <Layer home={home} bleed={home || run}>{children}</Layer>
+      {!run && <Dock home={home} />}
     </CommandProvider>
   );
 }
@@ -51,7 +53,7 @@ function useWhere(home: boolean) {
 }
 
 /** Kopf und Rahmen. */
-function Layer({ children, home }: { children: ReactNode; home: boolean }) {
+function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; bleed: boolean }) {
   const { org } = useApp();
   const { open } = useCommand();
   const at = useWhere(home);
@@ -83,7 +85,7 @@ function Layer({ children, home }: { children: ReactNode; home: boolean }) {
         </div>
         <OfflineBar />
       </header>
-      <main className={home ? "pb-0" : "mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
+      <main className={bleed ? "pb-0" : "mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
     </div>
   );
 }

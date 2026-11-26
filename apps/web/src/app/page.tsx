@@ -116,11 +116,9 @@ function Heute() {
         {hint}
         {picked ? (
           <>
-            <div className="mt-6 grid items-end gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)]">
-              <Stage key={picked.key} item={picked} nr={posOf(picked)} total={total} data={all} detailBelow />
-              <div className="order-first max-w-[440px] xl:order-none">{plan(picked)}</div>
-            </div>
-            {picked.kind === "order" && <div className="mt-10 rounded-lg bg-canvas p-5 text-ink empty:hidden lg:p-8"><OrderDetail key={picked.id} id={picked.id} embedded hideLocation bare /></div>}
+            <div className="mt-6"><Stage key={picked.key} item={picked} nr={posOf(picked)} total={total} data={all} detailBelow plan={plan(picked)} /></div>
+            {/* Ohne weiteren Schritt, Objekt oder Verlauf bleibt das Feld weg. */}
+            {picked.kind === "order" && <div className="mt-10 rounded-lg bg-canvas p-5 text-ink [&:not(:has(>:not(:empty)))]:hidden lg:p-8"><OrderDetail key={picked.id} id={picked.id} embedded hideLocation bare /></div>}
             {picked.kind === "issue" && picked.issue && <ul className="mt-10 rounded-lg bg-canvas p-5 text-ink lg:p-8"><IssueCard key={picked.id} issue={picked.issue} locations={data.locations} triage={can(me.role, "issue.triage")} open /></ul>}
           </>
         ) : calm}

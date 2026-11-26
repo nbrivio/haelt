@@ -55,7 +55,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
       </PageHeader>}
 
       {bare ? (
-        <div className="mb-8 empty:hidden">
+        <div className="mb-8 empty:hidden last:mb-0">
           {actions.length > 0 && <NextStep key={`${order.id}-${order.status}`} order={order} actions={actions} busy={busy} error={error} members={members} meId={me.id} lead={me.role === "lead"} run={run} hero />}
         </div>
       ) : (

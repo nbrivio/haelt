@@ -49,14 +49,15 @@ export function IconButton({ icon, label, onClick, className }: { icon: IconName
 
 /* ── Status: immer Text plus Icon, nie nur Farbe ──────────────────────────── */
 type Tone = "success" | "warning" | "danger" | "muted" | "ink";
-const tones: Record<Tone, string> = {
-  success: "text-success border-success", warning: "text-warning border-warning", danger: "text-danger border-danger",
-  muted: "text-muted border-line", ink: "text-ink border-control",
+const tones: Record<Tone, [text: string, icon: string]> = {
+  success: ["text-ink", "text-success"], warning: ["text-ink", "text-warning"], danger: ["font-semibold text-danger", "text-danger"],
+  muted: ["text-muted", "text-muted"], ink: ["text-ink", "text-muted"],
 };
+/** Zustand: Zeichen und Wort, ohne Rahmen und Fläche. Pillen sind Aktionen vorbehalten (ADR 0016). */
 export function Pill({ tone, icon, children }: { tone: Tone; icon: IconName; children: ReactNode }) {
   return (
-    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1 rounded-full border bg-surface pl-1.5 pr-2.5 text-[13px] font-medium", tones[tone])}>
-      <Icon name={icon} size={16} />{children}
+    <span className={cx("inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px]", tones[tone][0])}>
+      <Icon name={icon} size={16} className={tones[tone][1]} />{children}
     </span>
   );
 }
@@ -112,6 +113,8 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
     </section>
   );
 }
+/** Liste auf Papier: Linien nur zwischen den Einträgen, kein Kasten. */
+export const listCls = "divide-y divide-line border-y border-line";
 export function List({ children, label }: { children: ReactNode; label?: string }) {
   return <ul aria-label={label} className="divide-y divide-line border-y border-line">{children}</ul>;
 }
@@ -135,7 +138,7 @@ export function RowLink({ href, title, meta, lead, children, current, compact }:
 /** Leerzustand: kurze Aussage, eine Brand-Form, nächste Aktion. */
 export function Empty({ title, children, action, shape = "07-zone" }: { title: string; children?: ReactNode; action?: ReactNode; shape?: "01-footprint" | "03-steps" | "06-route" | "07-zone" | "02-corner" }) {
   return (
-    <div className="flex items-start gap-4 rounded-lg border border-line bg-surface p-5">
+    <div className="flex items-start gap-4 rounded-lg bg-surface p-5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/brand/shapes/${shape}-ground.svg`} alt="" width={40} height={40} className="mt-0.5 shrink-0 opacity-90" />
       <div className="min-w-0">
@@ -147,7 +150,7 @@ export function Empty({ title, children, action, shape = "07-zone" }: { title: s
   );
 }
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-lg border border-line bg-surface p-4 md:p-6", className)}>{children}</div>;
+  return <div className={cx("rounded-lg bg-surface p-4 md:p-6", className)}>{children}</div>;
 }
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string | null; children: ReactNode }) {
   return (
@@ -195,7 +198,7 @@ export function Count({ n }: { n: number }) {
 /** Ladezustand im Zeilenformat: hält den Platz, nichts springt, wenn die Daten da sind. */
 export function Loading() {
   return (
-    <div aria-busy="true" aria-label="Lädt" className="overflow-hidden rounded-lg border border-line bg-surface motion-safe:animate-pulse">
+    <div aria-busy="true" aria-label="Lädt" className="border-y border-line motion-safe:animate-pulse">
       {[72, 56, 64].map((w) => (
         <div key={w} className="flex min-h-14 items-center gap-3 border-t border-line px-4 first:border-t-0">
           <span className="h-3 w-12 rounded-sm bg-surface-2" />
