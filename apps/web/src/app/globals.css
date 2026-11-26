@@ -102,6 +102,8 @@
   --color-info: var(--ar-info);
   --font-sans: var(--ar-font-body);
   --font-mono: var(--ar-font-mono);
+  /* System 1.2: zwei Stärken. «semibold» im Code zeichnet 500, «bold» 700. */
+  --font-weight-semibold: 500;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;

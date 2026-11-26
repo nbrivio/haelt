@@ -184,8 +184,18 @@ export function Count({ n }: { n: number }) {
   return <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-surface-2 px-1.5 text-[12px] font-semibold text-ink in-aria-selected:bg-white/20 in-aria-selected:text-on-primary dark:in-aria-selected:bg-black/15">{n}</span>;
 }
 
+/** Ladezustand im Zeilenformat: hält den Platz, nichts springt, wenn die Daten da sind. */
 export function Loading() {
-  return <p className="flex items-center gap-2 text-muted" aria-busy="true"><Icon name="sync" size={20} className="animate-spin [animation-duration:1.4s]" />Lädt …</p>;
+  return (
+    <div aria-busy="true" aria-label="Lädt" className="overflow-hidden rounded-lg border border-line bg-surface motion-safe:animate-pulse">
+      {[72, 56, 64].map((w) => (
+        <div key={w} className="flex min-h-14 items-center gap-3 border-t border-line px-4 first:border-t-0">
+          <span className="h-3 w-12 rounded-sm bg-surface-2" />
+          <span className="flex-1"><span className="block h-3.5 rounded-sm bg-surface-2" style={{ width: `${w}%` }} /><span className="mt-2 block h-3 w-1/3 rounded-sm bg-surface-2" /></span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** Zeigt ein lokal gespeichertes Foto. */

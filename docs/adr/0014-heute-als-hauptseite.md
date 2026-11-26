@@ -36,6 +36,6 @@ UX/UI-Review vom 26.11.2026 (Projektdokument `ux-review-sprint-2026-11-26`): Die
 ## Offen
 
 - Entspricht die Reihenfolge nach Gebäude dem Gehweg? Vermisst die Leitung die Bühne? Mit Hauswarten prüfen.
-- Schriftstärken sind noch nicht auf zwei reduziert; Zeilenformat in Inventar und Kontrollen noch im alten Muster.
-- Daten einmal laden und teilen, Lade-Gerüste im Zeilenformat (mit dem Server).
+- Nachtrag 26.11. morgens: zwei Schriftstärken (500, 700), Zeilenformat mit Ortsnummer auch in Inventar und Kontrollen, Ladezustand im Zeilenformat. «Areal einrichten» ab Schritt 2 (Karte) noch nicht im neuen System geprüft.
+- Daten einmal laden und teilen (mit dem Server).
 - Brand Kit um «Produkt 1.2» nachführen.

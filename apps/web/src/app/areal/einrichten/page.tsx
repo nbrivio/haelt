@@ -118,7 +118,7 @@ export default function NewSitePage() {
 
   return (
     <div>
-      <BackLink href="/areal">Gebäude und Räume</BackLink>
+      <BackLink href="/areal">Areal</BackLink>
       <PageHeader title="Areal einrichten">
         {(state.address || nB || nZ) ? <Button variant="quiet" onClick={() => { ob.reset(); setNearby([]); setLastQueried(null); setShowErrors(false); }}><Icon name="sync" size={20} />Neu beginnen</Button> : null}
       </PageHeader>

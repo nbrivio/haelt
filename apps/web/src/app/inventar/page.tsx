@@ -66,13 +66,13 @@ function Inventory() {
           {rows.map((a) => (
             <li key={a.id} className="flex items-stretch">
               <Link href={`/areal?ort=${a.locationId}`} title="Auf dem Areal zeigen" aria-label={`${locationPath(a.locationId, data.locations)} auf dem Areal zeigen`}
-                className="hidden w-20 shrink-0 place-items-center font-mono text-[12px] font-medium text-muted hover:bg-selected hover:text-ink sm:grid">
+                className="grid w-[78px] shrink-0 place-items-center font-mono text-[12px] text-muted hover:bg-selected hover:text-ink">
                 {locationCode(a.locationId, data.locations)}
               </Link>
-              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-3 transition-colors duration-[120ms] hover:bg-selected sm:pl-0">
+              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pr-4 transition-colors duration-[120ms] hover:bg-selected">
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{a.name}</span>
-                  <span className="block truncate text-[14px] text-muted"><span className="font-mono text-[13px]">{a.assetTag}</span> · {a.category} · {locationPath(a.locationId, data.locations)}</span>
+                  <span className="line-clamp-2 text-[15px] font-semibold leading-snug sm:line-clamp-1">{a.name}</span>
+                  <span className="block truncate text-[13px] text-muted"><span className="font-mono">{a.assetTag}</span> · {a.category} · {locationPath(a.locationId, data.locations)}</span>
                 </span>
                 <ConditionPill condition={a.condition} />
                 <Icon name="chevron-right" size={20} className="hidden text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5 sm:block" />
