@@ -1,4 +1,4 @@
-import type { Condition, IssueStatus, Priority, Role, TaskStatus, LocationType } from "./schemas";
+import type { Condition, IssueKind, IssueStatus, Priority, Role, TaskStatus, LocationType } from "./schemas";
 import type { OrderAction, TransitionError } from "./transitions";
 
 export const statusLabel: Record<TaskStatus, string> = {
@@ -13,6 +13,7 @@ export const roleLabel: Record<Role, string> = { lead: "Leitung Hauswartung", ca
 export const issueStatusLabel: Record<IssueStatus, string> = {
   new: "Neu", triaged: "Gesichtet", linked: "Auftrag erstellt", resolved: "Erledigt", dismissed: "Abgelehnt",
 };
+export const issueKindLabel: Record<IssueKind, string> = { defect: "Defekt", dirty: "Verschmutzt", missing: "Fehlt etwas", hazard: "Gefahr" };
 export const locationTypeLabel: Record<LocationType, string> = {
   site: "Areal", building: "Gebäude", zone: "Aussenzone", floor: "Stockwerk", room: "Raum",
 };

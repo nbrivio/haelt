@@ -21,4 +21,5 @@ Rückmeldungen von Kunden zum Erscheinungsbild waren nicht gut. Graphit, Beige, 
 
 - `components/punktplan.tsx` neu. `components/lageplan.tsx` und `components/stage/*` werden nicht mehr verwendet (three bleibt bis zum Aufräumen als Abhängigkeit, maplibre braucht das Einrichten weiterhin).
 - Eingerichtete Areale ohne Grundrisse zeigen gleich grosse Körper an der richtigen Lage. Echte Grundrisse und Höhen (swisstopo) sind ein eigener Schritt.
-- Offen: Melden mit Kacheln (braucht eine Art der Meldung im Datenmodell), Kontrolle Punkt für Punkt, Inventar, Team, Einrichten und die dunkle Darstellung sind nur über die neuen Tokens umgestellt, nicht neu gestaltet. Lesbarkeit der dunklen Fläche draussen ist mit Hauswarten zu prüfen.
+- Melden: vier Kacheln (Defekt, Verschmutzt, Fehlt etwas, Gefahr). Die Art steht als `kind` an der Meldung (frei bei älteren Meldungen); «Gefahr» setzt die Gefahrenmeldung und legt den kritischen Auftrag an. Kachel oder Foto genügt, Text ist freiwillig.
+- Offen: Kontrolle Punkt für Punkt, Inventar, Team, Einrichten und die dunkle Darstellung sind nur über die neuen Tokens umgestellt, nicht neu gestaltet. Lesbarkeit der dunklen Fläche draussen ist mit Hauswarten zu prüfen.

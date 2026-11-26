@@ -40,6 +40,15 @@ describe("Objekte", () => {
   });
 });
 
+describe("Art der Meldung", () => {
+  it("speichert die Art und verlangt bei «Gefahr» die Gefahrenmeldung", async () => {
+    const { issue, order } = val(await repo.createIssue({ locationId: "b04-gr", assetId: null, description: "Verschmutzt", hazard: false, kind: "dirty" }, [], clean));
+    expect(issue.kind).toBe("dirty");
+    expect(order).toBeNull();
+    expect(await repo.createIssue({ locationId: "b04-gr", assetId: null, description: "Gefahr", hazard: false, kind: "hazard" }, [], clean)).toMatchObject({ ok: false, error: "validation" });
+  });
+});
+
 describe("Meldung bis Abschluss", () => {
   it("führt den ganzen Schnitt durch und schreibt die Historie am Objekt", async () => {
     const { issue, order } = val(await repo.createIssue({ locationId: "b04-gr", assetId: "a1", description: "Rolle blockiert", hazard: false }, [], clean));

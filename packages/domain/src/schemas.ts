@@ -15,6 +15,9 @@ export type AssetLifecycle = z.infer<typeof AssetLifecycle>;
 export type TaskStatus = z.infer<typeof TaskStatus>;
 export type Priority = z.infer<typeof Priority>;
 export type IssueStatus = z.infer<typeof IssueStatus>;
+/** Art der Meldung: eine Kachel beim Melden. «hazard» geht immer mit hazard = true. */
+export const IssueKind = z.enum(["defect", "dirty", "missing", "hazard"]);
+export type IssueKind = z.infer<typeof IssueKind>;
 
 const Base = z.object({
   id: z.string().min(1),
@@ -119,6 +122,8 @@ export const Issue = Base.extend({
   reporterId: z.string(),
   description: z.string().min(1),
   hazard: z.boolean(),
+  /** Fehlt bei Meldungen von vor System 2.0. */
+  kind: IssueKind.nullable().optional(),
   status: IssueStatus,
   photoIds: z.array(z.string()),
   relatedOrderId: z.string().nullable(),
@@ -130,9 +135,10 @@ export type Issue = z.infer<typeof Issue>;
 export const IssueDraft = z.object({
   locationId: z.string().min(1, "Ort fehlt"),
   assetId: z.string().nullable(),
-  description: z.string().trim().min(3, "Bitte kurz beschreiben, was los ist"),
+  description: z.string().trim().min(3, "Beschreibung fehlt"),
   hazard: z.boolean(),
-});
+  kind: IssueKind.nullable().optional(),
+}).refine((d) => d.kind !== "hazard" || d.hazard, { message: "Art «Gefahr» verlangt die Gefahrenmeldung", path: ["hazard"] });
 export type IssueDraft = z.infer<typeof IssueDraft>;
 
 export const WorkOrder = Base.extend({

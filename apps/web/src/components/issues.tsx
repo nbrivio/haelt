@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { DEFAULT_DAY_END, dueAtFor, issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
+import { DEFAULT_DAY_END, dueAtFor, issueKindLabel, issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { Button, cx, Field, Icon, inputCls, Photo, Pill, type IconName } from "./ui";
@@ -21,6 +21,7 @@ export function IssueCard({ issue: i, locations, triage, open = false, onDone }:
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {i.hazard && <Pill tone="danger" icon="alert">Gefahr</Pill>}
         <Pill tone={tone} icon={icon}>{issueStatusLabel[i.status]}</Pill>
+        {i.kind && i.kind !== "hazard" && <span className="text-[13px] font-medium">{issueKindLabel[i.kind]}</span>}
         <span className="ml-auto text-[13px] text-muted">{reporter} · {fmtWhen(i.createdAt)}</span>
       </div>
       <p className="text-[18px] font-semibold leading-snug">{i.description}</p>

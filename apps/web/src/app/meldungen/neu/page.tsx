@@ -2,26 +2,33 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSearchParams } from "next/navigation";
-import type { WorkOrder } from "@a-real/domain";
+import { issueKindLabel, type IssueKind, type WorkOrder } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { preparePhoto } from "@/lib/photo";
-import { BackLink, Button, cx, Field, Icon, inputCls, LinkButton, Loading, Notice, PageHeader } from "@/components/ui";
+import { BackLink, Button, cx, Field, Icon, inputCls, LinkButton, Loading, Notice, PageHeader, type IconName } from "@/components/ui";
 import { LocationPicker } from "@/components/location-select";
 import { PhotoField } from "@/components/photo-field";
 import { locationPath } from "@/lib/format";
 import { readRecent, RECENT_ASSETS } from "@/lib/recent";
 
 const DRAFT_KEY = "a-real.draft.issue";
-type Draft = { locationId: string; description: string; hazard: boolean };
+type Draft = { locationId: string; description: string; kind: IssueKind | null };
+/** Die vier Kacheln: eine Art pro Meldung. «Gefahr» legt sofort einen kritischen Auftrag an. */
+const KINDS: { id: IssueKind; icon: IconName; cls: string }[] = [
+  { id: "defect", icon: "maintenance", cls: "bg-lime" },
+  { id: "dirty", icon: "cleaning", cls: "bg-sage" },
+  { id: "missing", icon: "inventory", cls: "bg-mint" },
+  { id: "hazard", icon: "alert", cls: "bg-hazard" },
+];
 function readDraft(): Draft {
   try {
     const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null") as Draft | null;
-    if (d) return d;
+    if (d) return { locationId: d.locationId ?? "", description: d.description ?? "", kind: d.kind ?? null };
   } catch { /* kein Entwurf */ }
-  return { locationId: "", description: "", hazard: false };
+  return { locationId: "", description: "", kind: null };
 }
 
-/** Fast capture: Foto, Ort, ein Satz. Der Entwurf übersteht Neuladen und Zurück (ohne Fotos). */
+/** Melden: Ort, Art als Kachel, Foto. Text ist freiwillig. Der Entwurf übersteht Neuladen und Zurück (ohne Fotos). */
 function Capture() {
   const params = useSearchParams();
   const assetId = params.get("asset");
@@ -31,7 +38,8 @@ function Capture() {
   const [draft] = useState(readDraft);
   const [pickedLocation, setLocationId] = useState(draft.locationId);
   const [description, setDescription] = useState(draft.description);
-  const [hazard, setHazard] = useState(draft.hazard);
+  const [kind, setKind] = useState<IssueKind | null>(draft.kind);
+  const hazard = kind === "hazard";
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -45,8 +53,8 @@ function Capture() {
 
   const locationId = pickedLocation || data?.asset?.locationId || (ort && data?.locations.some((l) => l.id === ort) ? ort : "");
   useEffect(() => {
-    if (!saved) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ locationId, description, hazard }));
-  }, [locationId, description, hazard, saved]);
+    if (!saved) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ locationId, description, kind }));
+  }, [locationId, description, kind, saved]);
 
   if (!data) return <Loading />;
 
@@ -60,7 +68,7 @@ function Capture() {
           : <Notice>Gespeichert auf diesem Gerät. Kein Server verbunden: Niemand wurde benachrichtigt.</Notice>}
         <div className="flex flex-wrap gap-2">
           {saved.order && <LinkButton variant="primary" href={`/auftraege/detail?id=${saved.order.id}`}>Zum Auftrag</LinkButton>}
-          <Button variant={saved.order ? "secondary" : "primary"} onClick={() => { setSaved(null); setTried(false); setDescription(""); setHazard(false); setFiles([]); }}>Weitere Meldung</Button>
+          <Button variant={saved.order ? "secondary" : "primary"} onClick={() => { setSaved(null); setTried(false); setDescription(""); setKind(null); setFiles([]); }}>Weitere Meldung</Button>
           <LinkButton href="/" variant="quiet">Zu Heute</LinkButton>
         </div>
       </div>
@@ -70,15 +78,15 @@ function Capture() {
   const fromScan = recent.scanned.map((id) => data.assets.find((a) => a.id === id)?.locationId).filter((x): x is string => !!x)[0];
   const suggestions = [...new Set([fromScan, ...recent.places].filter((x): x is string => !!x))]
     .map((id) => data.locations.find((l) => l.id === id && !l.archivedAt)).filter((l) => !!l).slice(0, 3);
-  // Ein Foto genügt: der Text ist dann freiwillig.
-  const hasContent = !!description.trim() || files.length > 0;
+  // Kachel oder Foto genügt: der Text ist dann freiwillig.
+  const hasContent = !!kind || !!description.trim() || files.length > 0;
   const save = async () => {
     setTried(true);
     if (!locationId || !hasContent) return;
     setBusy(true); setError(null);
     try {
       const photos = await Promise.all(files.map((f) => preparePhoto(f)));
-      const res = await repo.createIssue({ locationId, assetId: data.asset?.id ?? null, description: description.trim() || "Siehe Foto", hazard }, photos, me);
+      const res = await repo.createIssue({ locationId, assetId: data.asset?.id ?? null, description: description.trim() || (kind ? issueKindLabel[kind] : "Siehe Foto"), hazard, kind }, photos, me);
       if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
       sessionStorage.removeItem(DRAFT_KEY);
       refresh();
@@ -94,7 +102,6 @@ function Capture() {
       <PageHeader title="Neue Meldung" eyebrow={data.asset ? <span className="font-mono text-[13px]">{data.asset.assetTag}</span> : undefined} />
       {error && <Notice tone="danger">{error}</Notice>}
 
-      <PhotoField files={files} onChange={setFiles} />
       <LocationPicker locations={data.locations} value={locationId} onChange={setLocationId}
         error={tried && !locationId ? "Ort fehlt." : null} />
       {!locationId && suggestions.length > 0 && (
@@ -107,23 +114,27 @@ function Capture() {
           ))}
         </div>
       )}
-      <Field label={files.length ? "Beschreibung (freiwillig)" : "Beschreibung"} error={tried && !hasContent ? "Foto oder Text fehlt." : null}>
-        <textarea className={inputCls} rows={files.length ? 2 : 3} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={tried && !hasContent || undefined} placeholder="z. B. Wasserhahn tropft, Becken links" />
+      <fieldset className="mb-5">
+        <legend className="mb-1.5 text-[14px] font-medium">Art</legend>
+        <div role="radiogroup" aria-label="Art der Meldung" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {KINDS.map((k) => (
+            <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
+              className={cx("flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] transition-opacity duration-[120ms]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id && "ring-[3px] ring-inset ring-[#0A2724]")}>
+              <Icon name={k.icon} />
+              <span className="font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">{issueKindLabel[k.id]}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {hazard && <Notice tone="danger">Legt einen kritischen Auftrag an. Akute Gefahr: zuerst Notfallprozess vor Ort. a—real ist kein Notfallkanal.</Notice>}
+      <PhotoField files={files} onChange={setFiles} />
+      <Field label="Beschreibung (freiwillig)" error={tried && !hasContent ? "Art, Foto oder Text fehlt." : null}>
+        <textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={tried && !hasContent || undefined} placeholder="z. B. Wasserhahn tropft, Becken links" />
       </Field>
 
-      <label className={cx("mb-6 flex min-h-16 cursor-pointer items-center gap-4 rounded-md border-2 p-4 transition-colors duration-[120ms]", hazard ? "border-danger bg-[#fbeeee] dark:bg-[#3a2222]" : "border-line bg-surface hover:bg-selected")}>
-        <span className="min-w-0 flex-1">
-          <span className={cx("flex items-center gap-1.5 font-semibold", hazard && "text-danger")}><Icon name="alert" size={20} />Gefahr für Personen</span>
-          <span className="mt-0.5 block text-[14px] text-muted">{hazard ? "Legt einen kritischen Auftrag an. Akute Gefahr: zuerst Notfallprozess vor Ort. a—real ist kein Notfallkanal." : "Nur wenn sich jemand verletzen könnte."}</span>
-        </span>
-        <input type="checkbox" role="switch" className="peer sr-only" checked={hazard} onChange={(e) => setHazard(e.target.checked)} />
-        <span aria-hidden className={cx("relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors duration-[200ms] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ar-ui-focus)]", hazard ? "border-danger bg-danger" : "border-control bg-concrete dark:bg-surface-2")}>
-          <span className={cx("absolute top-0.5 h-6 w-6 rounded-full bg-surface shadow transition-[left] duration-[200ms] ease-ar", hazard ? "left-[26px]" : "left-0.5")} />
-        </span>
-      </label>
       <div className="flex flex-wrap gap-2">
         <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#0A2724] dark:hover:!bg-[#ffb3ac]")}>
-          {busy ? "Speichert …" : hazard ? "Gefahr melden" : "Meldung senden"}
+          {busy ? "Speichert …" : hazard ? "Gefahr melden" : "Senden"}
         </Button>
         <Button variant="quiet" onClick={() => router.back()} className="w-full sm:w-auto">Abbrechen</Button>
       </div>
