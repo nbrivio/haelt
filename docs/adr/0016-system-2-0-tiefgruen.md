@@ -19,7 +19,10 @@ Rückmeldungen von Kunden zum Erscheinungsbild waren nicht gut. Graphit, Beige, 
 
 ## Folgen
 
-- `components/punktplan.tsx` neu. `components/lageplan.tsx` und `components/stage/*` werden nicht mehr verwendet (three bleibt bis zum Aufräumen als Abhängigkeit, maplibre braucht das Einrichten weiterhin).
+- `components/punktplan.tsx` neu. `components/lageplan.tsx`, `components/stage/*`, `lib/iso`, `lib/mood`, `lib/look` und die Abhängigkeit three sind entfernt (27.11.2026). maplibre bleibt für das Einrichten.
 - Eingerichtete Areale ohne Grundrisse zeigen gleich grosse Körper an der richtigen Lage. Echte Grundrisse und Höhen (swisstopo) sind ein eigener Schritt.
 - Melden: vier Kacheln (Defekt, Verschmutzt, Fehlt etwas, Gefahr). Die Art steht als `kind` an der Meldung (frei bei älteren Meldungen); «Gefahr» setzt die Gefahrenmeldung und legt den kritischen Auftrag an. Kachel oder Foto genügt, Text ist freiwillig.
-- Offen: Kontrolle Punkt für Punkt, Inventar, Team, Einrichten und die dunkle Darstellung sind nur über die neuen Tokens umgestellt, nicht neu gestaltet. Lesbarkeit der dunklen Fläche draussen ist mit Hauswarten zu prüfen.
+- **Kontrolle vor Ort** (27.11.2026): die Fläche zeigt einen Prüfpunkt (Ortsnummer, Nummer, Frage gross, «In Ordnung» in Lime, «Mangel», «Trifft nicht zu»), daneben alle Punkte als nummerierte Liste. Ohne Leiste unten. Nach einer Antwort folgt der nächste offene Punkt, am Ende die Übersicht mit «Abschliessen».
+- **Listen** (27.11.2026): Aufträge, Kontrollen, Inventar und Team im Zeilenformat von «Heute» (Titel, Ort mit Nummer, Zustand), ohne Kasten. Zustand ist Zeichen und Wort ohne Rahmen; Pillen sind Aktionen vorbehalten. Überfällige Kontrollen: Datum mit Fliederpunkt.
+- **Zustand eines Objekts** (27.11.2026): vier Farbkacheln wie beim Melden (Gut Mint, Befriedigend Salbei, Mangelhaft Lime, Unsicher Signal).
+- Offen: «Areal einrichten», Scannen, «Kontrolle anlegen» und «Objekt erfassen» sind nur über die Tokens umgestellt. Die dunkle Darstellung ist auf dem Handy durchgesehen, nicht freigegeben. Lesbarkeit der dunklen Fläche draussen ist mit Hauswarten zu prüfen.
