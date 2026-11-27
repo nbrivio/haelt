@@ -80,6 +80,9 @@ export const Location = Base.extend({
 });
 export type Location = z.infer<typeof Location>;
 
+const AcquiredYear = z.number().int().min(1950, "Jahr vor 1950").max(2100, "Jahr prüfen");
+const LifespanYears = z.number().int().min(1, "Mindestens 1 Jahr").max(80, "Höchstens 80 Jahre");
+
 export const Asset = Base.extend({
   assetTag: z.string().min(1),
   qrToken: z.string().min(16),
@@ -92,8 +95,15 @@ export const Asset = Base.extend({
   assessedAt: z.string().nullable(),
   lifecycle: AssetLifecycle,
   notes: z.string().nullable(),
+  /** Lager: Anschaffungsjahr und erwartete Nutzungsdauer in Jahren. Beide freiwillig, rückwärtskompatibel. */
+  acquiredYear: AcquiredYear.nullable().optional(),
+  lifespanYears: LifespanYears.nullable().optional(),
 });
 export type Asset = z.infer<typeof Asset>;
+
+/** Angaben, aus denen sich «Ersatz nötig» ergibt. */
+export const AssetLife = z.object({ acquiredYear: AcquiredYear.nullable(), lifespanYears: LifespanYears.nullable() });
+export type AssetLife = z.infer<typeof AssetLife>;
 
 /** Eingabe für ein neues Objekt: bewusst wenige Pflichtfelder (J02). */
 export const AssetDraft = z.object({
@@ -104,6 +114,8 @@ export const AssetDraft = z.object({
   serialNumber: z.string().trim().nullable(),
   manufacturer: z.string().trim().nullable(),
   notes: z.string().trim().nullable(),
+  acquiredYear: AcquiredYear.nullable().optional(),
+  lifespanYears: LifespanYears.nullable().optional(),
 });
 export type AssetDraft = z.infer<typeof AssetDraft>;
 

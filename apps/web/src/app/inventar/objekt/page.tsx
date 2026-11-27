@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { can, type Asset, type Condition } from "@a-real/domain";
+import { can, replacement, replacementLabel, type Asset, type Condition } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { pushRecent, RECENT_ASSETS } from "@/lib/recent";
 import { fmtDate, fmtDateTime, locationCode, locationPath } from "@/lib/format";
@@ -35,6 +35,8 @@ function AssetDetail() {
   const { asset, events, locations, orders } = data;
   const place = locationPath(asset.locationId, locations);
   const mayAssess = can(me.role, "asset.edit");
+  const life = replacement(asset);
+  const until = asset.acquiredYear != null && asset.lifespanYears != null ? asset.acquiredYear + asset.lifespanYears : null;
   return (
     <>
       <BackLink href={`/inventar?ort=${asset.locationId}`}>Inventar · {locations.find((l) => l.id === asset.locationId)?.name}</BackLink>
@@ -42,6 +44,7 @@ function AssetDetail() {
         eyebrow={<Link href={`/areal?ort=${asset.locationId}`} title="Auf dem Areal zeigen" className="inline-flex min-h-9 items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
           <Icon name="pin" size={16} /><span className="font-mono text-[13px]">{locationCode(asset.locationId, locations)}</span> · {place}
         </Link>}>
+        {life && <span className={cx("text-[14px]", life.state === "due" ? "font-semibold" : "text-muted")}>{replacementLabel(life)}</span>}
         <ConditionPill condition={asset.condition} />
       </PageHeader>
 
@@ -76,7 +79,10 @@ function AssetDetail() {
               ["Zuletzt beurteilt", asset.assessedAt ? fmtDate(asset.assessedAt) : <span key="a" className="font-normal text-muted">Noch nie</span>],
               ["Seriennummer", asset.serialNumber ? <span key="s" className="font-mono text-[14px]">{asset.serialNumber}</span> : <span key="s" className="font-normal text-muted">Nicht erfasst</span>],
               ["Hersteller", asset.manufacturer ?? <span key="h" className="font-normal text-muted">Nicht erfasst</span>],
+              ["Anschaffung", asset.acquiredYear != null ? <span key="y" className="tnum">{asset.acquiredYear}</span> : <span key="y" className="font-normal text-muted">Nicht erfasst</span>],
+              ["Nutzungsdauer", asset.lifespanYears != null ? <span key="l" className="tnum">{asset.lifespanYears} Jahre{until ? ` · bis ${until}` : ""}</span> : <span key="l" className="font-normal text-muted">Nicht erfasst</span>],
             ]} />
+            {mayAssess && <Life key={asset.version} asset={asset} />}
           </Card>
         </div>
 
@@ -102,6 +108,39 @@ function AssetDetail() {
           items={events.map((e) => ({ id: e.id, title: e.summary, meta: `${members.find((m) => m.id === e.actorId)?.displayName ?? "Unbekannt"} · ${fmtDateTime(e.createdAt)}` }))} />
       </Section>
     </>
+  );
+}
+
+/** Anschaffungsjahr und Nutzungsdauer: zwei Zahlen, beide freiwillig. Daraus ergibt sich «Ersatz nötig». */
+function Life({ asset }: { asset: Asset }) {
+  const { repo, me, refresh } = useApp();
+  const [open, setOpen] = useState(false);
+  const [year, setYear] = useState(asset.acquiredYear != null ? String(asset.acquiredYear) : "");
+  const [span, setSpan] = useState(asset.lifespanYears != null ? String(asset.lifespanYears) : "");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const num = (v: string) => (v.trim() ? Number(v) : null);
+  const save = async () => {
+    setBusy(true); setError(null);
+    const res = await repo.setAssetLife(asset.id, asset.version, { acquiredYear: num(year), lifespanYears: num(span) }, me);
+    setBusy(false);
+    if (res.ok) { setOpen(false); refresh(); } else setError(res.message ?? "Nicht gespeichert.");
+  };
+  if (!open) {
+    return <Button variant="quiet" className="-ml-3 mt-3" onClick={() => setOpen(true)}><Icon name="edit" size={20} />{asset.acquiredYear != null || asset.lifespanYears != null ? "Anschaffung ändern" : "Anschaffung erfassen"}</Button>;
+  }
+  return (
+    <form className="mt-5 border-t border-line pt-5 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      {error && <Notice tone="danger">{error}</Notice>}
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Anschaffung (Jahr)"><input className={cx(inputCls, "tnum")} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={year} onChange={(e) => setYear(e.target.value)} placeholder="2016" autoFocus /></Field>
+        <Field label="Nutzungsdauer (Jahre)"><input className={cx(inputCls, "tnum")} inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={span} onChange={(e) => setSpan(e.target.value)} placeholder="10" /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" type="submit" disabled={busy}>{busy ? "Speichert …" : "Speichern"}</Button>
+        <Button variant="quiet" onClick={() => setOpen(false)}>Abbrechen</Button>
+      </div>
+    </form>
   );
 }
 

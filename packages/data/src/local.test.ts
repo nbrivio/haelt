@@ -40,6 +40,25 @@ describe("Objekte", () => {
   });
 });
 
+describe("Lager: Anschaffung und Nutzungsdauer", () => {
+  it("speichert die Angaben mit Historie und Postausgang", async () => {
+    const a = val(await repo.createAsset({ ...draft, acquiredYear: 2016, lifespanYears: 10 }, care));
+    expect(a).toMatchObject({ acquiredYear: 2016, lifespanYears: 10 });
+    const b = val(await repo.setAssetLife(a.id, a.version, { acquiredYear: 2018, lifespanYears: null }, care));
+    expect(b).toMatchObject({ acquiredYear: 2018, lifespanYears: null, version: a.version + 1 });
+    expect((await repo.assetEvents(a.id)).some((e) => e.type === "edited" && e.summary === "Anschaffung 2018")).toBe(true);
+    expect((await repo.outbox()).some((o) => o.entityId === a.id && o.kind.endsWith("life"))).toBe(true);
+  });
+  it("prüft Werte, Version und Recht", async () => {
+    const a = val(await repo.createAsset(draft, care));
+    expect(a.acquiredYear).toBeNull();
+    expect(await repo.setAssetLife(a.id, a.version, { acquiredYear: 1900, lifespanYears: 10 }, care)).toMatchObject({ ok: false, error: "validation" });
+    expect(await repo.setAssetLife(a.id, a.version, { acquiredYear: 2016, lifespanYears: 0 }, care)).toMatchObject({ ok: false, error: "validation" });
+    expect(await repo.setAssetLife(a.id, a.version + 1, { acquiredYear: 2016, lifespanYears: 10 }, care)).toMatchObject({ ok: false, error: "conflict" });
+    expect(await repo.setAssetLife(a.id, a.version, { acquiredYear: 2016, lifespanYears: 10 }, clean)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+});
+
 describe("Art der Meldung", () => {
   it("speichert die Art und verlangt bei «Gefahr» die Gefahrenmeldung", async () => {
     const { issue, order } = val(await repo.createIssue({ locationId: "b04-gr", assetId: null, description: "Verschmutzt", hazard: false, kind: "dirty" }, [], clean));

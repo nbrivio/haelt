@@ -1,5 +1,5 @@
 import type {
-  Asset, AssetDraft, AssetEvent, Condition, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun, Issue, IssueDraft, Location, Member, OrderAction, OrderEvent,
+  Asset, AssetDraft, AssetEvent, AssetLife, Condition, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun, Issue, IssueDraft, Location, Member, OrderAction, OrderEvent,
   Organization, Priority, SiteDraft, SiteProblem, TransitionError, WorkOrder,
 } from "@a-real/domain";
 
@@ -48,6 +48,8 @@ export interface Repository {
   assetEvents(assetId: string): Promise<AssetEvent[]>;
   /** Zustand eines Objekts vor Ort beurteilen. Hauswartung und Leitung. */
   assessAsset(assetId: string, expectedVersion: number, condition: Condition, note: string | null, actor: Member): Promise<Result<Asset>>;
+  /** Lager: Anschaffungsjahr und Nutzungsdauer setzen oder leeren. */
+  setAssetLife(assetId: string, expectedVersion: number, life: AssetLife, actor: Member): Promise<Result<Asset>>;
   issues(): Promise<Issue[]>;
   createIssue(draft: IssueDraft, photos: Blob[], actor: Member): Promise<Result<{ issue: Issue; order: WorkOrder | null }>>;
   /** Meldung ohne Auftrag schliessen (doppelt, kein Mangel). Nur Leitung, mit Begründung. */

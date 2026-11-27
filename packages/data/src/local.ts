@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase } from "idb";
 import {
-  AssetDraft, cleanAliases, dueAtFor, ControlPlanDraft, IssueDraft, can, checkResults, conditionLabel, nextDue, transitionOrder, type Condition, type ControlPlan, type ControlRun, validateSiteDraft, type SiteDraft,
+  AssetDraft, AssetLife, cleanAliases, dueAtFor, ControlPlanDraft, IssueDraft, can, checkResults, conditionLabel, nextDue, transitionOrder, type Condition, type ControlPlan, type ControlRun, validateSiteDraft, type SiteDraft,
   type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderAction, type OrderEvent,
   type Organization, type WorkOrder,
 } from "@a-real/domain";
@@ -188,6 +188,7 @@ export class LocalRepository implements Repository {
     const b = this.base();
     const asset: Asset = {
       ...b, ...d, serialNumber: d.serialNumber || null, manufacturer: d.manufacturer || null, notes: d.notes || null,
+      acquiredYear: d.acquiredYear ?? null, lifespanYears: d.lifespanYears ?? null,
       assetTag: `INV-${String(n).padStart(4, "0")}`, qrToken: newQrToken(),
       assessedAt: d.condition === "unknown" ? null : b.createdAt, lifecycle: "active",
     };
@@ -266,6 +267,27 @@ export class LocalRepository implements Repository {
     await tx.objectStore("assets").put(next);
     await tx.objectStore("assetEvents").put(ev);
     await tx.objectStore("outbox").put(this.op("asset", assetId, "assess", asset.version, { condition, note: clean }));
+    await tx.done;
+    return ok(next);
+  }
+
+  async setAssetLife(assetId: string, expectedVersion: number, life: AssetLife, actor: Member): Promise<Result<Asset>> {
+    if (!this.mine(actor) || !can(actor.role, "asset.edit")) return err("forbidden");
+    const parsed = AssetLife.safeParse(life);
+    if (!parsed.success) return err("validation", parsed.error.issues[0]?.message);
+    const { acquiredYear, lifespanYears } = parsed.data;
+    if (acquiredYear !== null && acquiredYear > this.now().getFullYear() + 1) return err("validation", "Jahr liegt in der Zukunft");
+    const db = await this.dbp;
+    const tx = db.transaction(["assets", "assetEvents", "outbox"], "readwrite");
+    const asset = (await tx.objectStore("assets").get(assetId)) as Asset | undefined;
+    if (!asset) return err("notFound");
+    if (asset.version !== expectedVersion) return err("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+    const next: Asset = { ...asset, acquiredYear, lifespanYears, version: asset.version + 1, updatedAt: this.now().toISOString() };
+    const summary = [acquiredYear !== null ? `Anschaffung ${acquiredYear}` : null, lifespanYears !== null ? `Nutzungsdauer ${lifespanYears} Jahre` : null].filter(Boolean).join(" · ") || "Anschaffung und Nutzungsdauer entfernt";
+    const ev: AssetEvent = { ...this.base(), assetId, type: "edited", summary, actorId: actor.id, relatedOrderId: null };
+    await tx.objectStore("assets").put(next);
+    await tx.objectStore("assetEvents").put(ev);
+    await tx.objectStore("outbox").put(this.op("asset", assetId, "life", asset.version, { acquiredYear, lifespanYears }));
     await tx.done;
     return ok(next);
   }

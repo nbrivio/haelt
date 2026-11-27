@@ -47,17 +47,17 @@ export const demoLocations: Location[] = [
   loc("b04-g2", "b04", "room", "B04-G2", "Garderobe 2"),
 ];
 
-const asset = (n: number, name: string, category: string, locationId: string, condition: Asset["condition"]): Asset => ({
+const asset = (n: number, name: string, category: string, locationId: string, condition: Asset["condition"], acquiredYear: number | null = null, lifespanYears: number | null = null): Asset => ({
   ...base, id: `a${n}`, assetTag: `INV-${String(n).padStart(4, "0")}`, qrToken: `demo${String(n).padStart(4, "0")}k7q2m9x4t8w3z6b5`,
   name, category, locationId, serialNumber: null, manufacturer: null, condition,
-  assessedAt: condition === "unknown" ? null : t, lifecycle: "active", notes: null,
+  assessedAt: condition === "unknown" ? null : t, lifecycle: "active", notes: null, acquiredYear, lifespanYears,
 });
 
 export const demoAssets: Asset[] = [
-  asset(1, "Sprungkasten, 5-teilig", "Sportgerät", "b04-gr", "fair"),
+  asset(1, "Sprungkasten, 5-teilig", "Sportgerät", "b04-gr", "fair", 2009, 20),
   asset(2, "Sprossenwand Feld 3", "Sportgerät", "b04-h2", "unknown"),
-  asset(3, "Hobelbank", "Werkraum", "b01-werk", "good"),
-  asset(4, "Geschirrspüler", "Küche", "b03-kueche", "good"),
+  asset(3, "Hobelbank", "Werkraum", "b01-werk", "good", 1998, 25),
+  asset(4, "Geschirrspüler", "Küche", "b03-kueche", "good", 2021, 12),
   asset(5, "Beamer Deckenmontage", "Technik", "b02-104", "unknown"),
 ];
 

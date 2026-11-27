@@ -18,7 +18,7 @@ const kindLabel: Record<string, string> = {
   create: "erfasst", assess: "beurteilt", dismiss: "geschlossen", link: "zu Auftrag gemacht", transition: "Status geändert",
   assign: "zugewiesen", start: "gestartet", submit: "zur Prüfung gegeben", complete: "abgeschlossen", approve: "bestätigt",
   reject: "zurückgewiesen", reopen: "wieder eröffnet", cancel: "abgebrochen", block: "blockiert", unblock: "weitergeführt",
-  aliases: "Rufnamen geändert", settings: "Einstellung geändert",
+  aliases: "Rufnamen geändert", life: "Anschaffung geändert", settings: "Einstellung geändert",
 };
 const DAY_ENDS = ["15:00", "15:30", "16:00", "16:30", "17:00", "18:00"];
 const THEMES: [ThemeChoice, string][] = [["hell", "Hell"], ["dunkel", "Dunkel"], ["system", "Wie das Gerät"]];
