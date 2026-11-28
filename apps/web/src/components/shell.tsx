@@ -156,6 +156,10 @@ export function Profile({ className }: { className?: string }) {
               <Icon name="settings" size={20} />Team und Gerät
               {n > 0 && <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
             </Link>
+            {/* Zugang zur App beenden (ADR 0018). Erfasstes bleibt auf dem Gerät. */}
+            <form method="post" action="/api/logout">
+              <button type="submit" className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
+            </form>
           </div>
         </Sheet>
       )}

@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
-import { AppProvider } from "@/lib/app";
-import { Shell } from "@/components/shell";
 import { themeBoot } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: { default: "a—real", template: "%s · a—real" },
   description: "Dein ganzes Areal. Ein System.",
   applicationName: "a—real",
+  // Geschlossene Anwendung: nicht in Suchmaschinen.
+  robots: { index: false, follow: false },
   icons: {
     icon: [{ url: "/brand/app-icons/favicon.svg", type: "image/svg+xml" }, { url: "/brand/app-icons/favicon.ico", sizes: "any" }],
     apple: "/brand/app-icons/apple-touch-icon.png",
@@ -24,9 +24,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeBoot }} />
       </head>
       <body>
-        <AppProvider>
-          <Shell>{children}</Shell>
-        </AppProvider>
+        {children}
       </body>
     </html>
   );

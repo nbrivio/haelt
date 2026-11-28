@@ -3,7 +3,7 @@
  * Die Daten liegen ohnehin auf dem Gerät (IndexedDB); hier geht es nur um die App-Hülle:
  * Seiten, Skripte, Schriften und Zeichen. Wetter und Karte bleiben dem Netz überlassen.
  */
-const CACHE = "a-real-huelle-v1";
+const CACHE = "a-real-huelle-v2";
 const STATIC = ["/_next/static/", "/brand/"];
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -23,7 +23,8 @@ async function precache(paths) {
   for (const path of paths) {
     try {
       const res = await fetch(path, { credentials: "same-origin" });
-      if (!res.ok) continue;
+      // Ohne Anmeldung leitet der Server auf /login um: das gehört nicht unter die Adresse der Seite in den Vorrat.
+      if (!res.ok || res.redirected) continue;
       const html = await res.clone().text();
       await cache.put(pageKey(new URL(path, self.location.origin)), res);
       for (const m of html.matchAll(/\/_next\/static\/[A-Za-z0-9_\-./~%@]+/g)) assets.add(m[0]);
