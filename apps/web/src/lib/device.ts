@@ -22,6 +22,12 @@ export function needsPerson(mode: ShareMode, s: DeviceSession | null, known: str
   return now.getTime() - new Date(s.activeAt).getTime() > IDLE_MS;
 }
 
+/**
+ * Person bestätigt: die Sitzung beginnt neu. Danach darf `needsPerson` in keinem Modus sofort wieder fragen,
+ * auch wenn dieselbe Person am nächsten Tag oder nach einer Pause weitermacht.
+ */
+export const confirmSession = (personId: string, now: Date): DeviceSession => ({ personId, since: now.toISOString(), activeAt: now.toISOString() });
+
 const SESSION_KEY = "a-real.geraet.person";
 const MODE_KEY = "a-real.geraet.modus";
 

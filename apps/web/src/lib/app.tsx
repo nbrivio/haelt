@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useRouter } from "next/navigation";
 import { LocalRepository, type Repository } from "@a-real/data";
 import type { Member, Organization } from "@a-real/domain";
-import { needsPerson, readMode, readSession, writeMode, writeSession, type DeviceSession, type ShareMode } from "./device";
+import { confirmSession, needsPerson, readMode, readSession, writeMode, writeSession, type DeviceSession, type ShareMode } from "./device";
 import { WhoWorks } from "@/components/who";
 
 interface AppState {
@@ -29,7 +29,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [org, setOrg] = useState<Organization | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [meId, setMeId] = useState<string | null>(null);
+  // «Wer arbeitet?»: nötig (Start, Pause, neuer Tag) lässt sich nicht wegklicken, freiwillig (Gerät übergeben) schon.
   const [asking, setAsking] = useState(false);
+  const [required, setRequired] = useState(false);
   const [shareMode, setMode] = useState<ShareMode>("geteilt");
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
@@ -52,7 +54,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setRepo(r); setOrg(o); setMembers(ms); setMode(mode);
         // Kein Rückfall auf die Leitung: ohne gültige Person wird gefragt.
         setMeId(s && active.includes(s.personId) ? s.personId : null);
-        setAsking(needsPerson(mode, s, active, new Date()));
+        const need = needsPerson(mode, s, active, new Date());
+        setRequired(need); setAsking(need);
       } catch (e) {
         if (alive) setFailed(e instanceof Error ? e.message : "Unbekannter Fehler");
       }
@@ -76,13 +79,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const s = session.current;
       if (!s || asking) return;
       const now = new Date();
-      if (needsPerson(shareMode, s, active, now)) { setAsking(true); return; }
+      if (needsPerson(shareMode, s, active, now)) { setRequired(true); setAsking(true); return; }
       s.activeAt = now.toISOString();
       if (now.getTime() - lastSaved.current > ACTIVITY_SAVE_MS) { writeSession(s); lastSaved.current = now.getTime(); }
     };
     const check = () => {
       const s = session.current;
-      if (!asking && needsPerson(shareMode, s, active, new Date())) setAsking(true);
+      if (!asking && needsPerson(shareMode, s, active, new Date())) { setRequired(true); setAsking(true); }
     };
     const onVisible = () => { if (document.visibilityState === "visible") check(); else if (session.current) writeSession(session.current); };
     window.addEventListener("pointerdown", touch, { capture: true });
@@ -99,18 +102,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const switchUser = useCallback((id: string) => {
-    const now = new Date().toISOString();
-    const prev = readSession();
-    const next = { personId: id, since: prev && prev.personId === id ? prev.since : now, activeAt: now };
+    // Die Sitzung beginnt mit der Bestätigung neu. Vorher blieb «since» bei derselben Person auf dem alten Tag stehen:
+    // «Pro Schicht» fragte dann bei jedem Tipp erneut.
+    const next = confirmSession(id, new Date());
     writeSession(next);
     setSessionTick(next);
     // Andere Person: zurück zum Start, damit keine halbfertige Eingabe der vorherigen Person stehen bleibt.
     if (meId && meId !== id) router.push("/");
     setMeId(id);
+    setRequired(false);
     setAsking(false);
     setTick((t) => t + 1);
   }, [router, meId]);
-  const handOver = useCallback(() => setAsking(true), []);
+  const handOver = useCallback(() => { setRequired(false); setAsking(true); }, []);
   const setShareMode = useCallback((m: ShareMode) => { writeMode(m); setMode(m); }, []);
 
   const me = members.find((m) => m.id === meId && m.active);
@@ -133,7 +137,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  const who = <WhoWorks repo={repo} org={org} members={members} current={meId} mode={shareMode} onPick={switchUser} onCancel={me ? () => setAsking(false) : undefined} />;
+  const who = <WhoWorks repo={repo} org={org} members={members} current={meId} mode={shareMode} onPick={switchUser} onCancel={me && !required ? () => setAsking(false) : undefined} />;
   // Ohne Person gibt es nichts darunter; mit Person bleibt die Arbeit stehen (gleiche Person: weiter, wo sie war).
   if (!me || !value) return who;
   return (

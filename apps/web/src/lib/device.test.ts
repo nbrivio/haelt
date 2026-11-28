@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsPerson } from "./device";
+import { confirmSession, needsPerson } from "./device";
 
 const s = (since: string, activeAt = since) => ({ personId: "a", since, activeAt });
 const now = new Date("2026-11-26T06:40:00");
@@ -19,5 +19,11 @@ describe("Wer arbeitet?", () => {
   });
   it("persönlich: fragt nie", () => {
     expect(needsPerson("persoenlich", s("2026-11-20T05:00:00"), ["a"], now)).toBe(false);
+  });
+  it("fragt nach der Bestätigung nicht sofort wieder, auch bei derselben Person", () => {
+    // Vorher: alte Sitzung vom Vortag. Die Bestätigung beginnt die Sitzung neu.
+    const fresh = confirmSession("a", now);
+    expect(fresh.since).toBe(now.toISOString());
+    for (const mode of ["geteilt", "schicht", "persoenlich"] as const) expect(needsPerson(mode, fresh, ["a"], new Date(now.getTime() + 1000))).toBe(false);
   });
 });
