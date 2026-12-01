@@ -4,26 +4,18 @@
 
 Technische Schreibweise: `a-real`. Designgrundlage: `_Design/a-real-brand-kit/BRAND-IDENTITY.md` (Tokens, Logos, Icons, Formen). Funktionales Briefing: Master Product Specification v2.0.
 
-## Stand
+## Stand (1.1, 02.12.2026)
 
-Stufe 0 (Fundament und Demo) plus der vertikale Schnitt gegen ein **lokales** Repository.
+Live unter a-real.ryse-solutions.ch (GitHub Pages, statischer Export), Server Supabase (ADR 0019).
 
-Funktioniert heute, im Browser, ohne Server:
+- **Teams gleichen ab** (ADR 0020): Befehle aus dem Postausgang gehen an die Server-Funktion `sync`, die sie mit derselben Logik wie das Gerät ausführt (`packages/domain/src/engine.ts`). Offline arbeiten, Konflikte mit Hinweis statt stillem Überschreiben. Die Demo bleibt lokal.
+- **Der ganze Tag** (ADR 0021): Heute mit Uhr (Öffnungsrunde vor Schulbeginn, Schliessrunde am Abend), Aufträge, Kontrollen mit Zahlen (Zählerstände), Winterdienst mit Nachweis, Auftrag anlegen mit Wiederholen, Fachfirmen und «Wartet auf Firma».
+- **Meldung von aussen** (ADR 0022): QR an der Tür, Formular ohne Konto, Stand per Link.
+- **Leitung** (ADR 0023): Lager mit Nachbestellen, Auswertung pro Monat, Monatsrapport und Winterdienst-Nachweis als PDF, Abwesenheit mit Übergabe.
+- Areal mit amtlichen Gebäuden (EGID), Punktplan mit Planzeichen, Inventar mit Etiketten und «Ersatz nötig», Scannen, Rollen Leitung, Hauswartung, Reinigung.
 
-- **Übersicht:** Gefahren, Stand im Areal (offen, überfällig, neue Meldungen), meine Aufträge, zur Prüfung, ohne Zuständigkeit
-- **Areal:** Gebäude, Aussenzonen, Räume; Areal einrichten mit amtlicher Adresssuche, Karte, Gebäudewahl mit EGID, 3D-Vorschau
-- **Aufträge:** übernehmen, starten, blockieren, zur Prüfung geben, bestätigen, zurückweisen, wieder eröffnen, abbrechen; kritische Aufträge nur mit Foto und Prüfung durch eine zweite Person
-- **Meldungen:** im Eingang der Aufträge; Leitung macht per Tippen einen Auftrag daraus (wer, wie dringend, bis wann) oder schliesst sie begründet; erfassen mit Foto (verkleinert, ohne EXIF), Entwurf übersteht Neuladen; Gefahr erzeugt sofort einen kritischen Auftrag; die Leitung macht aus Meldungen Aufträge
-- **Inventar:** Objekt erfassen mit Inventar-ID (`INV-0001`), nicht erratbarem QR-Token und druckbarem Etikett mit Signet; Zustand vor Ort mit einem Tipp beurteilen; Filter «Handlungsbedarf» und «Nie beurteilt»
-- **Scannen:** per Kamera auf allen Geräten (eigener Leser des Browsers, sonst jsQR, z. B. Safari auf iPhone) oder per Inventar-ID; zuletzt geöffnete Objekte
-- Rollen Leitung, Hauswartung, Reinigung; jede Änderung liegt mit Idempotenzschlüssel im Postausgang
+Ausrollen der Datenbank und der Server-Funktionen: ADR 0020, Abschnitt «Ausrollen». Erstes Team: `supabase/setup/team-anlegen.sql`.
 
-Bewusst noch nicht vorhanden:
-
-- **Kein Server, keine Anmeldung, keine Synchronisation.** Die zweite Person wird auf demselben Gerät simuliert (Team). Niemand wird benachrichtigt.
-- Kein Service Worker: installierbar, startet aber nicht ohne Netz.
-- Kein Arealplan, keine Rundgänge, Wartung, Reinigung, Rapporte, kein OCR, keine KI.
-- Schrift: Archivo und IBM Plex Mono, beide frei lizenziert (OFL, ADR 0011). GT America bleibt Option für später.
 ## Starten
 
 Voraussetzung: Node.js 22 oder neuer.
@@ -43,8 +35,10 @@ Kamera und Installation als App brauchen HTTPS oder `localhost`.
 ```text
 apps/web/            Next.js (App Router), Oberfläche
 apps/web/public/brand/  Logos, App-Icons, Icon-Sprite, Formen aus dem Brand Kit (nicht von Hand ändern)
-packages/domain/     Schemas (Zod), Statusmaschine, Rechte, Bezeichnungen, Areal-Onboarding
-packages/data/       Repository-Schnittstelle, IndexedDB, Postausgang, Geodienste des Bundes, Demo-Mandant
+packages/domain/     Schemas (Zod), Befehle und Ausführungskern, Statusmaschine, Rechte, Auswertung
+packages/data/       Repository (IndexedDB), Postausgang, Abgleich (sync.ts), Geodienste des Bundes, Demo-Mandant
+packages/server/     Server-Funktionen sync und melden (gebündelt nach supabase/functions/_shared)
+supabase/            Migrationen, Datenbanktests, Server-Funktionen, Einrichtungsskript
 docs/adr/            Architekturentscheide
 _Design/             Brand Kit (Quelle der Wahrheit für Gestaltung)
 ```
