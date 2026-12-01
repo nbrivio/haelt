@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { DEMO_WEATHER_POINT, demoSchematic, demoSchematicBounds, weatherAlerts } from "@a-real/data";
-import { can } from "@a-real/domain";
+import { can, isAbsent } from "@a-real/domain";
+import { fmtDate } from "@/lib/format";
 import { useApp, useData } from "@/lib/app";
 import { arealElements } from "@/lib/areal";
 import { useSplit } from "@/lib/media";
@@ -23,8 +24,8 @@ function Heute() {
   const params = useSearchParams();
   const split = useSplit();
   const data = useData(async (r) => {
-    const [locations, orders, issues, assets, plans, contacts, stock] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems()]);
-    return { locations, orders, issues, assets, plans, contacts, stock };
+    const [locations, orders, issues, assets, plans, contacts, stock, absences] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.absences()]);
+    return { locations, orders, issues, assets, plans, contacts, stock, absences };
   });
   const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);
   const site = sites.find((s) => s.geoSource === "gwr") ?? sites[0];
@@ -74,6 +75,15 @@ function Heute() {
       {tour.inbox > 0 && <> · <Link href="/auftraege?f=eingang" className="underline-offset-4 hover:text-ink hover:underline">{tour.inbox} gemeldet</Link></>}
     </p>
   );
+  // Vertretung: wer heute für wen arbeitet, bis wann. Eine ruhige Zeile über dem Tag.
+  const covering = data.absences.filter((a) => isAbsent(a, now) && a.deputyId === me.id);
+  const away = data.absences.find((a) => isAbsent(a, now) && a.memberId === me.id);
+  const cover = covering.length || away ? (
+    <p className="mt-2 flex items-center gap-2 text-[14px] text-stage-muted"><Icon name="users" size={16} />
+      {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
+        : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
+    </p>
+  ) : null;
   const hint = hints[0] ? <Hint alert={hints[0]} more={hints.slice(1)} data={all} /> : null;
   const calm = (
     <div className="py-10">
@@ -89,6 +99,7 @@ function Heute() {
       <>
         <section className="bg-stage px-5 pb-8 pt-2 text-stage-text">
           <p className="text-[14px] capitalize text-stage-dim">{date}</p>
+          {cover}
           {hint}
           {now ? (
             <>
@@ -113,6 +124,7 @@ function Heute() {
     <div className="grid min-h-[calc(100dvh-64px)] grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_400px]">
       <section aria-label="Gewählter Eintrag" className="min-w-0 bg-stage px-8 pb-12 pt-4 text-stage-text lg:px-12">
         <p className="text-[14px] capitalize text-stage-dim">{date}</p>
+        {cover}
         {hint}
         {picked ? (
           <>

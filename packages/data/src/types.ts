@@ -70,7 +70,8 @@ export interface Repository {
   createOrder(draft: NewOrderDraft, actor: Member): Promise<Result<WorkOrder>>;
   orders(): Promise<WorkOrder[]>;
   order(id: string): Promise<WorkOrder | undefined>;
-  orderEvents(orderId: string): Promise<OrderEvent[]>;
+  /** Verlauf eines Auftrags; ohne Kennung: alle (Auswertung). */
+  orderEvents(orderId?: string): Promise<OrderEvent[]>;
   transition(orderId: string, expectedVersion: number, action: OrderAction, photos: Blob[], actor: Member): Promise<Result<WorkOrder>>;
   /** Wiederholen setzen oder entfernen. Nur Leitung. */
   setOrderRepeat(orderId: string, expectedVersion: number, repeat: Repeat | null, actor: Member): Promise<Result<WorkOrder>>;

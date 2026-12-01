@@ -203,8 +203,8 @@ export class LocalRepository implements Repository {
   async issues() { return (await this.all<Issue>("issues")).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
   async orders() { return this.all<WorkOrder>("orders"); }
   async order(id: string) { return (await (await this.dbp).get("orders", id)) as WorkOrder | undefined; }
-  async orderEvents(orderId: string) {
-    return (await this.all<OrderEvent>("orderEvents")).filter((e) => e.orderId === orderId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  async orderEvents(orderId?: string) {
+    return (await this.all<OrderEvent>("orderEvents")).filter((e) => !orderId || e.orderId === orderId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   async photo(id: string) {
     const db = await this.dbp;

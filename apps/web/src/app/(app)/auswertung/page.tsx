@@ -1,0 +1,109 @@
+"use client";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { can, fmtNumber } from "@a-real/domain";
+import { useApp } from "@/lib/app";
+import { fmtDateTime } from "@/lib/format";
+import { shiftMonth, thisMonth, useReport, validMonth } from "@/components/report";
+import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section } from "@/components/ui";
+
+/**
+ * Auswertung für die Leitung (ADR 0023): ein Monat auf einer Seite. Jede Zahl führt zur Liste dahinter.
+ * Keine Zahlen pro Person. Der Monatsrapport ist dieselbe Rechnung als Dokument für Schulleitung oder Gemeinde.
+ */
+function Auswertung() {
+  const { me, members } = useApp();
+  const month = validMonth(useSearchParams().get("m"));
+  const r = useReport(month);
+  if (!can(me.role, "report.view")) return <Empty title="Die Auswertung sieht die Leitung" />;
+  if (!r) return <Loading />;
+  const next = shiftMonth(month, 1);
+  const future = next > thisMonth();
+  return (
+    <>
+      <PageHeader title="Auswertung" eyebrow={<span className="flex items-center gap-1">
+        <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-right" size={16} className="rotate-180" /></Link>
+        <span className="min-w-36 text-center text-[15px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
+        {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link> : <span className="w-9" />}
+      </span>}>
+        <LinkButton href={`/auswertung/rapport?m=${month}`} variant="primary"><Icon name="export" size={20} />Monatsrapport</LinkButton>
+      </PageHeader>
+
+      <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
+        <Figure href="/auftraege?f=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
+        <Figure href="/auftraege?f=team" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} alert={r.orders.overdueAtEnd > 0} />
+        <Figure href="/kontrollen" n={r.controls.runs} label="Kontrollen durchgeführt" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
+        <Figure href="/auftraege?f=eingang" n={r.issues.total} label="Meldungen" sub={[r.issues.hazards ? `${r.issues.hazards} Gefahr` : null, r.issues.external ? `${r.issues.external} von aussen` : null].filter(Boolean).join(" · ") || "keine Gefahr"} alert={r.issues.hazards > 0} />
+      </dl>
+
+      <div className="grid gap-x-10 lg:grid-cols-2">
+        <Section title="Meldungen nach Gebäude">
+          {r.issues.byBuilding.length === 0 ? <p className="px-3 text-muted">Keine Meldungen in diesem Monat.</p> : (
+            <ul className={listCls}>{r.issues.byBuilding.map((b) => (
+              <li key={b.id} className="flex items-center gap-3 px-3 py-3"><span className="w-14 font-mono text-[13px] text-muted">{b.code}</span><span className="min-w-0 flex-1 font-medium">{b.name}</span>
+                <Bar n={b.count} max={r.issues.byBuilding[0]!.count} /><span className="tnum w-8 text-right font-semibold">{b.count}</span></li>
+            ))}</ul>
+          )}
+        </Section>
+        <Section title="Kontrollen">
+          {r.controls.byPlan.length === 0 ? <p className="px-3 text-muted">Keine Kontrolle in diesem Monat.</p> : (
+            <ul className={listCls}>{r.controls.byPlan.map((p) => (
+              <li key={p.planId} className="flex items-center gap-3 px-3 py-3"><span className="min-w-0 flex-1 font-medium">{p.name}</span><span className="tnum text-[14px] text-muted">{p.runs} ×</span>
+                <span className={cx("tnum w-24 text-right text-[14px]", p.defects ? "font-semibold text-danger" : "text-muted")}>{p.defects ? `${p.defects} ${p.defects === 1 ? "Mangel" : "Mängel"}` : "ohne Mangel"}</span></li>
+            ))}</ul>
+          )}
+        </Section>
+        {r.meters.length > 0 && (
+          <Section title="Zählerstände">
+            <ul className={listCls}>{r.meters.map((m) => (
+              <li key={`${m.planId}-${m.itemId}`} className="flex items-baseline gap-3 px-3 py-3"><span className="min-w-0 flex-1 font-medium">{m.label}</span>
+                <span className="tnum text-[14px] text-muted">{m.to !== null ? `${fmtNumber(m.to)} ${m.unit ?? ""}` : "kein Wert"}</span>
+                <span className="tnum w-36 text-right font-semibold">{m.use !== null ? `+ ${fmtNumber(m.use)} ${m.unit ?? ""}` : "–"}</span></li>
+            ))}</ul>
+            <p className="mt-2 px-3 text-[13px] text-muted">Verbrauch: letzter Wert im Monat minus letzter Wert davor.</p>
+          </Section>
+        )}
+        {r.winter.runs.length > 0 && (
+          <Section title="Winterdienst" aside={<Link href={`/auswertung/winterdienst?m=${month}`} className="font-semibold text-ink underline underline-offset-4">Nachweis</Link>}>
+            <ul className={listCls}>{r.winter.runs.slice(-6).reverse().map((w) => (
+              <li key={w.id} className="flex items-center gap-3 px-3 py-3"><span className="tnum min-w-0 flex-1 font-medium">{fmtDateTime(w.at)}</span>
+                <span className="text-[14px] text-muted">{members.find((m) => m.id === w.actorId)?.displayName}</span>
+                <span className="tnum w-24 text-right text-[14px]">{w.salt !== null ? `${fmtNumber(w.salt)} ${w.unit ?? ""}` : ""}</span></li>
+            ))}</ul>
+          </Section>
+        )}
+        <Section title="Ersatz nötig" aside={<Link href="/inventar?zustand=ersatz" className="font-semibold text-ink underline underline-offset-4">Inventar</Link>}>
+          {r.replacementDue.length === 0 ? <p className="px-3 text-muted">Kein Gerät braucht Ersatz.</p> : (
+            <ul className={listCls}>{r.replacementDue.map((a) => <li key={a.id}><Link href={`/inventar/objekt?id=${a.id}`} className="flex min-h-12 items-center gap-3 px-3 hover:bg-selected"><span className="font-mono text-[13px] text-muted">{a.tag}</span><span className="font-medium">{a.name}</span></Link></li>)}</ul>
+          )}
+        </Section>
+        <Section title="Material" aside={<Link href="/lager" className="font-semibold text-ink underline underline-offset-4">Lager</Link>}>
+          {r.reorder.length === 0 && r.materialUsed.length === 0 ? <p className="px-3 text-muted">Nichts entnommen, nichts nachzubestellen.</p> : (
+            <ul className={listCls}>
+              {r.reorder.map((i) => <li key={`r-${i.id}`} className="flex items-center gap-3 px-3 py-3"><span className="min-w-0 flex-1 font-medium">{i.name}</span><span className="text-[14px] font-semibold text-danger">Nachbestellen · {fmtNumber(i.quantity)} {i.unit}</span></li>)}
+              {r.materialUsed.map((i) => <li key={`u-${i.id}`} className="flex items-center gap-3 px-3 py-3"><span className="min-w-0 flex-1 font-medium">{i.name}</span><span className="tnum text-[14px] text-muted">{fmtNumber(i.amount)} {i.unit} entnommen</span></li>)}
+            </ul>
+          )}
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function Figure({ n, label, sub, href, alert }: { n: number; label: string; sub: ReactNode; href: string; alert?: boolean }) {
+  return (
+    <Link href={href} className="group border-b border-line py-5 pr-4 odd:pr-4 hover:bg-selected md:border-r md:px-4 md:first:pl-0 md:last:border-r-0">
+      <dd className="tnum font-display text-[56px] font-light leading-none tracking-[-0.03em]">{n}</dd>
+      <dt className="mt-2 text-[15px] font-semibold">{label}</dt>
+      <p className={cx("mt-1 text-[14px]", alert ? "font-semibold text-danger" : "text-muted")}>{sub}</p>
+    </Link>
+  );
+}
+const Bar = ({ n, max }: { n: number; max: number }) => (
+  <span className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-surface-2 sm:block" aria-hidden><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(6, (n / Math.max(1, max)) * 100)}%` }} /></span>
+);
+
+export default function AuswertungPage() {
+  return <Suspense fallback={<Loading />}><Auswertung /></Suspense>;
+}

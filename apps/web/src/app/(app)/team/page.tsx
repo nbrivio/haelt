@@ -11,7 +11,10 @@ import { APP_VERSION } from "@/lib/version";
 import { isTerminal } from "@/components/order-row";
 import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
-import { Button, Card, cx, Icon, listCls, PageHeader, Section } from "@/components/ui";
+import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section } from "@/components/ui";
+import { Sheet } from "@/components/sheet";
+import { fmtDate } from "@/lib/format";
+import { isAbsent, type Absence } from "@a-real/domain";
 
 /** Was eine Operation war, in einem kurzen Satz. */
 const opLabel = (o: SyncOperation): string => {
@@ -92,9 +95,11 @@ export default function TeamPage() {
         </ul>
       </Section>
 
+      {lead && <Absences />}
+
       <Section title="Dieses Gerät">
         <Card>
-          <fieldset className="mb-6">
+          <fieldset className={cx("mb-6", team && "hidden")}>
             <legend className="mb-3 text-[15px] font-semibold">Nutzung</legend>
             <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Wer nutzt das Gerät">
               {SHARE_MODES.map((m) => (
@@ -106,7 +111,7 @@ export default function TeamPage() {
                 </button>
               ))}
             </div>
-            <Button variant="quiet" className="-ml-3 mt-2" onClick={handOver}><Icon name="users" size={20} />Gerät übergeben</Button>
+            {!team && <Button variant="quiet" className="-ml-3 mt-2" onClick={handOver}><Icon name="users" size={20} />Gerät übergeben</Button>}
           </fieldset>
           <fieldset>
             <legend className="mb-3 text-[15px] font-semibold">Darstellung</legend>
@@ -212,5 +217,90 @@ export default function TeamPage() {
       <p className="tnum pb-4 text-[13px] text-muted">a—real {APP_VERSION}</p>
       {writing && <FeedbackSheet onClose={() => setWriting(false)} />}
     </>
+  );
+}
+
+/**
+ * Abwesenheit mit Stellvertretung (ADR 0023): Ferien oder krank. Beim Erfassen gehen die offenen Aufträge an die Vertretung;
+ * der Verlauf hält fest, von wem. Die Vertretung sieht in «Heute», für wen sie arbeitet.
+ */
+function Absences() {
+  const { members, me, repo, refresh } = useApp();
+  const list = useData((r) => r.absences());
+  const [open, setOpen] = useState(false);
+  const now = new Date();
+  const name = (id: string) => members.find((m) => m.id === id)?.displayName ?? "–";
+  const current = (list ?? []).filter((a) => !a.endedAt && new Date(a.endsAt) > now);
+  const end = async (a: Absence) => { const r = await repo.endAbsence(a.id, a.version, me); if (r.ok) refresh(); };
+  return (
+    <Section title="Abwesenheiten" aside={<button type="button" onClick={() => setOpen(true)} className="font-semibold text-ink underline underline-offset-4">Erfassen</button>}>
+      {current.length === 0 ? <p className="px-3 text-[15px] text-muted">Niemand abwesend. Bei Ferien oder Krankheit gehen die offenen Aufträge mit einem Schritt an die Vertretung.</p> : (
+        <ul className={listCls}>
+          {current.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">{name(a.memberId)} <span className="font-normal text-muted">→ {name(a.deputyId)}</span></span>
+                <span className="block text-[14px] text-muted">{isAbsent(a, now) ? "abwesend" : "ab " + fmtDate(a.startsAt)} bis {fmtDate(a.endsAt)}{a.orderIds.length ? ` · ${a.orderIds.length} ${a.orderIds.length === 1 ? "Auftrag übergeben" : "Aufträge übergeben"}` : ""}{a.note ? ` · ${a.note}` : ""}</span>
+              </span>
+              <Button variant="quiet" onClick={() => void end(a)}>Zurück</Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open && <AbsenceSheet onClose={() => setOpen(false)} />}
+    </Section>
+  );
+}
+
+function AbsenceSheet({ onClose }: { onClose(): void }) {
+  const { members, me, repo, refresh } = useApp();
+  const people = members.filter((m) => m.active);
+  const [who, setWho] = useState("");
+  const [deputy, setDeputy] = useState("");
+  const [span, setSpan] = useState<"week" | "1w" | "2w" | "custom">("1w");
+  const [until, setUntil] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const endsAt = (() => {
+    const d = new Date(); d.setHours(23, 59, 0, 0);
+    if (span === "week") d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+    else if (span === "1w") d.setDate(d.getDate() + 7);
+    else if (span === "2w") d.setDate(d.getDate() + 14);
+    else if (until) return new Date(`${until}T23:59:00`).toISOString();
+    else return null;
+    return d.toISOString();
+  })();
+  const chip = (on: boolean) => cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold", on ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected");
+  const save = async () => {
+    setError(null);
+    if (!endsAt) return;
+    const r = await repo.createAbsence({ memberId: who, deputyId: deputy, startsAt: new Date().toISOString(), endsAt, note: note.trim() || null }, me);
+    if (!r.ok) { setError(r.message ?? "Nicht gespeichert."); return; }
+    refresh();
+    setDone(r.value.orderIds.length ? `${r.value.orderIds.length} ${r.value.orderIds.length === 1 ? "offener Auftrag ging" : "offene Aufträge gingen"} an ${members.find((m) => m.id === deputy)?.displayName}.` : "Keine offenen Aufträge zu übergeben.");
+  };
+  return (
+    <Sheet title="Abwesenheit erfassen" onClose={onClose}
+      footer={done ? <Button variant="primary" className="w-full" onClick={onClose}>Fertig</Button> : <Button variant="primary" className="w-full" disabled={!who || !deputy || who === deputy || !endsAt} onClick={() => void save()}>Erfassen und übergeben</Button>}>
+      <div className="px-2 pt-2">
+        {done ? <p className="py-4 text-[17px]">{done}</p> : (
+          <>
+            {error && <Notice tone="danger">{error}</Notice>}
+            <p className="mb-2 text-[15px] font-semibold">Wer ist abwesend?</p>
+            <div className="mb-5 flex flex-wrap gap-1.5">{people.map((m) => <button key={m.id} type="button" aria-pressed={who === m.id} className={chip(who === m.id)} onClick={() => { setWho(m.id); if (deputy === m.id) setDeputy(""); }}>{m.displayName}</button>)}</div>
+            <p className="mb-2 text-[15px] font-semibold">Wer vertritt?</p>
+            <div className="mb-5 flex flex-wrap gap-1.5">{people.filter((m) => m.id !== who).map((m) => <button key={m.id} type="button" aria-pressed={deputy === m.id} className={chip(deputy === m.id)} onClick={() => setDeputy(m.id)}>{m.displayName}</button>)}</div>
+            <p className="mb-2 text-[15px] font-semibold">Bis wann?</p>
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {([["week", "Bis Freitag"], ["1w", "1 Woche"], ["2w", "2 Wochen"], ["custom", "Datum"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={span === k} className={chip(span === k)} onClick={() => setSpan(k)}>{l}</button>)}
+            </div>
+            {span === "custom" && <input type="date" className="mb-3 block min-h-12 rounded-md border border-control bg-surface px-3" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="Bis" />}
+            <input className="mb-2 block min-h-12 w-full rounded-md border border-control bg-surface px-3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Notiz, freiwillig (z. B. Ferien)" />
+            <p className="text-[13px] text-muted">Offene Aufträge gehen jetzt an die Vertretung. Nach der Rückkehr bleiben sie dort; bei Bedarf neu zuweisen.</p>
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }
