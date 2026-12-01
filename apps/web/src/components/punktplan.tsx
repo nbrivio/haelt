@@ -79,9 +79,11 @@ function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>
  * Punktplan (ADR 0016): das Areal als Baukörper aus Punkten. Gewählt = Lime, Arbeit offen = Mint, sonst gedämpft.
  * Reines SVG auf Tiefgrün, mit Tastatur bedienbar. Punkte bleiben in jeder Grösse gleich gross.
  */
-export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labels = false, className }: {
+export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labels = false, marks = false, className }: {
   elements: ArealElement[]; shapes?: Record<string, SchematicShape>; bounds?: { w: number; d: number };
-  selectedId?: string | null; onSelect?(id: string): void; labels?: boolean; className?: string;
+  selectedId?: string | null; onSelect?(id: string): void; labels?: boolean;
+  /** Planzeichen wie auf der Anmeldeseite (Benchmark 01.12.): Codes an Führungslinien, Nordpfeil, Massstab, dezente Hilfslinien. */
+  marks?: boolean; className?: string;
 }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const box = useRef<HTMLDivElement>(null);
@@ -99,11 +101,11 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
     const { items, w, d } = placed;
     const maxH = Math.max(0, ...items.map((i) => i.body.h));
     const m = Math.max(w, d) * 0.04;
-    const vb = { x: -(d + m) * COS, y: -maxH - m - (labels ? m * 1.5 : 0), w: (w + d + 2 * m) * COS, h: 0 };
+    const vb = { x: -(d + m) * COS, y: -maxH - m - (labels || marks ? m * 1.5 : 0) - (marks ? m * 1.2 : 0), w: (w + d + 2 * m) * COS, h: 0 };
     vb.h = (w + d) / 2 + m - vb.y;
     const sorted = [...items].sort((a, b) => a.body.x + a.body.w / 2 + a.body.y + a.body.d / 2 - (b.body.x + b.body.w / 2 + b.body.y + b.body.d / 2));
     return { sorted, w, d, m, vb };
-  }, [elements, shapes, bounds, labels]);
+  }, [elements, shapes, bounds, labels, marks]);
   if (!scene) return null;
   const { sorted, w, d, m, vb } = scene;
   const k = vb.w / px; // Einheiten pro Bildschirmpixel
@@ -133,9 +135,24 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
       </g>
     );
   };
+  const LINE = "rgba(125,232,195,0.75)", SOFT = "rgba(125,232,195,0.32)", INK = "rgba(164,198,188,0.95)";
+  const mono = { fontFamily: "var(--ar-font-mono)" };
+  // Hilfslinien: Kanten der Grundfläche, über die Ecken hinaus verlängert, gestrichelt.
+  const guide = (a: P3, b: P3) => { const [x1, y1] = pr(a), [x2, y2] = pr(b); return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={SOFT} strokeWidth={k} strokeDasharray={`${3 * k} ${4 * k}`} />; };
+  // Nordpfeil: Richtung «−y» in der Projektion. Massstab entlang der Ostachse (axonometrisch, nicht horizontal).
+  const north = (() => { const [ax, ay] = pr([0, -1, 0]), [ox, oy] = pr([0, 0, 0]); return (Math.atan2(ay - oy, ax - ox) * 180) / Math.PI + 90; })();
+  const step = Math.max(5, Math.round(Math.max(w, d) / 5 / 5) * 5);
+  // Massstab waagrecht in der freien Ecke unten links: ein Meter entlang einer Grundachse ist in dieser Projektion genau eine Einheit lang.
+  const sy = vb.y + vb.h - 16 * k, sx = vb.x + 14 * k;
+  const s0: P2 = [sx, sy], s1: P2 = [sx + step, sy], s2: P2 = [sx + 2 * step, sy];
   return (
     <div ref={box} className={cx("w-full", className)}>
       <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role={onSelect ? "group" : "img"} aria-label="Plan des Areals" className="block h-auto w-full">
+        {marks && <g aria-hidden>
+          {guide([-m * 1.6, -m, 0], [w + m * 1.6, -m, 0])}
+          {guide([-m, -m * 1.6, 0], [-m, d + m * 1.6, 0])}
+          {guide([w + m, -m * 1.6, 0], [w + m, d + m * 0.4, 0])}
+        </g>}
         {draw(quad([-m, -m, 0], [1, 0, 0], w + 2 * m, [0, 1, 0], d + 2 * m, "ground", "quiet"))}
         {sorted.map(({ el, body }) => {
           const sel = el.id === selectedId;
@@ -149,6 +166,17 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
             <g key={el.id} {...act} aria-label={label} className={cx(onSelect && "cursor-pointer outline-none [&:focus-visible_.s]:stroke-lime [&:focus-visible_.s]:[stroke-width:2]")}>
               <title>{label}</title>
               {faces(body, tone).map(draw)}
+              {marks && !labels && (() => {
+                const top = pr([body.x + body.w / 2, body.y + body.d / 2, body.h + Math.max(w, d) * 0.09]);
+                const tw = (el.code.length * 7.4 + 12) * k;
+                return (
+                  <g aria-hidden style={mono}>
+                    <line x1={lx} y1={ly} x2={top[0]} y2={top[1]} stroke={sel ? "#CFF25A" : SOFT} strokeWidth={k} />
+                    <rect x={top[0] - tw / 2} y={top[1] - 10 * k} width={tw} height={20 * k} rx={3 * k} fill={sel ? "#CFF25A" : "rgba(10,39,36,0.92)"} stroke={sel ? "none" : SOFT} strokeWidth={k} />
+                    <text x={top[0]} y={top[1] + 0.5 * k} textAnchor="middle" dominantBaseline="central" fontSize={11.5 * k} fill={sel ? "#0A2724" : INK}>{el.code}</text>
+                  </g>
+                );
+              })()}
               {labels && (
                 <g transform={`translate(${lx} ${ly - 20 * k})`} style={{ fontFamily: "var(--ar-font-mono)" }}>
                   <rect x={-cw / 2} y={-13 * k} width={cw} height={26 * k} rx={4 * k} fill={sel ? "#CFF25A" : "#17413B"} />
@@ -159,6 +187,23 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
             </g>
           );
         })}
+        {marks && (
+          <g aria-hidden style={mono}>
+            <g transform={`translate(${vb.x + vb.w - 22 * k} ${vb.y + 24 * k}) rotate(${north.toFixed(1)})`}>
+              <circle r={12 * k} fill="none" stroke={LINE} strokeWidth={k} />
+              <line y1={12 * k} y2={-12 * k} stroke={LINE} strokeWidth={k} />
+              <path d={`M0 ${-12 * k} L${-4.5 * k} ${3 * k} L0 0 Z`} fill={LINE} />
+              <path d={`M0 ${-12 * k} L${4.5 * k} ${3 * k} L0 0 Z`} fill="none" stroke={LINE} strokeWidth={k} />
+            </g>
+            <text x={vb.x + vb.w - 22 * k} y={vb.y + 50 * k} textAnchor="middle" fontSize={10.5 * k} fill={INK}>N</text>
+            <polyline points={`${s0[0]},${s0[1]} ${s2[0]},${s2[1]}`} stroke={LINE} strokeWidth={k} fill="none" />
+            <line x1={s0[0]} y1={s0[1]} x2={s1[0]} y2={s1[1]} stroke={LINE} strokeWidth={3 * k} />
+            {[s0, s1, s2].map((p, i) => <line key={i} x1={p[0]} y1={p[1] - 4 * k} x2={p[0]} y2={p[1] + 4 * k} stroke={LINE} strokeWidth={k} />)}
+            <text x={s0[0]} y={s0[1] - 9 * k} fontSize={10.5 * k} fill={INK}>0</text>
+            <text x={s2[0]} y={s2[1] - 9 * k} textAnchor="middle" fontSize={10.5 * k} fill={INK}>{2 * step} m</text>
+            {shapes && <text x={s2[0] + 10 * k} y={s2[1] + 3.5 * k} fontSize={10.5 * k} fill={SOFT}>schematisch</text>}
+          </g>
+        )}
       </svg>
     </div>
   );

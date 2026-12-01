@@ -65,7 +65,7 @@ function Heute() {
   const total = Math.max(1, order.length);
   const plan = (it: TourItem) => (
     <Link href={`/areal?ort=${it.locationId}`} aria-label="Im Areal zeigen" className="block">
-      <Punktplan elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={topOf(it.locationId)} />
+      <Punktplan marks elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={topOf(it.locationId)} />
     </Link>
   );
   const counts = (
