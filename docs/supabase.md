@@ -1,6 +1,8 @@
 # Supabase einrichten (a—real)
 
-Projekt `rzsnrimdxcfwtmjzwqmb`, eigenes Konto, Region Zürich. Entscheid: ADR 0019.
+Projekt `rzsnrimdxcfwtmjzwqmb` (`https://rzsnrimdxcfwtmjzwqmb.supabase.co`), eigenes Konto, Region Zürich. Entscheid: ADR 0019.
+
+Was in `config.jsonc` steht, gilt als Quelle; das Dashboard nur zum Nachsehen. Die Liste unten ist die Kontrolle nach `config push`.
 
 ## Einstellungen im Dashboard (einmalig)
 
@@ -30,11 +32,19 @@ Vorher lokal prüfen:
 PGHOST=localhost PGUSER=postgres ./scripts/db-test.sh
 ```
 
-Einspielen über den Supabase-Connector oder mit der CLI:
+Einspielen mit der CLI (ohne Installation über npx). Die CLI zielt standardmässig auf eine lokale Datenbank, fürs Projekt deshalb immer `--remote`:
 
 ```sh
-npx supabase link --project-ref rzsnrimdxcfwtmjzwqmb
-npx supabase db push
+npx supabase@latest login
+npx supabase@latest link --project-ref rzsnrimdxcfwtmjzwqmb
+npx supabase@latest db push --remote --dry-run
+npx supabase@latest db push --remote
+```
+
+Die Einstellungen der Anmeldung stehen in `supabase/config.jsonc` (Selbstregistrierung aus, Passwort mindestens 12 Zeichen mit Gross- und Kleinbuchstaben und Ziffern, E-Mail bestätigen, Adresse der Seite, nur Schema `public`, Dateien höchstens 10 MB). Übernehmen mit:
+
+```sh
+npx supabase@latest config push
 ```
 
 Danach im Dashboard unter **Advisors** Security und Performance prüfen.
