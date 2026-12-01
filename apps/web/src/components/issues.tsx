@@ -15,7 +15,7 @@ export const isInbox = (i: Issue) => i.status === "new" || i.status === "triaged
 export function IssueCard({ issue: i, locations, triage, open = false, onDone }: { issue: Issue; locations: Location[]; triage: boolean; open?: boolean; onDone?(): void }) {
   const { members } = useApp();
   const [tone, icon] = statusStyle[i.status];
-  const reporter = members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt";
+  const reporter = i.reporterId === "extern" ? `Von aussen${i.reporterContact ? ` · ${i.reporterContact}` : ""}` : members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt";
   return (
     <li className={cx("rounded-lg border bg-surface p-4 md:p-5", i.hazard && isInbox(i) ? "border-2 border-danger" : "border-line")}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
