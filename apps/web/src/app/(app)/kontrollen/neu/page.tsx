@@ -96,6 +96,11 @@ export default function NewControlPage() {
                   <span className="w-6 shrink-0 text-center font-mono text-[13px] text-muted">{n + 1}</span>
                   <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:underline" value={it.text} aria-label={`Prüfpunkt ${n + 1}`}
                     onChange={(e) => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, text: e.target.value } : y)))} />
+                  <button type="button" aria-pressed={it.type === "number"} title="Zahl erfassen (Zählerstand, Menge) statt OK / Mangel"
+                    onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, type: y.type === "number" ? "check" : "number" } : y)))}
+                    className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.type === "number" ? "bg-selected text-ink" : "text-muted hover:bg-selected")}>
+                    <span className="font-mono">123</span>{it.type === "number" && it.unit ? <span className="font-normal">{it.unit}</span> : <span className="hidden sm:inline">Zahl</span>}
+                  </button>
                   <button type="button" aria-pressed={!!it.critical} title="Sicherheitsrelevant: Mangel wird ein kritischer Auftrag"
                     onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, critical: !y.critical } : y)))}
                     className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.critical ? "bg-[#fbeeee] dark:bg-[#3a2222] text-danger" : "text-muted hover:bg-selected")}>
