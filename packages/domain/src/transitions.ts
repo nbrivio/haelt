@@ -3,7 +3,7 @@ import type { Member, TaskStatus, WorkOrder } from "./schemas";
 export type OrderAction =
   | { type: "assign"; ownerId: string }
   | { type: "start" }
-  | { type: "block"; reason: string }
+  | { type: "block"; reason: string; /** «Wartet auf Firma»: wer und bis wann (freiwillig). */ contactId?: string | null; until?: string | null }
   | { type: "unblock" }
   | { type: "submit"; summary: string; evidencePhotoIds?: string[] }
   | { type: "complete"; summary?: string }
@@ -62,11 +62,11 @@ export function transitionOrder(order: WorkOrder, action: OrderAction, actor: Me
       if (from !== "inProgress") return fail("invalidTransition");
       if (!isOwner && !isLead(actor)) return fail("notAllowed");
       if (!filled(action.reason)) return fail("reasonRequired");
-      return done({ status: "blocked", blockedReason: action.reason.trim() }, action.reason.trim());
+      return done({ status: "blocked", blockedReason: action.reason.trim(), waitContactId: action.contactId ?? null, waitUntil: action.until ?? null }, action.reason.trim());
     case "unblock":
       if (from !== "blocked") return fail("invalidTransition");
       if (!isOwner && !isLead(actor)) return fail("notAllowed");
-      return done({ status: "inProgress", blockedReason: null });
+      return done({ status: "inProgress", blockedReason: null, waitContactId: null, waitUntil: null });
     case "submit": {
       if (from !== "inProgress") return fail("invalidTransition");
       if (!isOwner) return fail("notAllowed");
@@ -102,7 +102,7 @@ export function transitionOrder(order: WorkOrder, action: OrderAction, actor: Me
       if (from === "completed" || from === "cancelled") return fail("invalidTransition");
       if (!isLead(actor)) return fail("notAllowed");
       if (!filled(action.reason)) return fail("reasonRequired");
-      return done({ status: "cancelled", cancelReason: action.reason.trim() }, action.reason.trim());
+      return done({ status: "cancelled", cancelReason: action.reason.trim(), waitContactId: null, waitUntil: null }, action.reason.trim());
   }
 }
 

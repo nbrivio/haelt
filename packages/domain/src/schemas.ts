@@ -41,7 +41,11 @@ export const Member = Base.extend({
   displayName: z.string().min(1),
   role: Role,
   active: z.boolean(),
+  /** Konto (Supabase) der Person. Fehlt in der Demo und bei Personen ohne eigenes Konto. */
+  userId: z.string().nullable().optional(),
 });
+/** Absender von Meldungen ohne Konto (QR an der Tür). Kein Konto, nie aktiv, nie zuweisbar. */
+export const EXTERNAL_MEMBER_ID = "extern";
 export type Member = z.infer<typeof Member>;
 
 /** WGS84, so wie Karte und Bundesdienste sie liefern. */
@@ -77,6 +81,8 @@ export const Location = Base.extend({
   geoRetrievedAt: z.string().nullable(),
   /** Rufnamen, wie das Team den Ort im Alltag nennt («LZ», «Altbau»). Optional, rückwärtskompatibel. */
   aliases: z.array(z.string()).optional(),
+  /** Schlüssel im QR an der Tür: Meldungen ohne Konto (Phase C). Fehlt: keine Meldung von aussen. */
+  reportToken: z.string().nullable().optional(),
 });
 export type Location = z.infer<typeof Location>;
 
@@ -141,6 +147,10 @@ export const Issue = Base.extend({
   relatedOrderId: z.string().nullable(),
   /** Begründung, wenn die Leitung eine Meldung ohne Auftrag schliesst. */
   dismissReason: z.string().nullable().optional(),
+  /** Meldung von aussen: wer gemeldet hat («Frau Huber, 3. Klasse»), freiwillig. */
+  reporterContact: z.string().nullable().optional(),
+  /** Meldung von aussen: Schlüssel für die Statusseite der meldenden Person. */
+  statusToken: z.string().nullable().optional(),
 });
 export type Issue = z.infer<typeof Issue>;
 
@@ -152,6 +162,13 @@ export const IssueDraft = z.object({
   kind: IssueKind.nullable().optional(),
 }).refine((d) => d.kind !== "hazard" || d.hazard, { message: "Art «Gefahr» verlangt die Gefahrenmeldung", path: ["hazard"] });
 export type IssueDraft = z.infer<typeof IssueDraft>;
+
+/** Wiederkehrender Auftrag: der nächste entsteht beim Abschluss des laufenden (keine Lawine nach den Ferien). */
+export const Repeat = z.object({
+  unit: z.enum(["day", "week", "month"]),
+  every: z.number().int().min(1).max(12),
+});
+export type Repeat = z.infer<typeof Repeat>;
 
 export const WorkOrder = Base.extend({
   sourceIssueId: z.string().nullable(),
@@ -167,6 +184,13 @@ export const WorkOrder = Base.extend({
   evidencePhotoIds: z.array(z.string()),
   reviewedById: z.string().nullable(),
   cancelReason: z.string().nullable(),
+  /** Wiederholen (Phase B). Fehlt: einmalig. */
+  repeat: Repeat.nullable().optional(),
+  /** Vorgänger in der Reihe; der Nachfolger entsteht genau einmal. */
+  repeatOf: z.string().nullable().optional(),
+  /** «Wartet auf Firma»: wer und bis wann. Danach steht der Auftrag wieder in «Heute». */
+  waitContactId: z.string().nullable().optional(),
+  waitUntil: z.string().nullable().optional(),
 });
 export type WorkOrder = z.infer<typeof WorkOrder>;
 

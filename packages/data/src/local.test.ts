@@ -121,7 +121,7 @@ describe("Standort-Onboarding", () => {
     expect(r.children.map((c) => [c.type, c.parentId, c.egid])).toEqual([["building", r.site.id, "643972"], ["zone", r.site.id, null]]);
     expect(r.children[0]!.geoRetrievedAt).toBeTruthy();
     expect((await repo.locations()).filter((l) => l.parentId === r.site.id)).toHaveLength(2);
-    expect((await repo.outbox()).filter((o) => o.entity === "location")).toHaveLength(3);
+    expect((await repo.outbox()).find((o) => o.kind === "site.create")?.touched.filter((t) => t.startsWith("location:"))).toHaveLength(3);
   });
   it("nur die Leitung darf Standorte einrichten", async () => {
     expect(await repo.createSite(site, care)).toMatchObject({ ok: false, error: "forbidden" });
@@ -172,7 +172,7 @@ describe("Zustand beurteilen", () => {
     expect(b.condition).toBe("poor");
     expect(b.assessedAt).not.toBeNull();
     expect((await repo.assetEvents(a.id)).find((e) => e.type === "conditionChanged")?.summary).toBe("Zustand: Mangelhaft · Gurt ausgefranst");
-    expect((await repo.outbox()).some((o) => o.kind === "assess" && o.entityId === a.id)).toBe(true);
+    expect((await repo.outbox()).some((o) => o.kind === "asset.assess" && o.entityId === a.id)).toBe(true);
   });
   it("verweigert Reinigung und veraltete Stände", async () => {
     const a = val(await repo.createAsset(draft, care));
@@ -199,7 +199,7 @@ describe("Meldung schliessen", () => {
 describe("Kontrollen", () => {
   it("Demo hat fällige Kontrollen, sortiert nach Fälligkeit", async () => {
     const plans = await repo.controlPlans();
-    expect(plans.length).toBe(3);
+    expect(plans.length).toBeGreaterThanOrEqual(6);
     expect(plans[0]!.nextDueAt <= plans[1]!.nextDueAt).toBe(true);
   });
   it("Durchgang macht aus Mängeln Aufträge (kritisch wo markiert) und setzt die nächste Fälligkeit", async () => {
@@ -212,7 +212,7 @@ describe("Kontrollen", () => {
     expect(after.lastRunAt).toBe(run.finishedAt);
     expect(new Date(after.nextDueAt) > new Date()).toBe(true);
     expect((await repo.controlRuns(plan.id))).toHaveLength(1);
-    expect((await repo.outbox()).some((o) => o.entity === "controlRun")).toBe(true);
+    expect((await repo.outbox()).some((o) => o.touched.some((t) => t.startsWith("controlRun:")))).toBe(true);
     const stale = await repo.completeControl(plan.id, plan.version, results, care);
     expect(stale.ok ? null : stale.error).toBe("conflict");
   });
@@ -237,7 +237,7 @@ describe("Version 0.9: Rufnamen und Tagesende", () => {
     const next = val(await repo.setLocationAliases(l.id, l.version, [" Halle zwei ", "halle zwei", "Halle 2"], care));
     expect(next.aliases).toEqual(["Halle zwei"]);
     expect(next.version).toBe(l.version + 1);
-    expect((await repo.outbox()).some((o) => o.entityId === l.id && o.kind === "aliases")).toBe(true);
+    expect((await repo.outbox()).some((o) => o.entityId === l.id && o.kind === "location.aliases")).toBe(true);
     expect(await repo.setLocationAliases(l.id, l.version, ["x"], care)).toMatchObject({ ok: false, error: "conflict" });
     expect(await repo.setLocationAliases(l.id, next.version, ["x"], clean)).toMatchObject({ ok: false, error: "forbidden" });
   });

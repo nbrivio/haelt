@@ -160,4 +160,32 @@ reset role;
 \echo '— Der Speicher ist privat'
 select t.eq((select count(*) from storage.buckets where id = 'fotos' and not public and file_size_limit = 10485760), 1, 'Fotos privat, höchstens 10 MB');
 
+\echo '— Abgleich und Betrieb (Migration 2)'
+insert into public.contacts (org_id, id, name, phone) values ('org-a', 'c1', 'Heizung AG', '071 000 00 11'), ('org-b', 'c1', 'Lift AG', null);
+insert into public.stock_items (org_id, id, name, unit, quantity, min_quantity, location_id) values ('org-a', 's1', 'WC-Papier', 'Rollen', 10, 20, 'b01');
+insert into public.stock_movements (org_id, id, item_id, reason, delta, quantity_after, actor_id) values ('org-a', 'sm1', 's1', 'count', 10, 10, 'm-lead');
+insert into public.absences (org_id, id, member_id, deputy_id, starts_at, ends_at) values ('org-a', 'ab1', 'm-clean', 'm-lead', now(), now() + interval '7 days');
+select t.eq((select count(*) from public.contacts where updated_at > now() - interval '1 minute'), 2, 'Anlegen setzt den Zeitstempel des Servers');
+select t.fails($q$insert into public.contacts (org_id, id, name, phone) values ('org-a', 'c2', 'X AG', 'abc')$q$, '23514', 'Telefonnummer wird geprüft');
+select t.fails($q$update public.stock_movements set delta = 99$q$, '42501', 'Lagerbewegungen sind unveränderlich');
+select t.fails($q$insert into public.absences (org_id, id, member_id, deputy_id, starts_at, ends_at) values ('org-a', 'ab2', 'm-lead', 'm-lead', now(), now() + interval '1 day')$q$, '23514', 'Vertretung ist eine andere Person');
+select t.fails($q$insert into public.work_orders (org_id, id, location_id, title, status, owner_id, wait_contact_id) values ('org-a', 'w-w', 'b01', 'X', 'assigned', 'm-lead', 'c1')$q$, '23514', '«Wartet auf Firma» nur bei blockierten Aufträgen');
+select t.fails($q$insert into public.work_orders (org_id, id, location_id, title, wait_contact_id, owner_id, status, blocked_reason) values ('org-b', 'w-x', 'site', 'X', 'c9', 'm-lead', 'blocked', 'Firma')$q$, '23503', 'Firma aus fremdem Mandanten unmöglich');
+insert into public.work_orders (org_id, id, location_id, title, repeat, repeat_of) values ('org-a', 'w-r1', 'b01', 'Abfall', '{"unit":"week","every":1}', 'w-offen');
+select t.fails($q$insert into public.work_orders (org_id, id, location_id, title, repeat_of) values ('org-a', 'w-r2', 'b01', 'Abfall', 'w-offen')$q$, '23505', 'Wiederholen: genau ein Nachfolger');
+select t.fails($q$insert into public.work_orders (org_id, id, location_id, title, repeat) values ('org-a', 'w-r3', 'b01', 'X', '{"unit":"year","every":1}')$q$, '23514', 'Wiederholen: nur Tag, Woche, Monat');
+select t.fails($q$update public.locations set report_token = 'kurz', version = version + 1 where org_id = 'org-a' and id = 'b01'$q$, '23514', 'QR-Schlüssel mit Mindestlänge');
+select t.as_user('00000000-0000-0000-0000-00000000a002');
+set role authenticated;
+select t.eq((select count(*) from public.contacts), 1, 'Reinigung A sieht nur Firmen aus A');
+select t.eq((select count(*) from public.stock_items), 1, 'Reinigung A sieht das Lager');
+select t.eq((select count(*) from public.absences), 1, 'Reinigung A sieht Abwesenheiten');
+select t.fails($q$insert into public.stock_movements (org_id, id, item_id, reason, delta, quantity_after, actor_id) values ('org-a', 'sm2', 's1', 'take', -1, 9, 'm-clean')$q$, '42501', 'kein direktes Schreiben ins Lager');
+select t.fails('select count(*) from private.external_reports', '42501', 'Mengenbegrenzung nicht lesbar');
+reset role;
+select set_config('request.jwt.claims', '', false);
+set role anon;
+select t.fails('select count(*) from public.contacts', '42501', 'anonym: keine Firmen');
+reset role;
+
 \echo 'Alle Prüfungen bestanden.'

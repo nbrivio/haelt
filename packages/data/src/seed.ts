@@ -1,5 +1,5 @@
 import { controlTemplates, type ControlPlan } from "@a-real/domain";
-import type { Asset, AssetEvent, Issue, Location, Member, Organization, WorkOrder } from "@a-real/domain";
+import type { Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
 
 /**
  * Demo-Mandant. Die fünf Bereiche entsprechen der öffentlichen Infrastruktur-Seite der Schule;
@@ -133,4 +133,43 @@ export function demoControlPlans(now: Date): ControlPlan[] {
     from("fluchtwege", "k-flucht", "b04", 0, -7),
     from("feuerloescher", "k-feuer", "b02", 9, -21),
   ];
+}
+
+/**
+ * Ergänzungen 1.1 (alles fiktiv): Runden, Winterdienst, Zählerstände, Fachfirmen, Verbrauchsmaterial,
+ * ein wiederkehrender Auftrag. Zeiten relativ zur Einrichtung, damit «Heute» etwas zeigt.
+ */
+export function demoExtras(now: Date): { plans: ControlPlan[]; contacts: Contact[]; stock: StockItem[]; movements: StockMovement[]; orders: WorkOrder[] } {
+  const at = (dayOffset: number, h: number, m = 0) => { const d = new Date(now); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const plan = (key: string, id: string, locationId: string, due: string): ControlPlan => {
+    const tpl = controlTemplates.find((x) => x.key === key)!;
+    return { ...base, id, name: tpl.name, kind: tpl.kind, locationId, intervalDays: tpl.intervalDays, active: true, items: tpl.items.map((it, i) => ({ ...it, id: `${id}-${i + 1}` })), lastRunAt: null, nextDueAt: due };
+  };
+  const month = now.getMonth();
+  const winter = month >= 10 || month <= 2;
+  const plans = [
+    plan("oeffnung", "k-oeffnung", "site", at(0, 6, 30)),
+    plan("schliessung", "k-schliessung", "site", at(0, 17, 0)),
+    plan("zaehler", "k-zaehler", "b03", at(4, 7)),
+    ...(winter ? [plan("winterdienst", "k-winter", "z01", at(0, 6, 45))] : []),
+  ];
+  const contact = (id: string, name: string, trade: string, phone: string, locationIds: string[]): Contact =>
+    ({ ...base, id, name, trade, phone, email: null, note: "Fiktive Demo-Firma", locationIds, archivedAt: null });
+  const contacts = [
+    contact("c-heizung", "Haustechnik Beispiel AG", "Heizung und Lüftung", "071 000 00 11", ["b01", "b02", "b03"]),
+    contact("c-elektro", "Elektro Muster GmbH", "Elektro", "071 000 00 22", []),
+    contact("c-sport", "Sportgeräte Demo AG", "Turngeräte, jährliche Prüfung", "071 000 00 33", ["b04"]),
+  ];
+  const item = (id: string, name: string, unit: string, quantity: number, minQuantity: number, locationId: string): StockItem =>
+    ({ ...base, id, name, unit, quantity, minQuantity, locationId, archivedAt: null });
+  const stock = [
+    item("s-wc", "WC-Papier", "Rollen", 24, 30, "b04-gr"),
+    item("s-led", "Leuchtmittel LED E27", "Stk.", 6, 4, "b04-gr"),
+    item("s-salz", "Streusalz", "kg", 120, 100, "b04-gr"),
+    item("s-sack", "Abfallsäcke 110 l", "Rollen", 3, 5, "b04-gr"),
+  ];
+  const movements: StockMovement[] = stock.map((s) => ({ ...base, id: `sm-${s.id}`, itemId: s.id, reason: "count", delta: s.quantity, quantityAfter: s.quantity, orderId: null, actorId: "m-lead" }));
+  const nextTuesday = (() => { const d = new Date(now); d.setDate(d.getDate() + ((2 - d.getDay() + 7) % 7)); d.setHours(7, 0, 0, 0); return d.toISOString(); })();
+  const orders = [order("w-abfall", { title: "Abfall bereitstellen", locationId: "z01", status: "assigned", ownerId: "m-care", dueAt: nextTuesday, repeat: { unit: "week", every: 1 } })];
+  return { plans, contacts, stock, movements, orders };
 }

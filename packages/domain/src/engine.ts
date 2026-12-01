@@ -1,0 +1,437 @@
+import { can } from "./permissions";
+import { AssetDraft, AssetLife, EXTERNAL_MEMBER_ID, IssueDraft, type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderEvent, type Organization, type WorkOrder } from "./schemas";
+import { transitionOrder, type OrderAction, type TransitionError } from "./transitions";
+import { conditionLabel } from "./labels";
+import { checkResults, ControlPlanDraft, nextDue, type ControlPlan, type ControlRun } from "./controls";
+import { validateSiteDraft, type SiteProblem } from "./site";
+import { cleanAliases } from "./search";
+import { dueAtFor } from "./days";
+import { AbsenceDraft, ContactDraft, nextRepeatDue, StockItemDraft, type Absence, type Contact, type StockItem, type StockMovement } from "./operations";
+import type { Command, NewOrderDraft } from "./commands";
+
+/** Foto, wie es Gerät und Server kennen (die Datei selbst liegt im Speicher, nicht hier). */
+export interface Attachment { id: string; orgId: string; mime: string; size: number; createdBy: string; createdAt: string; updatedAt: string; version: number }
+
+export interface EntityMap {
+  org: Organization; member: Member; location: Location; asset: Asset; assetEvent: AssetEvent; issue: Issue; order: WorkOrder; orderEvent: OrderEvent;
+  attachment: Attachment; controlPlan: ControlPlan; controlRun: ControlRun; contact: Contact; stockItem: StockItem; stockMovement: StockMovement; absence: Absence;
+}
+export type EntityKind = keyof EntityMap;
+export const ENTITY_KINDS = ["org", "member", "location", "asset", "assetEvent", "issue", "order", "orderEvent", "attachment", "controlPlan", "controlRun", "contact", "stockItem", "stockMovement", "absence"] as const satisfies readonly EntityKind[];
+
+/** Lesender Zugriff auf den Stand eines Mandanten: auf dem Gerät IndexedDB, auf dem Server Postgres in einer Transaktion. */
+export interface Store {
+  readonly orgId: string;
+  get<K extends EntityKind>(kind: K, id: string): Promise<EntityMap[K] | undefined>;
+  /** Alle Einträge, bei denen `field` den Wert hat (ohne Feld: alle). Nur für kleine Mengen gedacht. */
+  find<K extends EntityKind>(kind: K, field?: keyof EntityMap[K] & string, value?: unknown): Promise<EntityMap[K][]>;
+  /** Nächste freie Inventarnummer. Auf dem Server massgebend; das Gerät zeigt bis zum Abgleich seine eigene. */
+  nextAssetNumber(): Promise<number>;
+}
+
+/** Eine Änderung. `prev` ist die bisherige Version (Änderung) oder null (neu). */
+export interface Write<K extends EntityKind = EntityKind> { kind: K; entity: EntityMap[K]; prev: number | null }
+
+export type RepoError = TransitionError | "notFound" | "forbidden" | "conflict" | "validation";
+export type Result<T> = { ok: true; value: T } | { ok: false; error: RepoError; message?: string; problems?: SiteProblem[] };
+export const ok = <T>(value: T): Result<T> => ({ ok: true, value });
+export const fail = <T = never>(error: RepoError, message?: string, problems?: SiteProblem[]): Result<T> => ({ ok: false, error, message, problems });
+
+export interface ExecContext {
+  store: Store;
+  actor: Member;
+  /** Zeitpunkt der Handlung auf dem Gerät (ISO). Gilt auf Gerät und Server gleich, damit Verläufe übereinstimmen. */
+  at: string;
+  /** Kennungen für neue Einträge, aus der Kennung der Operation abgeleitet: Gerät und Server erzeugen dieselben. */
+  id(): string;
+}
+export interface Executed { writes: Write[]; value: unknown }
+
+/**
+ * Kennungen aus der Operation: dieselbe Operation ergibt auf Gerät und Server dieselben Kennungen.
+ * Format einer UUID; die letzten 12 Stellen zählen hoch.
+ */
+export function idsFor(operationId: string): () => string {
+  const head = operationId.toLowerCase().replace(/[^0-9a-f-]/g, "").slice(0, 24).padEnd(24, "0");
+  let n = 0;
+  return () => `${head}${(++n).toString(16).padStart(12, "0")}`;
+}
+
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+/**
+ * Führt einen Befehl aus. Reine Logik: liest über den Store, gibt Änderungen zurück, schreibt nichts.
+ * Rechte, Statusmaschine und Konflikte werden hier geprüft, auf dem Gerät wie auf dem Server.
+ */
+export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Executed>> {
+  const { store, actor, at } = ctx;
+  if (!actor.active || actor.orgId !== store.orgId) return fail("forbidden");
+  const writes: Write[] = [];
+  const base = () => ({ id: ctx.id(), orgId: store.orgId, createdAt: at, updatedAt: at, version: 0 });
+  const insert = <K extends EntityKind>(kind: K, entity: EntityMap[K]) => { writes.push({ kind, entity, prev: null } as Write); return entity; };
+  const update = <K extends EntityKind>(kind: K, before: EntityMap[K], patch: Partial<EntityMap[K]>) => {
+    const entity = { ...before, ...patch, version: before.version + 1, updatedAt: at } as EntityMap[K];
+    writes.push({ kind, entity, prev: before.version } as Write);
+    return entity;
+  };
+  const done = (value: unknown): Result<Executed> => ok({ writes, value });
+  const allowed = (p: Parameters<typeof can>[1]) => can(actor.role, p);
+  const orderEvent = (o: WorkOrder, action: string, from: WorkOrder["status"] | null, note: string | null): OrderEvent =>
+    insert("orderEvent", { ...base(), orderId: o.id, action, fromStatus: from, toStatus: o.status, actorId: actor.id, note });
+  const assetEvent = (assetId: string, type: AssetEvent["type"], summary: string, relatedOrderId: string | null = null) =>
+    insert("assetEvent", { ...base(), assetId, type, summary, actorId: actor.id, relatedOrderId });
+  const newOrder = (p: Pick<WorkOrder, "title" | "locationId" | "assetId" | "priority" | "sourceIssueId" | "ownerId" | "dueAt"> & Partial<Pick<WorkOrder, "repeat" | "repeatOf">>): WorkOrder => ({
+    ...base(), ...p, status: p.ownerId ? "assigned" : "open", blockedReason: null, completionSummary: null, evidencePhotoIds: [], reviewedById: null, cancelReason: null,
+    repeat: p.repeat ?? null, repeatOf: p.repeatOf ?? null, waitContactId: null, waitUntil: null,
+  });
+  const activeOwner = async (ownerId: string | null) => {
+    if (!ownerId) return true;
+    const m = await store.get("member", ownerId);
+    return !!m?.active;
+  };
+  const photosExist = async (ids: string[]) => {
+    for (const p of ids) if (!(await store.get("attachment", p))) return false;
+    return true;
+  };
+  const location = (id: string) => store.get("location", id);
+
+  switch (cmd.type) {
+    case "site.create": {
+      if (!allowed("site.configure")) return fail("forbidden");
+      const check = validateSiteDraft(cmd.draft, await store.find("location"));
+      if (!check.ok) return fail("validation", check.problems[0]?.message, check.problems);
+      const d = check.value;
+      const site = insert("location", {
+        ...base(), parentId: null, type: "site", name: d.name, code: d.code, archivedAt: null,
+        egid: null, point: d.point, addresses: d.address ? [d.address] : [], geoSource: d.point ? "gwr" : null, geoRetrievedAt: d.point ? at : null, aliases: [], reportToken: null,
+      });
+      const children = [
+        ...d.buildings.map((b) => insert("location", {
+          ...base(), parentId: site.id, type: "building", name: b.name, code: b.code, archivedAt: null,
+          egid: b.egid, point: b.point, addresses: b.addresses, geoSource: b.geoSource, geoRetrievedAt: b.geoSource === "gwr" ? at : null, aliases: [], reportToken: null,
+        })),
+        ...d.zones.map((z) => insert("location", {
+          ...base(), parentId: site.id, type: "zone", name: z.name, code: z.code, archivedAt: null,
+          egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null, aliases: [], reportToken: null,
+        })),
+      ];
+      return done({ site, children });
+    }
+
+    case "location.aliases": {
+      if (!allowed("location.name")) return fail("forbidden");
+      const loc = await location(cmd.locationId);
+      if (!loc) return fail("notFound");
+      if (loc.version !== cmd.expectedVersion) return fail("conflict", "Der Ort wurde inzwischen geändert. Bitte neu laden.");
+      const clean = cleanAliases(cmd.aliases, loc);
+      if (!clean.ok) return fail("validation", clean.message);
+      return done(update("location", loc, { aliases: clean.value }));
+    }
+
+    case "location.reportToken": {
+      if (!allowed("location.qr")) return fail("forbidden");
+      const loc = await location(cmd.locationId);
+      if (!loc) return fail("notFound");
+      if (loc.version !== cmd.expectedVersion) return fail("conflict", "Der Ort wurde inzwischen geändert. Bitte neu laden.");
+      return done(update("location", loc, { reportToken: cmd.token }));
+    }
+
+    case "org.settings": {
+      if (!allowed("site.configure")) return fail("forbidden");
+      const org = await store.get("org", store.orgId);
+      if (!org) return fail("notFound");
+      if (org.version !== cmd.expectedVersion) return fail("conflict", "Die Einstellungen wurden inzwischen geändert.");
+      return done(update("org", org, cmd.dayEnd !== undefined ? { dayEnd: cmd.dayEnd } : {}));
+    }
+
+    case "asset.create": {
+      if (!allowed("asset.create")) return fail("forbidden");
+      const parsed = AssetDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      if (!(await location(d.locationId))) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      const n = await store.nextAssetNumber();
+      const b = base();
+      const asset = insert("asset", {
+        ...b, ...d, serialNumber: d.serialNumber || null, manufacturer: d.manufacturer || null, notes: d.notes || null,
+        acquiredYear: d.acquiredYear ?? null, lifespanYears: d.lifespanYears ?? null,
+        assetTag: `INV-${String(n).padStart(4, "0")}`, qrToken: cmd.qrToken,
+        assessedAt: d.condition === "unknown" ? null : at, lifecycle: "active",
+      });
+      assetEvent(asset.id, "created", "Objekt erfasst");
+      return done(asset);
+    }
+
+    case "asset.assess": {
+      if (!allowed("asset.edit")) return fail("forbidden");
+      const asset = await store.get("asset", cmd.assetId);
+      if (!asset) return fail("notFound");
+      if (asset.version !== cmd.expectedVersion) return fail("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+      const note = cmd.note?.trim() || null;
+      const next = update("asset", asset, { condition: cmd.condition, assessedAt: cmd.condition === "unknown" ? asset.assessedAt : at });
+      assetEvent(asset.id, "conditionChanged", `Zustand: ${conditionLabel[cmd.condition]}${note ? ` · ${note}` : ""}`);
+      return done(next);
+    }
+
+    case "asset.life": {
+      if (!allowed("asset.edit")) return fail("forbidden");
+      const parsed = AssetLife.safeParse(cmd.life);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const { acquiredYear, lifespanYears } = parsed.data;
+      if (acquiredYear !== null && acquiredYear > new Date(at).getFullYear() + 1) return fail("validation", "Jahr liegt in der Zukunft");
+      const asset = await store.get("asset", cmd.assetId);
+      if (!asset) return fail("notFound");
+      if (asset.version !== cmd.expectedVersion) return fail("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+      const next = update("asset", asset, { acquiredYear, lifespanYears });
+      const summary = [acquiredYear !== null ? `Anschaffung ${acquiredYear}` : null, lifespanYears !== null ? `Nutzungsdauer ${lifespanYears} Jahre` : null].filter(Boolean).join(" · ") || "Anschaffung und Nutzungsdauer entfernt";
+      assetEvent(asset.id, "edited", summary);
+      return done(next);
+    }
+
+    case "photo.add": {
+      if (await store.get("attachment", cmd.photoId)) return done(await store.get("attachment", cmd.photoId));
+      const p = insert("attachment", { id: cmd.photoId, orgId: store.orgId, mime: cmd.mime, size: cmd.size, createdBy: actor.id, createdAt: at, updatedAt: at, version: 0 });
+      return done(p);
+    }
+
+    case "issue.create": {
+      const external = actor.id === EXTERNAL_MEMBER_ID;
+      if (!external && !allowed("issue.create")) return fail("forbidden");
+      const parsed = IssueDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      if (!(await location(d.locationId))) return fail("notFound", "Ort unbekannt");
+      if (d.assetId && !(await store.get("asset", d.assetId))) return fail("notFound", "Objekt unbekannt");
+      if (!(await photosExist(cmd.photoIds))) return fail("notFound", "Foto fehlt");
+      const issue: Issue = {
+        ...base(), ...d, reporterId: actor.id, status: "new", photoIds: cmd.photoIds, relatedOrderId: null,
+        reporterContact: cmd.reporterContact?.trim() || null, statusToken: cmd.statusToken ?? null,
+      };
+      let order: WorkOrder | null = null;
+      if (d.hazard) {
+        // Gefahr: sofort ein kritischer, unzugewiesener Auftrag. Zugestellt gilt er erst nach Serverbestätigung.
+        order = insert("order", newOrder({ title: `Gefahr: ${clip(d.description, 60)}`, locationId: d.locationId, assetId: d.assetId, priority: "critical", sourceIssueId: issue.id, ownerId: null, dueAt: null }));
+        issue.status = "linked";
+        issue.relatedOrderId = order.id;
+        orderEvent(order, "created", null, external ? "Aus Gefahrenmeldung von aussen" : "Aus Gefahrenmeldung");
+      }
+      if (d.assetId) assetEvent(d.assetId, "issueReported", `Meldung: ${clip(d.description, 80)}`, order?.id ?? null);
+      insert("issue", issue);
+      return done({ issue, order });
+    }
+
+    case "issue.dismiss": {
+      if (!allowed("issue.triage")) return fail("forbidden");
+      const issue = await store.get("issue", cmd.issueId);
+      if (!issue) return fail("notFound");
+      if (issue.status !== "new" && issue.status !== "triaged") return fail("conflict", "Meldung wurde bereits bearbeitet");
+      return done(update("issue", issue, { status: "dismissed", dismissReason: cmd.reason.trim() }));
+    }
+
+    case "issue.convert": {
+      if (!allowed("issue.triage")) return fail("forbidden");
+      const issue = await store.get("issue", cmd.issueId);
+      if (!issue) return fail("notFound");
+      if (issue.status !== "new" && issue.status !== "triaged") return fail("conflict", "Meldung wurde bereits bearbeitet");
+      if (!(await activeOwner(cmd.draft.ownerId))) return fail("ownerInactive");
+      const order = insert("order", newOrder({ title: cmd.draft.title.trim(), locationId: issue.locationId, assetId: issue.assetId, priority: cmd.draft.priority, sourceIssueId: issue.id, ownerId: cmd.draft.ownerId, dueAt: cmd.draft.dueAt, repeat: cmd.draft.repeat ?? null }));
+      update("issue", issue, { status: "linked", relatedOrderId: order.id });
+      orderEvent(order, "created", null, "Aus Meldung");
+      return done(order);
+    }
+
+    case "order.create": {
+      if (!allowed("issue.triage")) return fail("forbidden");
+      const d: NewOrderDraft = cmd.draft;
+      if (!(await location(d.locationId))) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      if (d.assetId && !(await store.get("asset", d.assetId))) return fail("notFound", "Objekt unbekannt");
+      if (!(await activeOwner(d.ownerId))) return fail("ownerInactive");
+      const order = insert("order", newOrder({ title: d.title.trim(), locationId: d.locationId, assetId: d.assetId, priority: d.priority, sourceIssueId: null, ownerId: d.ownerId, dueAt: d.dueAt, repeat: d.repeat ?? null }));
+      orderEvent(order, "created", null, null);
+      return done(order);
+    }
+
+    case "order.repeat": {
+      if (!allowed("issue.triage")) return fail("forbidden");
+      const order = await store.get("order", cmd.orderId);
+      if (!order) return fail("notFound");
+      if (order.version !== cmd.expectedVersion) return fail("conflict", "Der Auftrag wurde inzwischen geändert.");
+      if (order.status === "completed" || order.status === "cancelled") return fail("invalidTransition");
+      return done(update("order", order, { repeat: cmd.repeat }));
+    }
+
+    case "order.transition": {
+      const current = await store.get("order", cmd.orderId);
+      if (!current) return fail("notFound");
+      // Nie blind überschreiben: wer auf einem alten Stand arbeitet, bekommt einen Konflikt.
+      if (current.version !== cmd.expectedVersion) return fail("conflict", "Der Auftrag wurde inzwischen geändert.");
+      const action: OrderAction = cmd.action.type === "submit" ? { ...cmd.action, evidencePhotoIds: cmd.photoIds } : cmd.action;
+      if (action.type === "assign" && !(await activeOwner(action.ownerId))) return fail("ownerInactive");
+      if (action.type === "block" && action.contactId && !(await store.get("contact", action.contactId))) return fail("notFound", "Firma unbekannt");
+      if (!(await photosExist(cmd.photoIds))) return fail("notFound", "Foto fehlt");
+      const res = transitionOrder(current, action, actor);
+      if (!res.ok) return fail(res.error);
+      const next = update("order", current, res.order);
+      orderEvent(next, cmd.action.type, res.from, res.note);
+      let follow: WorkOrder | null = null;
+      if (next.status === "completed") {
+        if (next.assetId) assetEvent(next.assetId, "orderCompleted", `Auftrag erledigt: ${next.title}`, next.id);
+        if (next.sourceIssueId) {
+          const issue = await store.get("issue", next.sourceIssueId);
+          if (issue && issue.status !== "resolved") update("issue", issue, { status: "resolved" });
+        }
+        // Wiederholen: genau ein Nachfolger, auch wenn der Auftrag wieder eröffnet und erneut abgeschlossen wird.
+        if (next.repeat && (await store.find("order", "repeatOf", next.id)).length === 0) {
+          const org = await store.get("org", store.orgId);
+          follow = insert("order", newOrder({
+            title: next.title, locationId: next.locationId, assetId: next.assetId, priority: next.priority === "critical" ? "high" : next.priority, sourceIssueId: null,
+            ownerId: next.ownerId && (await activeOwner(next.ownerId)) ? next.ownerId : null, dueAt: nextRepeatDue(next.repeat, next.dueAt, new Date(at), org?.dayEnd),
+            repeat: next.repeat, repeatOf: next.id,
+          }));
+          orderEvent(follow, "created", null, "Wiederkehrend");
+        }
+      }
+      return done({ order: next, follow });
+    }
+
+    case "control.planCreate": {
+      if (!allowed("control.plan")) return fail("forbidden");
+      const parsed = ControlPlanDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      if (!(await location(d.locationId))) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      const plan = insert("controlPlan", {
+        ...base(), name: d.name.trim(), kind: d.kind, locationId: d.locationId, intervalDays: d.intervalDays,
+        items: d.items.map((it) => ({ ...it, text: it.text.trim() })), active: true, lastRunAt: null, nextDueAt: d.firstDueAt,
+      });
+      return done(plan);
+    }
+
+    case "control.complete": {
+      if (!allowed("control.run")) return fail("forbidden");
+      const plan = await store.get("controlPlan", cmd.planId);
+      if (!plan || !plan.active) return fail("notFound");
+      if (plan.version !== cmd.expectedVersion) return fail("conflict", "Diese Kontrolle wurde inzwischen auf einem anderen Gerät abgeschlossen.");
+      const check = checkResults(plan, cmd.results);
+      if (!check.ok) return fail("validation", check.error === "defectNote" ? "Beschreibe jeden Mangel kurz." : check.error === "valueMissing" ? "Trag bei jedem Zählerstand eine Zahl ein." : "Beantworte jeden Prüfpunkt.");
+      if (!(await photosExist(cmd.results.flatMap((r) => r.photoIds)))) return fail("notFound", "Foto fehlt");
+      const dayEnd = (await store.get("org", store.orgId))?.dayEnd;
+      const finished = new Date(at);
+      const orders: WorkOrder[] = [];
+      for (const r of cmd.results) {
+        if (r.result !== "defect") continue;
+        const item = plan.items.find((i) => i.id === r.itemId)!;
+        const order = insert("order", newOrder({
+          title: clip(r.note!.trim(), 70), locationId: plan.locationId, assetId: null,
+          priority: item.critical ? "critical" : "high", sourceIssueId: null, ownerId: null, dueAt: item.critical ? null : dueAtFor("tomorrow", finished, dayEnd),
+        }));
+        orders.push(order);
+        orderEvent(order, "created", null, `Aus Kontrolle «${plan.name}»: ${item.text}`);
+      }
+      const run = insert("controlRun", {
+        ...base(), planId: plan.id, locationId: plan.locationId, actorId: actor.id, finishedAt: at,
+        results: cmd.results.map((r) => ({ itemId: r.itemId, result: r.result, note: r.note?.trim() || null, photoIds: r.photoIds, value: r.value ?? null })),
+        defectOrderIds: orders.map((o) => o.id),
+      });
+      update("controlPlan", plan, { lastRunAt: at, nextDueAt: nextDue(finished, plan.intervalDays) });
+      return done({ run, orders });
+    }
+
+    case "contact.create": {
+      if (!allowed("contact.edit")) return fail("forbidden");
+      const parsed = ContactDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      for (const l of parsed.data.locationIds) if (!(await location(l))) return fail("notFound", "Ort unbekannt");
+      const d = parsed.data;
+      return done(insert("contact", { ...base(), name: d.name, trade: d.trade || null, phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: null }));
+    }
+
+    case "contact.update": {
+      if (!allowed("contact.edit")) return fail("forbidden");
+      const c = await store.get("contact", cmd.contactId);
+      if (!c) return fail("notFound");
+      if (c.version !== cmd.expectedVersion) return fail("conflict", "Der Kontakt wurde inzwischen geändert.");
+      const parsed = ContactDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      return done(update("contact", c, { name: d.name, trade: d.trade || null, phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: cmd.archived ? c.archivedAt ?? at : null }));
+    }
+
+    case "stock.create": {
+      if (!allowed("stock.edit")) return fail("forbidden");
+      const parsed = StockItemDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      if (!(await location(parsed.data.locationId))) return fail("notFound", "Lagerort unbekannt");
+      const item = insert("stockItem", { ...base(), ...parsed.data, archivedAt: null });
+      if (item.quantity > 0) insert("stockMovement", { ...base(), itemId: item.id, reason: "count", delta: item.quantity, quantityAfter: item.quantity, orderId: null, actorId: actor.id });
+      return done(item);
+    }
+
+    case "stock.edit": {
+      if (!allowed("stock.edit")) return fail("forbidden");
+      const item = await store.get("stockItem", cmd.itemId);
+      if (!item) return fail("notFound");
+      if (item.version !== cmd.expectedVersion) return fail("conflict", "Der Artikel wurde inzwischen geändert.");
+      const parsed = StockItemDraft.omit({ quantity: true }).safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      if (!(await location(parsed.data.locationId))) return fail("notFound", "Lagerort unbekannt");
+      return done(update("stockItem", item, { ...parsed.data, archivedAt: cmd.archived ? item.archivedAt ?? at : null }));
+    }
+
+    case "stock.move": {
+      if (!allowed("stock.move")) return fail("forbidden");
+      const item = await store.get("stockItem", cmd.itemId);
+      if (!item || item.archivedAt) return fail("notFound");
+      if (cmd.orderId && !(await store.get("order", cmd.orderId))) return fail("notFound", "Auftrag unbekannt");
+      // Differenz statt Stand: zwei Geräte, die offline je etwas entnehmen, ergeben zusammen den richtigen Bestand.
+      // Ein negativer Bestand wird nicht verhindert (das Material ist weg), sondern als «Bestand zählen» angezeigt.
+      const delta = cmd.reason === "take" ? -cmd.amount : cmd.amount;
+      const next = update("stockItem", item, { quantity: item.quantity + delta });
+      insert("stockMovement", { ...base(), itemId: item.id, reason: cmd.reason, delta, quantityAfter: next.quantity, orderId: cmd.orderId, actorId: actor.id });
+      return done(next);
+    }
+
+    case "stock.count": {
+      if (!allowed("stock.edit")) return fail("forbidden");
+      const item = await store.get("stockItem", cmd.itemId);
+      if (!item) return fail("notFound");
+      if (item.version !== cmd.expectedVersion) return fail("conflict", "Inzwischen wurde etwas entnommen oder gezählt. Bitte neu zählen.");
+      const next = update("stockItem", item, { quantity: cmd.quantity });
+      insert("stockMovement", { ...base(), itemId: item.id, reason: "count", delta: cmd.quantity - item.quantity, quantityAfter: cmd.quantity, orderId: null, actorId: actor.id });
+      return done(next);
+    }
+
+    case "absence.create": {
+      if (!allowed("absence.manage")) return fail("forbidden");
+      const parsed = AbsenceDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      const who = await store.get("member", d.memberId);
+      const deputy = await store.get("member", d.deputyId);
+      if (!who || !deputy) return fail("notFound", "Person unbekannt");
+      if (!deputy.active || deputy.id === EXTERNAL_MEMBER_ID) return fail("ownerInactive");
+      // Übergabe: offene Aufträge gehen an die Vertretung. Der Verlauf hält fest, von wem.
+      const open = (await store.find("order", "ownerId", who.id)).filter((o) => ["assigned", "inProgress", "blocked"].includes(o.status));
+      for (const o of open) {
+        const next = update("order", o, { ownerId: deputy.id });
+        orderEvent(next, "handover", o.status, `Vertretung für ${who.displayName}`);
+      }
+      const absence = insert("absence", { ...base(), memberId: who.id, deputyId: deputy.id, startsAt: d.startsAt, endsAt: d.endsAt, note: d.note || null, orderIds: open.map((o) => o.id), endedAt: null });
+      return done(absence);
+    }
+
+    case "absence.end": {
+      if (!allowed("absence.manage")) return fail("forbidden");
+      const a = await store.get("absence", cmd.absenceId);
+      if (!a) return fail("notFound");
+      if (a.version !== cmd.expectedVersion) return fail("conflict");
+      if (a.endedAt) return done(a);
+      return done(update("absence", a, { endedAt: at }));
+    }
+  }
+}
+
+/** Für Prüfungen und Anzeige: welche Einträge ein Befehl anlegt (Kennungen). */
+export const insertedIds = (writes: Write[]) => writes.filter((w) => w.prev === null).map((w) => `${w.kind}:${w.entity.id}`);
+export const touchedIds = (writes: Write[]) => writes.map((w) => `${w.kind}:${w.entity.id}`);
+export type { ControlPlan, ControlRun };

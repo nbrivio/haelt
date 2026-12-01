@@ -5,7 +5,7 @@ import { z } from "zod";
  * Ein Plan legt fest was, wo und wie oft; ein Durchgang hält fest, was vor Ort festgestellt wurde.
  * Mängel werden zu Aufträgen. Abschliessen kann nur ein Mensch; es gibt keine automatische Freigabe.
  */
-export const ControlKind = z.enum(["playground", "safety", "fire", "technical", "grounds", "cleaning"]);
+export const ControlKind = z.enum(["playground", "safety", "fire", "technical", "grounds", "cleaning", "rounds", "winter", "meter"]);
 export type ControlKind = z.infer<typeof ControlKind>;
 
 export const ControlItem = z.object({
@@ -14,6 +14,9 @@ export const ControlItem = z.object({
   hint: z.string().nullable().optional(),
   /** Mangel an diesem Punkt ist sicherheitsrelevant: Auftrag wird kritisch (Foto und Vier-Augen-Prüfung). */
   critical: z.boolean().optional(),
+  /** «number»: Zahl erfassen (Zählerstand, Streumittel). Fehlt: Sichtprüfung OK / Mangel / entfällt. */
+  type: z.enum(["check", "number"]).optional(),
+  unit: z.string().trim().max(12).nullable().optional(),
 });
 export type ControlItem = z.infer<typeof ControlItem>;
 
@@ -38,6 +41,8 @@ export const ControlResult = z.object({
   result: ControlResultValue,
   note: z.string().nullable(),
   photoIds: z.array(z.string()),
+  /** Bei Prüfpunkten mit Zahl. */
+  value: z.number().finite().nullable().optional(),
 });
 export type ControlResult = z.infer<typeof ControlResult>;
 
@@ -61,18 +66,19 @@ export const ControlPlanDraft = z.object({
 });
 export type ControlPlanDraft = z.infer<typeof ControlPlanDraft>;
 
-export interface ResultDraft { itemId: string; result: ControlResultValue; note: string | null; photos: number }
+export interface ResultDraft { itemId: string; result: ControlResultValue; note: string | null; photos: number; value?: number | null }
 
-export type ControlCheck = { ok: true } | { ok: false; error: "incomplete" | "defectNote" | "unknownItem"; itemId?: string };
+export type ControlCheck = { ok: true } | { ok: false; error: "incomplete" | "defectNote" | "unknownItem" | "valueMissing"; itemId?: string };
 
 /** Ein Durchgang ist vollständig, wenn jeder Punkt beantwortet ist und jeder Mangel beschrieben ist. */
-export function checkResults(plan: Pick<ControlPlan, "items">, results: Pick<ResultDraft, "itemId" | "result" | "note">[]): ControlCheck {
+export function checkResults(plan: Pick<ControlPlan, "items">, results: Pick<ResultDraft, "itemId" | "result" | "note" | "value">[]): ControlCheck {
   const ids = new Set(plan.items.map((i) => i.id));
   for (const r of results) if (!ids.has(r.itemId)) return { ok: false, error: "unknownItem", itemId: r.itemId };
   for (const item of plan.items) {
     const r = results.find((x) => x.itemId === item.id);
     if (!r) return { ok: false, error: "incomplete", itemId: item.id };
     if (r.result === "defect" && !r.note?.trim()) return { ok: false, error: "defectNote", itemId: item.id };
+    if (item.type === "number" && r.result === "ok" && (r.value === null || r.value === undefined || !Number.isFinite(r.value))) return { ok: false, error: "valueMissing", itemId: item.id };
   }
   return { ok: true };
 }
@@ -103,7 +109,22 @@ export const intervalLabel = (days: number) =>
 
 export const controlKindLabel: Record<ControlKind, string> = {
   playground: "Spielplatz", safety: "Sicherheit", fire: "Brandschutz", technical: "Technik", grounds: "Aussenanlage", cleaning: "Reinigung",
+  rounds: "Runde", winter: "Winterdienst", meter: "Zählerstände",
 };
+
+/**
+ * Zahl gegenüber dem letzten Wert: Zählerstände steigen und springen selten.
+ * Gibt einen Hinweis zurück, nie eine Sperre: vor Ort kann ein Zähler getauscht worden sein.
+ */
+export function valueHint(item: Pick<ControlItem, "type" | "unit">, value: number | null | undefined, last: number | null | undefined, kind?: ControlKind): string | null {
+  if (item.type !== "number" || value === null || value === undefined || last === null || last === undefined) return null;
+  if (kind === "meter") {
+    if (value < last) return `Kleiner als beim letzten Mal (${fmtNumber(last)}${item.unit ? ` ${item.unit}` : ""}). Zähler getauscht?`;
+    if (last > 0 && value > last * 3) return `Mehr als dreimal so viel wie beim letzten Mal (${fmtNumber(last)}). Bitte prüfen.`;
+  }
+  return null;
+}
+export const fmtNumber = (n: number) => n.toLocaleString("de-CH", { maximumFractionDigits: 2 });
 
 /**
  * Vorlagen als Ausgangspunkt. Bewusst allgemein formuliert: Sie ersetzen weder Herstellerangaben
@@ -111,6 +132,39 @@ export const controlKindLabel: Record<ControlKind, string> = {
  */
 export interface ControlTemplate { key: string; name: string; kind: ControlKind; intervalDays: number; items: Omit<ControlItem, "id">[] }
 export const controlTemplates: ControlTemplate[] = [
+  {
+    key: "oeffnung", name: "Öffnungsrunde", kind: "rounds", intervalDays: 1, items: [
+      { text: "Alarmanlage ausgeschaltet, keine Meldung" },
+      { text: "Eingänge und Notausgänge aufgeschlossen", critical: true },
+      { text: "Heizung und Lüftung laufen, Räume warm" },
+      { text: "Licht in Gängen und Treppenhäusern an" },
+      { text: "Keine Schäden, Einbruchspuren oder Wasser am Boden", critical: true },
+    ],
+  },
+  {
+    key: "schliessung", name: "Schliessrunde", kind: "rounds", intervalDays: 1, items: [
+      { text: "Fenster geschlossen, auch Oberlichter" },
+      { text: "Licht aus, Geräte aus (Beamer, Herdplatten)" },
+      { text: "Wasserhähne zu, keine laufende Spülung" },
+      { text: "Aussentüren abgeschlossen", critical: true },
+      { text: "Alarmanlage eingeschaltet" },
+    ],
+  },
+  {
+    key: "winterdienst", name: "Winterdienst", kind: "winter", intervalDays: 1, items: [
+      { text: "Hauptzugang und Eingänge geräumt", critical: true },
+      { text: "Treppen und Rampen gestreut", critical: true },
+      { text: "Pausenplatz und Wege geräumt oder abgesperrt", critical: true },
+      { text: "Streumittel verbraucht", type: "number", unit: "kg", hint: "Ungefähr genügt" },
+    ],
+  },
+  {
+    key: "zaehler", name: "Zählerstände", kind: "meter", intervalDays: 30, items: [
+      { text: "Strom", type: "number", unit: "kWh" },
+      { text: "Wasser", type: "number", unit: "m³" },
+      { text: "Gas oder Heizöl", type: "number", unit: "m³", hint: "Bei Heizöl Liter im Tank" },
+    ],
+  },
   {
     key: "spielplatz", name: "Spielplatz-Sichtkontrolle", kind: "playground", intervalDays: 7, items: [
       { text: "Keine Glasscherben, Spritzen oder gefährlichen Gegenstände", critical: true },

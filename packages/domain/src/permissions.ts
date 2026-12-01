@@ -10,7 +10,13 @@ export type Permission =
   | "site.configure"
   | "location.name"
   | "control.run"
-  | "control.plan";
+  | "control.plan"
+  | "contact.edit"
+  | "stock.edit"
+  | "stock.move"
+  | "absence.manage"
+  | "report.view"
+  | "location.qr";
 
 const MATRIX: Record<Permission, Role[]> = {
   "asset.create": ["lead", "caretaker"],
@@ -23,6 +29,12 @@ const MATRIX: Record<Permission, Role[]> = {
   "location.name": ["lead", "caretaker"],
   "control.run": ["lead", "caretaker"],
   "control.plan": ["lead"],
+  "contact.edit": ["lead", "caretaker"],
+  "stock.edit": ["lead", "caretaker"],
+  "stock.move": ["lead", "caretaker", "cleaning"],
+  "absence.manage": ["lead"],
+  "report.view": ["lead"],
+  "location.qr": ["lead"],
 };
 
 /** Standard ist «nein»: unbekannte Rechte oder Rollen ergeben false. */
