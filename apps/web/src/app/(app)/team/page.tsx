@@ -13,12 +13,23 @@ import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
 import { Button, Card, cx, Icon, listCls, PageHeader, Section } from "@/components/ui";
 
-const entityLabel: Record<SyncOperation["entity"], string> = { asset: "Objekt", issue: "Meldung", workOrder: "Auftrag", attachment: "Foto", location: "Ort", controlPlan: "Kontrolle", controlRun: "Kontrolle", organization: "Team" };
-const kindLabel: Record<string, string> = {
-  create: "erfasst", assess: "beurteilt", dismiss: "geschlossen", link: "zu Auftrag gemacht", transition: "Status geändert",
-  assign: "zugewiesen", start: "gestartet", submit: "zur Prüfung gegeben", complete: "abgeschlossen", approve: "bestätigt",
-  reject: "zurückgewiesen", reopen: "wieder eröffnet", cancel: "abgebrochen", block: "blockiert", unblock: "weitergeführt",
-  aliases: "Rufnamen geändert", life: "Anschaffung geändert", settings: "Einstellung geändert",
+/** Was eine Operation war, in einem kurzen Satz. */
+const opLabel = (o: SyncOperation): string => {
+  const c = o.command;
+  if (c.type === "order.transition") return `Auftrag: ${({ assign: "zugewiesen", start: "gestartet", block: "blockiert", unblock: "weitergeführt", submit: "zur Prüfung gegeben", complete: "abgeschlossen", approve: "Prüfung bestätigt", reject: "zurückgewiesen", reopen: "wieder eröffnet", cancel: "abgebrochen" } as const)[c.action.type]}`;
+  return ({
+    "site.create": "Areal eingerichtet", "location.aliases": "Rufnamen geändert", "location.reportToken": "QR für Meldungen geändert", "org.settings": "Einstellung geändert",
+    "asset.create": "Objekt erfasst", "asset.assess": "Zustand beurteilt", "asset.life": "Anschaffung geändert", "photo.add": "Foto",
+    "issue.create": "Meldung erfasst", "issue.dismiss": "Meldung geschlossen", "issue.convert": "Auftrag aus Meldung", "order.create": "Auftrag angelegt", "order.repeat": "Wiederholen geändert",
+    "control.planCreate": "Kontrolle angelegt", "control.complete": "Kontrolle durchgeführt", "contact.create": "Firma erfasst", "contact.update": "Firma geändert",
+    "stock.create": "Material erfasst", "stock.edit": "Material geändert", "stock.move": "Material entnommen oder ergänzt", "stock.count": "Material gezählt",
+    "absence.create": "Abwesenheit erfasst", "absence.end": "Abwesenheit beendet",
+  } as Record<string, string>)[c.type] ?? "Änderung";
+};
+const reasonLabel: Record<string, string> = {
+  conflict: "Jemand anderes hat dasselbe inzwischen geändert.", forbidden: "Dafür fehlt die Berechtigung.", notFound: "Den Eintrag gibt es auf dem Server nicht (mehr).",
+  validation: "Die Angaben waren unvollständig.", invalidTransition: "Der Schritt passt nicht mehr zum Stand des Auftrags.", notAllowed: "Dafür fehlt die Berechtigung.",
+  ownerInactive: "Die Person ist nicht mehr aktiv.", evidenceRequired: "Es fehlte das Foto als Nachweis.", independentReviewRequired: "Die Prüfung muss eine andere Person machen.",
 };
 const DAY_ENDS = ["15:00", "15:30", "16:00", "16:30", "17:00", "18:00"];
 const THEMES: [ThemeChoice, string][] = [["hell", "Hell"], ["dunkel", "Dunkel"], ["system", "Wie das Gerät"]];
@@ -28,7 +39,7 @@ const choice = (on: boolean) => cx("inline-flex min-h-12 items-center gap-2 roun
 
 /** Wer im Team ist, wie dieses Gerät arbeitet, und ehrlich: was nur auf diesem Gerät liegt. */
 export default function TeamPage() {
-  const { members, me, repo, refresh, org, shareMode, setShareMode, handOver } = useApp();
+  const { members, me, repo, refresh, org, shareMode, setShareMode, handOver, team, sync, syncNow, acknowledgeRejected } = useApp();
   const data = useData(async (r) => ({ outbox: await r.outbox(), orders: await r.orders() }));
   const [theme, setTheme] = useTheme();
   const [notes, setNotes] = useState<FeedbackNote[]>([]);
@@ -145,17 +156,40 @@ export default function TeamPage() {
         </Card>
       </Section>
 
-      <Section title="Nur auf diesem Gerät" aside={pending.length ? `${pending.length} Änderungen` : undefined}>
+      <Section title={team ? "Abgleich" : "Nur auf diesem Gerät"} aside={pending.length ? `${pending.length} offen` : undefined}>
         <Card>
-          <p className="mb-4 flex gap-2 text-[15px]">
-            <Icon name="offline" size={20} className="mt-0.5 shrink-0 text-muted" />
-            <span>Kein Server verbunden. Alles liegt nur auf diesem Gerät.</span>
-          </p>
-          {pending.length === 0 ? <p className="text-[15px] text-muted">Keine offenen Änderungen.</p> : (
+          <span id="abgleich" />
+          {team ? (
+            <div className="mb-4 flex flex-wrap items-center gap-3 text-[15px]">
+              <span className="min-w-0 flex-1">{sync?.phase === "offline" ? "Kein Netz. Änderungen bleiben auf dem Gerät und gehen beim nächsten Abgleich." : sync?.lastSyncAt ? `Zuletzt abgeglichen ${fmtWhen(sync.lastSyncAt)}.` : "Noch nicht abgeglichen."}</span>
+              <Button onClick={syncNow} disabled={sync?.phase === "syncing"}><Icon name="sync" size={20} />{sync?.phase === "syncing" ? "Läuft …" : "Jetzt abgleichen"}</Button>
+            </div>
+          ) : (
+            <p className="mb-4 flex gap-2 text-[15px]">
+              <Icon name="offline" size={20} className="mt-0.5 shrink-0 text-muted" />
+              <span>Demo: kein Server verbunden. Alles liegt nur auf diesem Gerät.</span>
+            </p>
+          )}
+          {team && (sync?.rejected.length ?? 0) > 0 && (
+            <div className="mb-5 rounded-md border border-danger/40 p-4">
+              <p className="mb-2 font-semibold">Nicht übernommen</p>
+              <p className="mb-3 text-[14px] text-muted">Das Gerät zeigt jetzt den Stand des Servers. Prüf kurz, ob du etwas nochmals machen musst.</p>
+              <ol className="border-y border-line">
+                {sync!.rejected.map((o) => (
+                  <li key={o.clientOperationId} className="border-t border-line py-2.5 text-[14px] first:border-t-0">
+                    <span className="block font-semibold">{opLabel(o)} <span className="tnum font-normal text-muted">· {fmtWhen(o.createdAt)}</span></span>
+                    <span className="block text-muted">{reasonLabel[o.error ?? ""] ?? "Der Server hat die Änderung abgelehnt."}</span>
+                  </li>
+                ))}
+              </ol>
+              <Button className="mt-3" onClick={acknowledgeRejected}>Verstanden</Button>
+            </div>
+          )}
+          {pending.length === 0 ? <p className="text-[15px] text-muted">{team ? "Alles abgeglichen." : "Keine offenen Änderungen."}</p> : (
             <ol className="max-h-72 overflow-auto border-y border-line">
               {pending.slice().reverse().map((o) => (
                 <li key={o.clientOperationId} className="flex items-center gap-3 border-t border-line py-2.5 text-[14px] first:border-t-0">
-                  <span className="min-w-0 flex-1 truncate">{entityLabel[o.entity]} {kindLabel[o.kind.split(":").at(-1) ?? o.kind] ?? "geändert"}</span>
+                  <span className="min-w-0 flex-1 truncate">{opLabel(o)}</span>
                   <span className="tnum shrink-0 text-muted">{fmtWhen(o.createdAt)}</span>
                 </li>
               ))}

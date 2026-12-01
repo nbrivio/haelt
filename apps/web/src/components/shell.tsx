@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { roleLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
-import { signOut } from "@/lib/auth";
+import { authConfigured, signOut } from "@/lib/auth";
+import { chooseDemo } from "@/lib/remote";
+import { fmtWhen } from "@/lib/format";
 import { CommandProvider, useCommand } from "./command";
 import { FeedbackSheet } from "./feedback";
 import { OfflineBar, OfflineReady } from "./offline";
@@ -85,9 +87,24 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
           <Profile />
         </div>
         <OfflineBar />
+        <SyncNotice />
       </header>
       <main className={bleed ? "pb-0" : "mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
     </div>
+  );
+}
+
+/** Vom Server abgelehnte Änderungen: ruhig, aber nicht übersehbar. Ein Tipp führt zur Liste mit Grund. */
+function SyncNotice() {
+  const { sync } = useApp();
+  const n = sync?.rejected.length ?? 0;
+  if (!n) return null;
+  return (
+    <p role="alert" className="flex min-h-10 items-center justify-center gap-2 border-b border-stage-line bg-stage-2 px-4 text-[14px] print:hidden">
+      <span className="h-2 w-2 rounded-full bg-hazard" aria-hidden />
+      {n === 1 ? "Eine Änderung hat der Server nicht übernommen." : `${n} Änderungen hat der Server nicht übernommen.`}
+      <Link href="/team#abgleich" className="font-semibold underline underline-offset-4">Ansehen</Link>
+    </p>
   );
 }
 
@@ -108,11 +125,12 @@ export function Lockup({ org, demo }: { org: string; demo: boolean }) {
  * Person oben rechts: zeigt immer, wer arbeitet. Ein Tipp öffnet Wechseln, Gerät übergeben und Rückmeldung.
  */
 export function Profile({ className }: { className?: string }) {
-  const { me, members, switchUser, handOver } = useApp();
+  const { me, members, switchUser, handOver, team, sync, org } = useApp();
   const [open, setOpen] = useState<"menu" | "feedback" | null>(null);
   const pending = useData(async (r) => (await r.outbox()).filter((o) => o.status === "pending").length);
   const n = pending ?? 0;
-  const others = members.filter((m) => m.active && m.id !== me.id);
+  // Echtes Team: jede Person arbeitet mit dem eigenen Konto (Wechsel auf geteilten Geräten folgt mit der PIN).
+  const others = team ? [] : members.filter((m) => m.active && m.id !== me.id);
   return (
     <>
       <button type="button" onClick={() => setOpen("menu")} aria-haspopup="dialog"
@@ -128,9 +146,15 @@ export function Profile({ className }: { className?: string }) {
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-growth text-[15px] font-semibold text-[#0A2724]">{initials(me.displayName)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[17px] font-semibold">{me.displayName}</span>
-              <span className="block text-[14px] text-muted">{roleLabel[me.role]} · arbeitet gerade</span>
+              <span className="block text-[14px] text-muted">{roleLabel[me.role]} · {team ? org.name : "arbeitet gerade"}</span>
             </span>
           </div>
+          {team && sync && (
+            <p className="mt-2 flex items-center gap-2 px-3 text-[14px] text-muted" role="status">
+              <span className={cx("h-2 w-2 rounded-full", sync.phase === "offline" ? "bg-muted" : sync.phase === "error" || sync.rejected.length ? "bg-danger" : "bg-growth")} aria-hidden />
+              {sync.phase === "syncing" ? "Wird abgeglichen …" : sync.phase === "offline" ? "Kein Netz, Änderungen bleiben auf dem Gerät" : sync.pending ? `${sync.pending} ${sync.pending === 1 ? "Änderung wartet" : "Änderungen warten"} auf den Abgleich` : sync.lastSyncAt ? `Abgeglichen ${fmtWhen(sync.lastSyncAt)}` : "Noch nicht abgeglichen"}
+            </p>
+          )}
           {others.length > 0 && (
             <>
               <p className="px-3 pb-1 pt-4 text-[12px] font-semibold text-muted">Wechseln zu</p>
@@ -147,9 +171,9 @@ export function Profile({ className }: { className?: string }) {
             </>
           )}
           <div className="mt-3 grid gap-1 border-t border-line pt-3">
-            <button type="button" onClick={() => { setOpen(null); handOver(); }} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
+            {!team && <button type="button" onClick={() => { setOpen(null); handOver(); }} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="users" size={20} />Gerät übergeben
-            </button>
+            </button>}
             <button type="button" onClick={() => setOpen("feedback")} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="message" size={20} />Rückmeldung geben
             </button>
@@ -157,6 +181,9 @@ export function Profile({ className }: { className?: string }) {
               <Icon name="settings" size={20} />Team und Gerät
               {n > 0 && <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
             </Link>
+            {!team && authConfigured && org.isDemo && (
+              <button type="button" onClick={() => { chooseDemo(false); window.location.replace("/"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="arrow-right" size={20} />Demo verlassen</button>
+            )}
             {/* Anmeldung auf diesem Gerät beenden (ADR 0019). Erfasstes bleibt auf dem Gerät. */}
             <button type="button" onClick={async () => { setOpen(null); await signOut(); window.location.replace("/login"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
           </div>
