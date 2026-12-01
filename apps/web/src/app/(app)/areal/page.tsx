@@ -68,6 +68,12 @@ function Areal() {
       <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[13px]">{roots[0]!.code}</span></span> : undefined}>
         {mayConfigure && <LinkButton href="/areal/einrichten" variant={roots.length ? "secondary" : "primary"}><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
       </PageHeader>
+      <nav aria-label="Betrieb" className="-mt-2 mb-6 flex flex-wrap gap-2">
+        <LinkButton href="/inventar" variant="secondary" className="min-h-11 text-[14px]"><Icon name="inventory" size={20} />Inventar</LinkButton>
+        <LinkButton href="/lager" variant="secondary" className="min-h-11 text-[14px]"><Icon name="equipment" size={20} />Lager</LinkButton>
+        <LinkButton href="/firmen" variant="secondary" className="min-h-11 text-[14px]"><Icon name="user" size={20} />Firmen</LinkButton>
+        {mayConfigure && <LinkButton href="/areal/qr" variant="secondary" className="min-h-11 text-[14px]"><Icon name="qr" size={20} />QR für Meldungen</LinkButton>}
+      </nav>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
           {mayConfigure ? "Adresse eingeben, Gebäude wählen, benennen." : "Die Leitung richtet das Areal ein."}

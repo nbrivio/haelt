@@ -252,3 +252,54 @@ describe("Version 0.9: Rufnamen und Tagesende", () => {
     expect(await repo.updateOrg({ dayEnd: "25:00" }, lead)).toMatchObject({ ok: false, error: "validation" });
   });
 });
+
+describe("Version 1.1: Der ganze Tag", () => {
+  it("Demo hat Runden, Zählerstände, Firmen, Material und einen wiederkehrenden Auftrag", async () => {
+    const plans = await repo.controlPlans();
+    expect(plans.map((p) => p.kind)).toEqual(expect.arrayContaining(["rounds", "meter"]));
+    expect((await repo.contacts()).length).toBe(3);
+    expect((await repo.stockItems()).length).toBe(4);
+    expect((await repo.order("w-abfall"))?.repeat).toEqual({ unit: "week", every: 1 });
+  });
+  it("Wiederholen: Abschluss legt genau einen Nachfolger an, gleiche Person, späterer Termin", async () => {
+    const o = val(await repo.createOrder({ title: "Rasen mähen", locationId: "z01", assetId: null, priority: "normal", ownerId: care.id, dueAt: "2026-12-07T16:00:00.000Z", repeat: { unit: "week", every: 1 } }, lead));
+    const s = val(await repo.transition(o.id, o.version, { type: "start" }, [], care));
+    val(await repo.transition(o.id, s.version, { type: "complete", summary: "Gemäht" }, [], care));
+    const next = (await repo.orders()).filter((x) => x.repeatOf === o.id);
+    expect(next).toHaveLength(1);
+    expect(next[0]).toMatchObject({ ownerId: care.id, status: "assigned", title: "Rasen mähen" });
+    expect(new Date(next[0]!.dueAt!) > new Date()).toBe(true);
+  });
+  it("Zählerstände: Zahl ist Pflicht und wird mit dem Durchgang gespeichert", async () => {
+    const plan = (await repo.controlPlans()).find((p) => p.kind === "meter")!;
+    const missing = plan.items.map((it) => ({ itemId: it.id, result: "ok" as const, note: null, photos: [] }));
+    expect(await repo.completeControl(plan.id, plan.version, missing, care)).toMatchObject({ ok: false, error: "validation" });
+    const full = plan.items.map((it, i) => ({ itemId: it.id, result: "ok" as const, note: null, photos: [], value: 1000 * (i + 1) }));
+    const { run } = val(await repo.completeControl(plan.id, plan.version, full, care));
+    expect(run.results.map((r) => r.value)).toEqual([1000, 2000, 3000]);
+  });
+  it("Wartet auf Firma: Firma und Datum am Auftrag, beim Weiterarbeiten wieder leer", async () => {
+    const o = (await repo.order("w3"))!;
+    const b = val(await repo.transition(o.id, o.version, { type: "block", reason: "Wartet auf Haustechnik", contactId: "c-heizung", until: "2026-12-04T16:00:00.000Z" }, [], lead));
+    expect(b).toMatchObject({ status: "blocked", waitContactId: "c-heizung", waitUntil: "2026-12-04T16:00:00.000Z" });
+    const u = val(await repo.transition(o.id, b.version, { type: "unblock" }, [], lead));
+    expect(u).toMatchObject({ waitContactId: null, waitUntil: null });
+  });
+  it("Lager: Entnahme, Zugang, Zählen; Reinigung darf entnehmen, aber nicht zählen", async () => {
+    const i = (await repo.stockItems()).find((x) => x.id === "s-wc")!;
+    const a = val(await repo.moveStock(i.id, "take", 4, null, clean));
+    expect(a.quantity).toBe(20);
+    expect(await repo.countStock(i.id, a.version, 18, clean)).toMatchObject({ ok: false, error: "forbidden" });
+    const c = val(await repo.countStock(i.id, a.version, 18, care));
+    expect(c.quantity).toBe(18);
+    expect((await repo.stockMovements(i.id)).map((m) => m.reason)).toEqual(expect.arrayContaining(["take", "count"]));
+  });
+  it("Übergabe: offene Aufträge gehen an die Vertretung", async () => {
+    const before = (await repo.orders()).filter((o) => o.ownerId === care.id && ["assigned", "inProgress", "blocked"].includes(o.status));
+    expect(before.length).toBeGreaterThan(0);
+    const ab = val(await repo.createAbsence({ memberId: care.id, deputyId: lead.id, startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 7 * 86_400_000).toISOString(), note: null }, lead));
+    expect(ab.orderIds.sort()).toEqual(before.map((o) => o.id).sort());
+    for (const id of ab.orderIds) expect((await repo.order(id))?.ownerId).toBe(lead.id);
+    expect(await repo.createAbsence({ memberId: care.id, deputyId: care.id, startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 1000).toISOString(), note: null }, lead)).toMatchObject({ ok: false, error: "validation" });
+  });
+});

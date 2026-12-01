@@ -23,8 +23,8 @@ function Heute() {
   const params = useSearchParams();
   const split = useSplit();
   const data = useData(async (r) => {
-    const [locations, orders, issues, assets, plans] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans()]);
-    return { locations, orders, issues, assets, plans };
+    const [locations, orders, issues, assets, plans, contacts, stock] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems()]);
+    return { locations, orders, issues, assets, plans, contacts, stock };
   });
   const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);
   const site = sites.find((s) => s.geoSource === "gwr") ?? sites[0];

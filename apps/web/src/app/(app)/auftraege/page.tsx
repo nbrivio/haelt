@@ -51,6 +51,8 @@ function Orders() {
     <>
       <PageHeader title="Aufträge">
         <LinkButton href="/kontrollen" variant="secondary"><Icon name="checklist" size={20} />Kontrollen</LinkButton>
+        {triage && <LinkButton href="/auswertung" variant="secondary"><Icon name="report" size={20} />Auswertung</LinkButton>}
+        {triage && <LinkButton href="/auftraege/neu" variant="primary"><Icon name="plus" size={20} />Auftrag</LinkButton>}
       </PageHeader>
       <div className="-mx-4 mb-6 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:mb-4 md:px-0">
         <Segmented label="Ansicht" value={f} options={options} hrefFor={(k) => `/auftraege?f=${k}`} />

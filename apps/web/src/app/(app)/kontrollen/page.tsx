@@ -1,5 +1,6 @@
 "use client";
-import { can, dueState, type ControlPlan } from "@a-real/domain";
+import { can, dueState, fmtNumber, type ControlPlan } from "@a-real/domain";
+import Link from "next/link";
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, locationPath } from "@/lib/format";
 import { ControlRow } from "@/components/controls";
@@ -35,6 +36,7 @@ export default function ControlsPage() {
           {later.length > 0 && <Section title="Später" aside={`${later.length}`}>{list(later)}</Section>}
         </>
       )}
+      <WinterProof data={data} />
       {data.runs.length > 0 && (
         <Section title="Zuletzt durchgeführt">
           <ul className={listCls}>
@@ -56,5 +58,40 @@ export default function ControlsPage() {
         </Section>
       )}
     </>
+  );
+}
+
+/**
+ * Winterdienst-Nachweis: wann, wer, was. Bei einem Sturz auf dem Areal ist das die erste Frage (Werkeigentümerhaftung).
+ * Steht nur, wenn es einen Winterdienst gibt.
+ */
+function WinterProof({ data }: { data: { plans: ControlPlan[]; runs: import("@a-real/domain").ControlRun[]; locations: import("@a-real/domain").Location[] } }) {
+  const { members } = useApp();
+  const winter = data.plans.filter((p) => p.kind === "winter");
+  if (!winter.length) return null;
+  const runs = data.runs.filter((r) => winter.some((p) => p.id === r.planId)).slice(0, 10);
+  return (
+    <Section title="Winterdienst" aside={<Link href="/auswertung/winterdienst" className="font-semibold text-ink underline underline-offset-4">Nachweis</Link>}>
+      {runs.length === 0 ? <p className="px-3 text-[15px] text-muted">Noch kein Einsatz festgehalten. Jeder abgeschlossene Winterdienst steht hier mit Zeit und Person.</p> : (
+        <ul className={listCls}>
+          {runs.map((r) => {
+            const plan = winter.find((p) => p.id === r.planId)!;
+            const salt = r.results.find((x) => plan.items.find((i) => i.id === x.itemId)?.type === "number" && x.value !== null && x.value !== undefined);
+            const unit = plan.items.find((i) => i.id === salt?.itemId)?.unit;
+            const open = r.results.filter((x) => x.result === "defect").length;
+            return (
+              <li key={r.id} className="flex items-center gap-3 px-3 py-3">
+                <Icon name={open ? "alert" : "check"} size={20} className={open ? "text-danger" : "text-success"} />
+                <span className="min-w-0 flex-1">
+                  <span className="tnum block font-semibold">{fmtDateTime(r.finishedAt)}</span>
+                  <span className="block text-[14px] text-muted">{members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, data.locations)}</span>
+                </span>
+                <span className="tnum shrink-0 text-[14px]">{open ? `${open} offen` : "geräumt und gestreut"}{salt?.value !== undefined && salt.value !== null ? ` · ${fmtNumber(salt.value)} ${unit ?? ""}` : ""}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
   );
 }

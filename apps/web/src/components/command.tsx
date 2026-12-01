@@ -49,6 +49,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "a-melden", group: "Handeln", label: "Meldung erfassen", icon: "plus", href: "/meldungen/neu", keywords: "schaden problem melden foto" },
       { id: "a-scan", group: "Handeln", label: "Etikett scannen", icon: "qr", href: "/scan", keywords: "qr code inventar id" },
       ...(can(me.role, "asset.create") ? [{ id: "a-objekt", group: "Handeln", label: "Objekt erfassen", icon: "inventory" as const, href: "/inventar/neu", keywords: "inventar neu gerät" }] : []),
+      ...(can(me.role, "issue.triage") ? [{ id: "a-auftrag", group: "Handeln", label: "Auftrag anlegen", icon: "work-order" as const, href: "/auftraege/neu", keywords: "planen wiederkehrend aufgabe termin" }] : []),
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
       { id: "n-heute", group: "Springen", label: "Heute", meta: "Dein Tag nach Gebäude", icon: "calendar", href: "/", keywords: "start übersicht home rundgang" },
       { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
@@ -56,6 +57,10 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "n-kontrollen", group: "Springen", label: "Kontrollen", meta: "Spielplatz, Fluchtwege, Rundgänge", icon: "checklist", href: "/kontrollen", keywords: "prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg" },
       { id: "n-inventar", group: "Springen", label: "Inventar", icon: "inventory", href: "/inventar", keywords: "objekte geräte" },
       { id: "n-liste", group: "Springen", label: "Areal", meta: "Lageplan, Gebäude und Räume", icon: "areal", href: "/areal", keywords: "räume liste standorte plan 3d karte gebäude" },
+      { id: "n-firmen", group: "Springen", label: "Firmen", meta: "Fachfirmen, Anruf in einem Tipp", icon: "user", href: "/firmen", keywords: "kontakte handwerker heizung elektriker lift telefon" },
+      { id: "n-lager", group: "Springen", label: "Lager", meta: "Verbrauchsmaterial, Nachbestellen", icon: "equipment", href: "/lager", keywords: "material bestand nachbestellen wc papier salz" },
+      ...(can(me.role, "report.view") ? [{ id: "n-auswertung", group: "Springen", label: "Auswertung", meta: "Monat, Rapport als PDF", icon: "report" as const, href: "/auswertung", keywords: "rapport monat statistik pdf gemeinde schulleitung" }] : []),
+      ...(can(me.role, "location.qr") ? [{ id: "n-qr", group: "Springen", label: "QR für Meldungen", meta: "Lehrpersonen melden ohne Konto", icon: "qr" as const, href: "/areal/qr", keywords: "lehrer melden tür etikett aussen" }] : []),
       { id: "n-team", group: "Springen", label: "Team", icon: "users", href: "/team", keywords: "personen rolle wechseln" },
     ];
     if (!data) return out;

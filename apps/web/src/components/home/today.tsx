@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { usePersisted } from "@/lib/persist";
-import { availableActions, can, dueState, type Asset, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
+import { availableActions, can, dueState, stockState, type Asset, type Contact, type ControlPlan, type Issue, type Location, type Member, type OrderAction, type StockItem, type WorkOrder } from "@a-real/domain";
 import { workRank } from "@/lib/next";
 import { dueText } from "@/components/controls";
 import type { WeatherAlert } from "@a-real/data";
@@ -11,11 +11,11 @@ import { fmtDateTime, fmtWhen, isOverdue, locationCode, locationPath } from "@/l
 import { isTerminal } from "@/components/order-row";
 import { cx, Icon, LateDot, StatusPill } from "@/components/ui";
 
-export interface TodayData { orders: WorkOrder[]; issues: Issue[]; locations: Location[]; assets: Asset[]; members: Member[]; plans: ControlPlan[] }
+export interface TodayData { orders: WorkOrder[]; issues: Issue[]; locations: Location[]; assets: Asset[]; members: Member[]; plans: ControlPlan[]; contacts?: Contact[]; stock?: StockItem[] }
 
 /** Ein Eintrag im Rundgang: Auftrag, fällige Kontrolle oder neue Meldung, alle im selben Format. */
 export interface TourItem {
-  key: string; kind: "order" | "plan" | "issue"; id: string; locationId: string; code: string; title: string; meta: string;
+  key: string; kind: "order" | "plan" | "issue" | "stock"; id: string; locationId: string; code: string; title: string; meta: string;
   /** Gebäude oder Aussenzone. */ place: string;
   bad: boolean; danger: boolean; rank: number; href: string; action?: string; order?: WorkOrder; plan?: ControlPlan; issue?: Issue;
 }
@@ -35,11 +35,16 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
   const fromOrder = (o: WorkOrder): TourItem => {
     const late = isOverdue(o.dueAt, now);
     const owner = !o.ownerId ? "nicht zugewiesen" : o.ownerId === me.id ? null : data.members.find((m) => m.id === o.ownerId)?.displayName ?? null;
-    const when = late ? `fällig seit ${fmtWhen(o.dueAt!)}` : o.status === "inProgress" ? "in Arbeit" : o.status === "review" ? "zur Prüfung" : o.status === "blocked" ? "blockiert" : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : "ohne Termin";
+    const firm = o.waitContactId ? data.contacts?.find((c) => c.id === o.waitContactId)?.name : null;
+    const ask = o.status === "blocked" && !!o.waitUntil && new Date(o.waitUntil) <= now;
+    const when = ask ? `${firm ?? "Firma"} nachfragen · zugesagt bis ${fmtWhen(o.waitUntil!)}`
+      : late ? `fällig seit ${fmtWhen(o.dueAt!)}` : o.status === "inProgress" ? "in Arbeit" : o.status === "review" ? "zur Prüfung" : o.status === "blocked" ? (firm ? `wartet auf ${firm}` : "blockiert") : o.dueAt ? `fällig ${fmtWhen(o.dueAt)}` : "ohne Termin";
     return { key: `o-${o.id}`, place: "", kind: "order", id: o.id, locationId: o.locationId, code: code(o.locationId), title: o.title, meta: [when, owner].filter(Boolean).join(" · "),
-      bad: late, danger: o.priority === "critical", rank: workRank(o, me.id, now), href: `/auftraege/detail?id=${o.id}`, order: o };
+      bad: late || ask, danger: o.priority === "critical", rank: workRank(o, me.id, now) - (ask ? 250 : 0), href: `/auftraege/detail?id=${o.id}`, order: o };
   };
-  const mineOrders = visible.filter((o) => o.ownerId === me.id ? o.status !== "review" || lead : !o.ownerId || (lead && o.status === "review"));
+  // «Wartet auf Firma» mit Datum in der Zukunft: nicht meine Arbeit heute. Ab dem Datum steht der Auftrag wieder hier.
+  const waiting = (o: WorkOrder) => o.status === "blocked" && !!o.waitUntil && new Date(o.waitUntil) > now;
+  const mineOrders = visible.filter((o) => !waiting(o) && (o.ownerId === me.id ? o.status !== "review" || lead : !o.ownerId || (lead && o.status === "review")));
   const teamOrders = visible.filter((o) => !mineOrders.includes(o));
   const duePlans = can(me.role, "control.run") ? plans.filter((p) => ["overdue", "today"].includes(dueState(p.nextDueAt, now))) : [];
   const inbox = lead ? issues.filter((i) => i.status === "new") : [];
@@ -47,9 +52,24 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
     ...mineOrders.map(fromOrder),
     ...duePlans.map((p): TourItem => {
       const st = dueState(p.nextDueAt, now);
-      return { key: `k-${p.id}`, place: "", kind: "plan", id: p.id, locationId: p.locationId, code: code(p.locationId), title: p.name, meta: `Kontrolle · ${dueText(p, st).replace(/^Ü/, "ü").replace(/^H/, "h").replace(/^überfällig seit/, "fällig seit")}`,
-        bad: st === "overdue", danger: false, rank: st === "overdue" ? -400 : -150, href: `/kontrollen/durchfuehren?id=${p.id}`, action: "Starten", plan: p };
+      // Der Tag hat eine Uhr: Öffnungsrunde und Winterdienst vor Schulbeginn zuerst, die Schliessrunde am Abend.
+      const minutes = (new Date(p.nextDueAt).getTime() - now.getTime()) / 60_000;
+      const timed = st === "today" && minutes <= 60;
+      const time = new Date(p.nextDueAt).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+      const meta = st === "overdue" ? dueText(p, st).replace(/^Überfällig seit/, "fällig seit") : minutes > 0 ? `heute ${time}` : `seit ${time}`;
+      return { key: `k-${p.id}`, place: "", kind: "plan", id: p.id, locationId: p.locationId, code: code(p.locationId), title: p.name, meta: `Kontrolle · ${meta}`,
+        bad: st === "overdue" || (timed && minutes < 0), danger: false, rank: timed ? -700 + Math.max(-60, Math.min(60, minutes)) : st === "overdue" ? -400 : -20 + minutes / 1000,
+        href: `/kontrollen/durchfuehren?id=${p.id}`, action: "Starten", plan: p };
     }),
+    // Verbrauchsmaterial unter Mindestbestand: eine Zeile, nicht eine pro Artikel.
+    ...(() => {
+      const low = can(me.role, "stock.edit") ? (data.stock ?? []).filter((i) => !i.archivedAt && stockState(i) !== "ok") : [];
+      if (!low.length) return [];
+      const first = low[0]!;
+      return [{ key: "s-nachbestellen", place: "", kind: "stock" as const, id: "nachbestellen", locationId: first.locationId, code: code(first.locationId), title: "Nachbestellen",
+        meta: `Material · ${low.map((i) => i.name).slice(0, 3).join(", ")}${low.length > 3 ? ` und ${low.length - 3} weitere` : ""}`,
+        bad: low.some((i) => stockState(i) === "out" || stockState(i) === "check"), danger: false, rank: -15, href: "/lager", action: "Ansehen" }];
+    })(),
     ...inbox.map((i): TourItem => ({ key: `m-${i.id}`, place: "", kind: "issue", id: i.id, locationId: i.locationId, code: code(i.locationId), title: i.description, meta: `Meldung · ${fmtWhen(i.createdAt)}`,
       bad: false, danger: i.hazard, rank: i.hazard ? -900 : -120, href: `/auftraege?f=eingang&m=${i.id}`, action: "Sichten", issue: i })),
   ].sort((a, b) => a.rank - b.rank);
@@ -71,7 +91,7 @@ export function buildTour(data: TodayData, me: Member, now = new Date()): Tour {
     g.items.push(it);
   }
   const upcoming = can(me.role, "control.run") ? plans.filter((p) => !duePlans.includes(p)).sort((a, b) => a.nextDueAt.localeCompare(b.nextDueAt))[0] : undefined;
-  return { items, groups, team: teamOrders.map(fromOrder).map((it) => ({ ...it, place: top(it.locationId)?.name ?? "" })).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
+  return { items, groups, team: [...teamOrders, ...visible.filter((o) => waiting(o) && mineOrders.indexOf(o) === -1 && (o.ownerId === me.id || lead))].filter((o, i, a) => a.indexOf(o) === i).map(fromOrder).map((it) => ({ ...it, place: top(it.locationId)?.name ?? "" })).sort((a, b) => a.rank - b.rank), now: items[0], open: visible.length, overdue: visible.filter((o) => isOverdue(o.dueAt, now)).length, inbox: inbox.length, upcoming };
 }
 
 /** Nächster Eintrag nach einem Abschluss: zuerst im selben Gebäude, sonst das Dringendste. */
@@ -165,7 +185,7 @@ export function Stage({ item: it, nr, total, data, detailBelow = false, plan }: 
     facts.push(["Fällig", it.meta.replace("Kontrolle · ", "").replace(/^fällig /, "")]);
     facts.push(["Prüfpunkte", String(it.plan.items.length)]);
   } else if (it.issue) facts.push(["Gemeldet", fmtWhen(it.issue.createdAt)]);
-  const kind = it.kind === "plan" ? "Kontrolle" : it.kind === "issue" ? "Meldung" : o?.status === "inProgress" ? "In Arbeit" : null;
+  const kind = it.kind === "plan" ? "Kontrolle" : it.kind === "issue" ? "Meldung" : it.kind === "stock" ? "Material" : o?.status === "inProgress" ? "In Arbeit" : null;
   return (
     <article className={cx("min-w-0", plan ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:items-end" : "flex flex-col gap-6")}>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-stage-muted xl:col-span-2">
@@ -189,7 +209,7 @@ export function Stage({ item: it, nr, total, data, detailBelow = false, plan }: 
           </button>
         )}
         {o && !detailBelow && <Link href={it.href} className={quick ? ghost : cx(lime, "flex-1 sm:flex-none")}>{quick ? "Details" : <>Öffnen<Icon name="arrow-right" size={20} /></>}</Link>}
-        {!o && <Link href={it.href} className={cx(lime, "flex-1 sm:flex-none")}>{it.kind === "plan" ? "Kontrolle starten" : "Sichten"}<Icon name="arrow-right" size={20} /></Link>}
+        {!o && <Link href={it.href} className={cx(lime, "flex-1 sm:flex-none")}>{it.kind === "plan" ? "Kontrolle starten" : it.kind === "stock" ? "Zum Lager" : "Sichten"}<Icon name="arrow-right" size={20} /></Link>}
       </div>
       {error && <p role="alert" className="text-[15px] font-semibold text-hazard">{error}</p>}
       </div>
@@ -204,6 +224,8 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
   const [open, setOpen] = useState(false);
   const title = `${a.kind === "snow" || a.kind === "frost" ? "Winterdienst" : a.title.replace(/^(Heute|Morgen|Übermorgen) /, "")} ${new Date(`${a.date}T12:00:00`).toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit" })}`;
   const existing = data.orders.find((o) => o.title === title && !isTerminal(o));
+  // Mit Winterdienst-Kontrolle: direkt dorthin, mit Nachweis (wann, wer, was gestreut). Sonst wie bisher ein Auftrag.
+  const winterPlan = can(me.role, "control.run") ? data.plans.find((p) => p.kind === "winter" && p.active) : undefined;
   const [error, setError] = useState<string | null>(null);
   const target = data.locations.find((l) => l.type === "zone" && !l.archivedAt) ?? data.locations.find((l) => l.type === "site" && !l.archivedAt);
   const create = async () => {
@@ -224,7 +246,11 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
       {open && (
         <div className="pb-3 pl-5">
           <p>{a.detail}. {a.suggestion}.</p>
-          {existing ? (
+          {(a.kind === "snow" || a.kind === "frost") && winterPlan ? (
+            <Link href={`/kontrollen/durchfuehren?id=${winterPlan.id}`} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-4 font-semibold text-[#0A2724]">
+              Winterdienst starten<Icon name="arrow-right" size={16} />
+            </Link>
+          ) : existing ? (
             <Link href={`/auftraege/detail?id=${existing.id}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-stage-text underline underline-offset-4">Zum Auftrag<Icon name="arrow-right" size={16} /></Link>
           ) : can(me.role, "issue.triage") && target ? (
             <button type="button" onClick={() => void create()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-stage-line px-4 font-semibold text-stage-text hover:bg-stage-2">

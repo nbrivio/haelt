@@ -2,14 +2,20 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { can, intervalLabel, type ControlResultValue, type WorkOrder } from "@a-real/domain";
+import { can, fmtNumber, intervalLabel, valueHint, type ControlResultValue, type WorkOrder } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, locationCode, locationPath } from "@/lib/format";
 import { preparePhoto } from "@/lib/photo";
 import { PhotoField } from "@/components/photo-field";
 import { BackLink, Button, Code, cx, Empty, Field, Icon, inputCls, LinkButton, Loading } from "@/components/ui";
 
-type Answer = { result: ControlResultValue; note: string };
+type Answer = { result: ControlResultValue; note: string; value?: string };
+/** Zahl wie auf dem Zähler: «12'345,6» oder «12345.6». */
+const parseNumber = (s: string | undefined): number | null => {
+  const t = (s ?? "").replace(/['’\s]/g, "").replace(",", ".");
+  if (!/^-?\d+(\.\d+)?$/.test(t)) return null;
+  return Number(t);
+};
 const draftKey = (id: string) => `a-real.kontrolle.${id}`;
 
 /**
@@ -20,7 +26,7 @@ const draftKey = (id: string) => `a-real.kontrolle.${id}`;
 function Run() {
   const id = useSearchParams().get("id") ?? "";
   const { repo, me, refresh } = useApp();
-  const data = useData(async (r) => ({ plan: await r.controlPlan(id), locations: await r.locations() }), [id]);
+  const data = useData(async (r) => ({ plan: await r.controlPlan(id), locations: await r.locations(), last: (await r.controlRuns(id))[0] ?? null }), [id]);
   const [answers, setAnswers] = useState<Record<string, Answer>>(() => {
     if (typeof window === "undefined") return {};
     try { return JSON.parse(sessionStorage.getItem(draftKey(id)) ?? "{}") as Record<string, Answer>; } catch { return {}; }
@@ -33,12 +39,17 @@ function Run() {
   useEffect(() => { if (!done) sessionStorage.setItem(draftKey(id), JSON.stringify(answers)); }, [answers, id, done]);
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
-  const { plan, locations } = data;
+  const { plan, locations, last } = data;
+  const lastValue = (itemId: string) => last?.results.find((r) => r.itemId === itemId)?.value ?? null;
   if (!plan) return <div className="p-4 md:p-8"><Empty title="Kontrolle nicht gefunden" action={<BackLink href="/kontrollen">Zu den Kontrollen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty></div>;
   if (!can(me.role, "control.run")) return <div className="p-4 md:p-8"><Empty title="Kontrollen führt die Hauswartung durch" action={<LinkButton href="/meldungen/neu" variant="primary">Melden</LinkButton>} /></div>;
 
   const items = plan.items;
-  const firstOpen = items.findIndex((it) => !answers[it.id] || (answers[it.id]!.result === "defect" && !answers[it.id]!.note.trim()));
+  const incomplete = (x: (typeof items)[number]) => {
+    const r = answers[x.id];
+    return !r || (r.result === "defect" && !r.note.trim()) || (x.type === "number" && r.result === "ok" && parseNumber(r.value) === null);
+  };
+  const firstOpen = items.findIndex(incomplete);
   const current = step ?? (firstOpen === -1 ? items.length : firstOpen);
   const answered = items.filter((it) => answers[it.id]).length;
   const defects = items.filter((it) => answers[it.id]?.result === "defect");
@@ -89,7 +100,7 @@ function Run() {
     setBusy(true); setError(null);
     try {
       const results = await Promise.all(items.map(async (it) => ({
-        itemId: it.id, result: answers[it.id]!.result, note: answers[it.id]!.note || null,
+        itemId: it.id, result: answers[it.id]!.result, note: answers[it.id]!.note || null, value: it.type === "number" && answers[it.id]!.result === "ok" ? parseNumber(answers[it.id]!.value) : null,
         photos: answers[it.id]!.result === "defect" ? await Promise.all((photos[it.id] ?? []).map((f) => preparePhoto(f))) : [],
       })));
       const res = await repo.completeControl(plan.id, plan.version, results, me);
@@ -142,7 +153,32 @@ function Run() {
             <h1 className={cx(title, "mt-6 max-w-4xl")}>{it.text}</h1>
             {it.hint && <p className="mt-4 max-w-2xl text-[17px] text-stage-muted">{it.hint}</p>}
 
-            {a?.result === "defect" ? (
+            {it.type === "number" && a?.result !== "defect" ? (() => {
+              const v = parseNumber(a?.value);
+              const prev = lastValue(it.id);
+              const warn = valueHint(it, v, prev, plan.kind);
+              return (
+                <div className="mt-8 max-w-2xl motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
+                  <label className="block">
+                    <span className="sr-only">{it.text}{it.unit ? ` in ${it.unit}` : ""}</span>
+                    <span className="flex items-baseline gap-3 border-b-2 border-stage-line pb-2 focus-within:border-lime">
+                      <input inputMode="decimal" autoComplete="off" autoFocus value={a?.value ?? ""} placeholder={prev !== null ? fmtNumber(prev) : "0"}
+                        onChange={(e) => set(it.id, { result: "ok", note: "", value: e.target.value })}
+                        onKeyDown={(e) => { if (e.key === "Enter" && v !== null) go(null); }}
+                        className="tnum min-w-0 flex-1 bg-transparent font-display text-[56px] font-light leading-none tracking-[-0.03em] text-stage-text outline-none placeholder:text-stage-line lg:text-[72px]" />
+                      {it.unit && <span className="shrink-0 text-[22px] text-stage-muted">{it.unit}</span>}
+                    </span>
+                  </label>
+                  <p className="mt-3 text-[15px] text-stage-muted">{prev !== null ? `Letztes Mal: ${fmtNumber(prev)}${it.unit ? ` ${it.unit}` : ""}${last ? `, ${fmtDateTime(last.finishedAt)}` : ""}` : "Erster Wert für diesen Punkt."}</p>
+                  {warn && <p role="status" className="mt-2 flex items-center gap-2 text-[15px] font-semibold text-hazard"><Icon name="alert" size={16} />{warn}</p>}
+                  <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+                    <button type="button" disabled={v === null} onClick={() => go(null)} className={cx(lime, "sm:min-w-64")}>Weiter<Icon name="arrow-right" size={20} /></button>
+                    <button type="button" onClick={() => choose("defect")} className={ghost}><span className="h-2 w-2 rounded-full bg-hazard" aria-hidden />Mangel</button>
+                    <button type="button" onClick={() => choose("na")} aria-pressed={a?.result === "na"} className={cx("inline-flex min-h-12 items-center justify-center rounded-full px-5 text-[15px] hover:text-stage-text", a?.result === "na" ? "text-stage-text underline underline-offset-4" : "text-stage-muted")}>Trifft nicht zu</button>
+                  </div>
+                </div>
+              );
+            })() : a?.result === "defect" ? (
               <div className="mt-8 max-w-2xl rounded-lg bg-canvas p-5 text-ink motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] lg:p-8">
                 <Field label="Mangel" hint={it.critical ? "Wird kritischer Auftrag: Abschluss mit Foto und zweiter Person." : "Wird Auftrag, Priorität Hoch."}>
                   <textarea className={cx(inputCls, "text-[17px]")} rows={2} value={a.note} onChange={(e) => set(it.id, { result: "defect", note: e.target.value })} placeholder="z. B. Netz am Kletterturm eingerissen" autoFocus />
@@ -207,7 +243,7 @@ function Run() {
                     {r && (
                       <span className={cx("mt-1 flex items-start gap-2 text-[14px]", r.result === "defect" ? "font-semibold text-danger" : "text-muted")}>
                         {r.result !== "na" && <Icon name={r.result === "defect" ? "alert" : "check"} size={16} className={cx("mt-0.5", r.result === "ok" && "text-success")} />}
-                        {r.result === "defect" ? `Mangel${r.note.trim() ? ` · ${r.note.trim()}` : ""}` : resultText(r.result)}
+                        {r.result === "defect" ? `Mangel${r.note.trim() ? ` · ${r.note.trim()}` : ""}` : x.type === "number" && r.result === "ok" ? (parseNumber(r.value) !== null ? `${fmtNumber(parseNumber(r.value)!)}${x.unit ? ` ${x.unit}` : ""}` : "Zahl fehlt") : resultText(r.result)}
                       </span>
                     )}
                     {!r && x.critical && <span className="mt-1 block text-[14px] text-muted">Sicherheit</span>}

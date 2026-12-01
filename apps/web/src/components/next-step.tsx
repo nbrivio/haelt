@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { actionLabel, type Member, type OrderAction, type WorkOrder } from "@a-real/domain";
+import { actionLabel, dueAtFor, type Contact, type Member, type OrderAction, type StockItem, type WorkOrder } from "@a-real/domain";
+import Link from "next/link";
 import { primaryAction, prompts } from "@/lib/next";
 import { initials } from "./shell";
 import { PhotoField } from "./photo-field";
@@ -16,9 +17,15 @@ const icons: Record<ActionType, IconName> = {
  * Nächster Schritt: genau eine Hauptaktion, gross und eindeutig. Weitere Schritte ruhig daneben.
  * Schritte mit Text stellen ihre eigene Frage, statt alles in ein Feld «Notiz» zu schreiben.
  */
-export function NextStep({ order, actions, busy, error, members, meId, lead, run, hero = false }: {
+export function NextStep({ order, actions, busy, error, members, meId, lead, run, hero = false, contacts = [], stock = [], dayEnd, takeMaterial }: {
   order: WorkOrder; actions: ActionType[]; busy: boolean; error: string | null; members: Member[]; meId: string; lead: boolean;
   run(a: OrderAction, files?: File[]): Promise<boolean>;
+  /** Fachfirmen für «Wartet auf Firma», passende zuerst. */
+  contacts?: Contact[];
+  /** Verbrauchsmaterial für «Was hast du gebraucht?» (freiwillig). */
+  stock?: StockItem[];
+  dayEnd?: string | null;
+  takeMaterial?(used: { itemId: string; amount: number }[]): Promise<void>;
   /** «Heute»: Starten und Übernehmen stehen schon oben auf der Fläche. */
   hero?: boolean;
 }) {
@@ -28,12 +35,15 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
   const [mode, setMode] = useState<ActionType | null>(direct);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [firm, setFirm] = useState<string | null>(null);
+  const [until, setUntil] = useState<string | null>(null);
+  const [used, setUsed] = useState<Record<string, number>>({});
   const critical = order.priority === "critical";
   const primary = primaryAction(actions, order);
   // Kritisch: «Abschliessen» ist nie direkt möglich; die Statusmaschine verlangt die Prüfung.
   const secondary = actions.filter((a) => a !== primary && !(critical && a === "complete"));
 
-  const close = () => { setMode(null); setText(""); setFiles([]); };
+  const close = () => { setMode(null); setText(""); setFiles([]); setFirm(null); setUntil(null); setUsed({}); };
   const trigger = (a: ActionType) => {
     if (prompts[a]) { setMode(a); return; }
     if (a === "assign") { void run({ type: "assign", ownerId: meId }); return; }
@@ -42,8 +52,13 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
   const confirm = async () => {
     if (!mode) return;
     const t = text.trim();
-    const action: OrderAction = mode === "submit" ? { type: "submit", summary: t } : mode === "complete" ? { type: "complete", summary: t } : ({ type: mode, reason: t } as OrderAction);
-    if (await run(action, mode === "submit" ? files : [])) close();
+    const action: OrderAction = mode === "submit" ? { type: "submit", summary: t } : mode === "complete" ? { type: "complete", summary: t }
+      : mode === "block" ? { type: "block", reason: t, contactId: firm, until } : ({ type: mode, reason: t } as OrderAction);
+    const material = Object.entries(used).filter(([, n]) => n > 0).map(([itemId, amount]) => ({ itemId, amount }));
+    if (await run(action, mode === "submit" ? files : [])) {
+      if (material.length && takeMaterial) await takeMaterial(material);
+      close();
+    }
   };
 
   if (mode) {
@@ -63,6 +78,54 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
               <button key={q} type="button" aria-pressed={text === q} onClick={() => setText(text === q ? "" : q)}
                 className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", text === q ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{q}</button>
             ))}
+          </div>
+        )}
+        {mode === "block" && (
+          <div className="-mt-2 mb-5">
+            <p className="mb-2 text-[15px] font-semibold">Wartet auf eine Firma? <span className="font-normal text-muted">freiwillig</span></p>
+            {contacts.length === 0 ? (
+              <p className="text-[14px] text-muted">Noch keine Firmen erfasst. <Link href="/firmen" className="font-semibold text-ink underline underline-offset-4">Firma erfassen</Link></p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Firma">
+                {contacts.slice(0, 8).map((c) => (
+                  <button key={c.id} type="button" role="radio" aria-checked={firm === c.id} onClick={() => { setFirm(firm === c.id ? null : c.id); if (!text.trim()) setText(`Wartet auf ${c.name}`); }}
+                    className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold", firm === c.id ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>
+                    {c.name}{c.trade ? <span className="ml-1 font-normal opacity-70">· {c.trade}</span> : null}
+                  </button>
+                ))}
+              </div>
+            )}
+            {firm && (
+              <div className="mt-3">
+                <p className="mb-2 text-[14px] text-muted">Zugesagt bis: danach steht der Auftrag wieder in «Heute» mit «nachfragen».</p>
+                <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Zugesagt bis">
+                  {([["tomorrow", "Morgen"], ["week", "Bis Freitag"], ["next", "Nächste Woche"]] as const).map(([k, l]) => {
+                    const v = k === "next" ? (() => { const d = new Date(dueAtFor("week", new Date(), dayEnd)!); d.setDate(d.getDate() + 7); return d.toISOString(); })() : dueAtFor(k, new Date(), dayEnd);
+                    const on = !!until && !!v && until.slice(0, 10) === v.slice(0, 10);
+                    return <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setUntil(on ? null : v)}
+                      className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{l}</button>;
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+        {(mode === "complete" || mode === "submit") && stock.length > 0 && takeMaterial && (
+          <div className="mb-5">
+            <p className="mb-2 text-[15px] font-semibold">Was hast du gebraucht? <span className="font-normal text-muted">freiwillig</span></p>
+            <ul className="flex flex-wrap gap-1.5">
+              {stock.slice(0, 8).map((i) => {
+                const n = used[i.id] ?? 0;
+                return (
+                  <li key={i.id} className={cx("inline-flex min-h-11 items-center rounded-full border text-[14px]", n ? "border-primary" : "border-control")}>
+                    <button type="button" onClick={() => setUsed({ ...used, [i.id]: n + 1 })} className="inline-flex min-h-11 items-center gap-1.5 pl-3.5 pr-2 font-semibold" aria-label={`${i.name}: eins mehr`}>
+                      {n > 0 && <span className="tnum">{n} ×</span>}{i.name}
+                    </button>
+                    {n > 0 && <button type="button" onClick={() => setUsed({ ...used, [i.id]: n - 1 })} className="grid h-11 w-9 place-items-center text-muted" aria-label={`${i.name}: eins weniger`}>−</button>}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         )}
         {p.photo && <PhotoField files={files} onChange={setFiles} label="Foto als Nachweis" optional={!needPhoto} required={needPhoto}
