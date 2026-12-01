@@ -472,6 +472,12 @@
     "backend": "postgres"
   },
 
+  // Server-Funktionen (ADR 0020, 0022): «sync» prüft die Anmeldung selbst bei Supabase Auth, «melden» ist ohne Anmeldung.
+  "functions": {
+    "sync": { "verify_jwt": false },
+    "melden": { "verify_jwt": false }
+  },
+
   // Experimental features may be deprecated any time
   "experimental": {
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
