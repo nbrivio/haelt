@@ -31,7 +31,7 @@ export default function LagerPage() {
           </span>
           <span className="shrink-0 text-right">
             <span className={cx("tnum block font-display text-[32px] font-light leading-none", st !== "ok" && "text-danger")}>{fmtNumber(i.quantity)}</span>
-            <span className={cx("mt-1 block text-[13px]", st === "ok" ? "text-muted" : "font-semibold text-danger")}>{st === "ok" ? i.unit : stockStateLabel[st]}</span>
+            <span className={cx("mt-1 block text-[13px]", st === "ok" ? "text-muted" : "font-semibold text-danger")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
           </span>
         </button>
       </li>
