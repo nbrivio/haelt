@@ -1,0 +1,52 @@
+name: Seite
+
+# Veröffentlicht die App auf GitHub Pages (a-real.ryse-solutions.ch), ADR 0019.
+# Nur nach bestandener Prüfung; die öffentlichen Supabase-Werte stehen hier, weil sie ohnehin im ausgelieferten Build stehen.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://rzsnrimdxcfwtmjzwqmb.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_hG-1MVcMlXN9RxzpqXFlsA_RgPckuYM
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/web/out
+
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,6 +1,6 @@
 # ADR 0018: Zugang vor der App (ein Benutzername, ein Passwort)
 
-Datum: 28.11.2026 · Status: angenommen · Übergang; wird durch ADR 0019 (Anmeldung über Supabase) ersetzt
+Datum: 28.11.2026 · Status: ersetzt durch ADR 0019 (01.12.2026)
 
 ## Anlass
 

@@ -1,6 +1,6 @@
 # ADR 0019: Supabase als Server, Auslieferung über GitHub Pages
 
-Datum: 01.12.2026 · Status: angenommen · ersetzt ADR 0018, sobald die Anmeldung über Supabase in der App ist
+Datum: 01.12.2026 · Status: angenommen · ersetzt ADR 0018
 
 ## Anlass
 
@@ -30,6 +30,22 @@ Damit gibt es genau einen Schreibweg und keine zweite, in SQL nachgebaute Gesch�
 **Zweites Netz in der Datenbank.** Prüfregeln und Trigger halten das Wichtigste auch bei einem Fehler im Server: Version steigt genau um eins (sonst Konflikt), Kennung und Mandant sind unveränderlich, Verläufe (`order_events`, `asset_events`, `control_runs`, Fotos, Postausgang) lassen sich nicht ändern oder löschen, kritische Aufträge brauchen ein Foto und eine Prüfung durch eine andere Person.
 
 **Fotos** im privaten Speicher `fotos`, Pfad `<org_id>/<foto_id>`, höchstens 10 MB, nur JPEG, WebP, PNG. Hochladen nur in den eigenen Mandanten, ändern und löschen nur der Server, ausgeliefert über signierte Adressen.
+
+## Anmeldung in der App (umgesetzt 01.12.)
+
+- `/login`: E-Mail und Passwort, geprüft von Supabase im Browser (`src/lib/auth.ts`). Ziel nach der Anmeldung nur innerhalb der App (`safeNext`).
+- Alle Seiten unter `app/(app)/` liegen hinter `AuthGate`: Bis feststeht, ob jemand angemeldet ist, zeigt die App nichts.
+- Ohne Netz öffnet die App mit einer früher gespeicherten Anmeldung, auch wenn sie abgelaufen ist. Lesen vom Server geht erst wieder mit gültiger Sitzung.
+- Ohne öffentliche Supabase-Werte: in der Entwicklung offen, im ausgelieferten Build gesperrt («Zugang nicht eingerichtet»).
+- Abmelden beendet die Sitzung auf dem Gerät; Erfasstes bleibt bis zur Synchronisation auf dem Gerät.
+- Gestaltung: links das Formular auf heller Fläche, rechts das Areal als 3D-Punktbild auf Tiefgrün (`components/areal-punkte.tsx`, Canvas ohne Zusatzbibliothek, langsame Kamerafahrt, steht bei «Bewegung reduzieren»). Auf dem Handy als Band über dem Formular.
+- «Wer arbeitet?» bleibt vorerst die Auswahl aus den Demo-Personen; die Zuordnung Konto → Person kommt mit der Synchronisation.
+
+## Auslieferung (umgesetzt 01.12.)
+
+- `output: "export"`; `cacheComponents` und `partialPrefetching` sind mit dem Export nicht vereinbar und entfallen. Manifest als feste Datei (`public/manifest.webmanifest`).
+- CSP als Meta-Tag, wirksam (`src/lib/csp.ts`), inklusive Supabase in `connect-src`.
+- `.github/workflows/seite.yml`: bei jedem Push auf `main` Tests, Typen, Build, dann Veröffentlichung auf Pages. Quelle in den Pages-Einstellungen: «GitHub Actions».
 
 ## Geprüft
 

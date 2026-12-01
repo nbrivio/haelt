@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { roleLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
+import { signOut } from "@/lib/auth";
 import { CommandProvider, useCommand } from "./command";
 import { FeedbackSheet } from "./feedback";
 import { OfflineBar, OfflineReady } from "./offline";
@@ -156,10 +157,8 @@ export function Profile({ className }: { className?: string }) {
               <Icon name="settings" size={20} />Team und Gerät
               {n > 0 && <span className="ml-auto flex items-center gap-1 text-[13px] font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
             </Link>
-            {/* Zugang zur App beenden (ADR 0018). Erfasstes bleibt auf dem Gerät. */}
-            <form method="post" action="/api/logout">
-              <button type="submit" className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
-            </form>
+            {/* Anmeldung auf diesem Gerät beenden (ADR 0019). Erfasstes bleibt auf dem Gerät. */}
+            <button type="button" onClick={async () => { setOpen(null); await signOut(); window.location.replace("/login"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
           </div>
         </Sheet>
       )}

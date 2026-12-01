@@ -49,11 +49,15 @@ npx supabase@latest config push
 
 Danach im Dashboard unter **Advisors** Security und Performance prüfen.
 
-## Erstes Areal anlegen
+## Konto für die Anmeldung anlegen
 
-Bis es die Einrichtung in der App gibt, mit dem Dienstschlüssel (nie im Client, nie im Repo):
-1. Person unter **Authentication → Users → Add user** anlegen (E-Mail, «Auto confirm»).
-2. Mandant in `organizations`, Person in `members` mit `user_id` und Rolle `lead`.
+Selbstregistrierung ist aus. Konten legt die Leitung an, zum Start im Dashboard:
+
+1. **Authentication → Users → Add user → Create new user**
+2. E-Mail und Passwort (mindestens 12 Zeichen, Gross- und Kleinbuchstaben, Ziffern), **«Auto Confirm User»** an. So braucht es keinen E-Mail-Versand.
+3. Mit diesen Angaben unter `a-real.ryse-solutions.ch/login` anmelden.
+
+Für das erste echte Areal kommen später der Mandant in `organizations` und die Person in `members` (mit `user_id`, Rolle `lead`) dazu; bis zur Synchronisation arbeitet die App mit den Daten auf dem Gerät.
 
 ## Schlüssel
 
