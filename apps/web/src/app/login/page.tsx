@@ -58,37 +58,44 @@ function Form() {
         </button>
       </div>
       <p className="flex items-start gap-2 text-[14px] leading-snug text-muted">
-        <Icon name="key" size={16} className="mt-0.5" />
+        <span aria-hidden className="font-mono">↳</span>
         <span>Kein Konto? Die Leitung deines Teams richtet es ein.</span>
       </p>
     </form>
   );
 }
 
+/** Gestrichelte Hilfslinie wie auf einem Plan. */
+const dash = "border-dashed border-ink/15 dark:border-concrete/15";
+
 export default function LoginPage() {
   return (
     <main className="min-h-dvh bg-canvas text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-4 lg:p-4">
       {/* Bild: auf dem Handy oben als Band, ab Desktop rechts als grosse Fläche */}
-      <section aria-label="Areal" className="relative order-2 h-[34dvh] min-h-60 overflow-hidden bg-stage lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:rounded-[20px]">
+      <section aria-label="Areal" className="relative order-2 h-[36dvh] min-h-64 overflow-hidden bg-stage lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:rounded-[20px]">
         <ArealPunkte className="absolute inset-0 h-full w-full" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden items-end bg-gradient-to-t from-stage from-30% to-transparent pt-24 lg:flex justify-between gap-4 p-5 font-mono text-[12px] uppercase tracking-[0.08em] text-stage-muted lg:p-8">
-          <span>Dein ganzes Areal. Ein System.</span>
-          <span>Demo-Areal</span>
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden items-end justify-between gap-4 bg-gradient-to-t from-stage from-30% to-transparent p-8 pt-24 font-mono text-[12px] uppercase tracking-[0.08em] text-stage-muted lg:flex">
+          <span>47.5002 N · 9.3972 E</span>
+          <span>Demo-Areal, schematisch</span>
         </div>
       </section>
 
-      <div className="order-1 mx-auto flex w-full max-w-[34rem] flex-col px-6 pb-[max(env(safe-area-inset-bottom),32px)] pt-[max(env(safe-area-inset-top),24px)] lg:min-h-[calc(100dvh-2rem)] lg:px-12 lg:py-10">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={104} height={29} className="dark:hidden" />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/logos/wordmark-concrete.svg" alt="" width={104} height={29} className="hidden dark:block" />
+      <div className={`relative order-1 mx-auto flex w-full max-w-[36rem] flex-col pb-[max(env(safe-area-inset-bottom),32px)] pt-[max(env(safe-area-inset-top),24px)] lg:min-h-[calc(100dvh-2rem)] lg:border-x lg:py-10 ${dash}`}>
+        <div className={`border-b px-6 pb-6 lg:px-12 ${dash}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={104} height={29} className="dark:hidden" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/logos/wordmark-concrete.svg" alt="" width={104} height={29} className="hidden dark:block" />
+        </div>
 
-        <div className="mt-10 lg:my-auto">
-          <p className="font-mono text-[13px] text-muted">Zugang</p>
-          <h1 className="mt-3 font-display text-[48px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[72px]">Anmelden</h1>
+        <div className="mt-10 px-6 lg:my-auto lg:px-12">
+          <p className="flex items-center gap-2 font-mono text-[13px] text-muted"><span aria-hidden className="h-2 w-2 bg-ground dark:bg-lime" />Zugang</p>
+          <h1 className="mt-4 font-display text-[48px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[72px]">Anmelden</h1>
           <p className="mt-5 max-w-sm text-[17px] leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
           <Suspense fallback={null}><Form /></Suspense>
         </div>
+
+        <div className={`mt-12 hidden border-t px-6 pt-6 font-mono text-[12px] text-muted lg:block lg:px-12 ${dash}`}>a-real.ryse-solutions.ch</div>
       </div>
     </main>
   );

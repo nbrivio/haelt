@@ -123,6 +123,47 @@ function scene(): Pt[] {
   return out.map((q) => ({ ...q, p: [q.p[0] - w / 2, q.p[1] - d / 2, q.p[2]] as V3, g: 0.78 + 0.44 * hash(q.p[0] * 1.7 + q.p[2], q.p[1] * 1.3 - q.p[2]) }));
 }
 
+const INK = "rgba(164,198,188,0.95)", LINE = "rgba(125,232,195,0.75)", SOFT = "rgba(125,232,195,0.35)";
+const tops = (() => {
+  const { w, d } = demoSchematicBounds;
+  return Object.entries(demoSchematic).filter(([, s]) => s.h > 0).map(([id, s]) => {
+    const xs = s.poly.map((p) => p[0]), ys = s.poly.map((p) => p[1]);
+    return { code: id.toUpperCase(), p: [(Math.min(...xs) + Math.max(...xs)) / 2 - w / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - d / 2, s.h] as V3 };
+  });
+})();
+
+/** Planzeichen über dem Punktbild: Gebäudecodes mit Führungslinie, Nordpfeil (dreht mit), Massstab. */
+function overlay(ctx: CanvasRenderingContext2D, W: number, H: number, pr: (p: V3) => [number, number], k0: number) {
+  ctx.lineWidth = 1;
+  ctx.font = "500 11px 'Red Hat Mono Variable', ui-monospace, monospace";
+  ctx.textBaseline = "middle";
+  for (const t of tops) {
+    const a = pr(t.p), b = pr([t.p[0], t.p[1], t.p[2] + 7]);
+    ctx.strokeStyle = SOFT; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    const tw = ctx.measureText(t.code).width;
+    ctx.fillStyle = "rgba(10,39,36,0.92)"; ctx.fillRect(b[0] - tw / 2 - 6, b[1] - 9, tw + 12, 18);
+    ctx.strokeStyle = SOFT; ctx.strokeRect(b[0] - tw / 2 - 5.5, b[1] - 8.5, tw + 11, 17);
+    ctx.fillStyle = INK; ctx.fillText(t.code, b[0] - tw / 2, b[1] + 0.5);
+  }
+  const pad = Math.max(20, Math.min(32, W * 0.045));
+  const nx = W - pad - 14, ny = pad + 18;
+  const o = pr([0, 0, 0]), n = pr([0, -10, 0]);
+  ctx.save(); ctx.translate(nx, ny); ctx.rotate(Math.atan2(n[1] - o[1], n[0] - o[0]) + Math.PI / 2);
+  ctx.strokeStyle = LINE; ctx.fillStyle = LINE;
+  ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 13); ctx.lineTo(0, -13); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(-5, 3); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(5, 3); ctx.lineTo(0, 0); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = INK; ctx.textAlign = "center"; ctx.fillText("N", nx, ny + 25); ctx.textAlign = "left";
+  const m = 10 * k0, sx = pad, sy = pad + 26;
+  ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 2 * m, sy);
+  for (const i of [0, 1, 2]) { ctx.moveTo(sx + i * m, sy - 4); ctx.lineTo(sx + i * m, sy + 4); }
+  ctx.stroke();
+  ctx.fillStyle = LINE; ctx.fillRect(sx, sy - 1.5, m, 3);
+  ctx.fillStyle = INK; ctx.fillText("0", sx - 3, sy - 12); ctx.fillText("10", sx + m - 6, sy - 12); ctx.fillText("20 m", sx + 2 * m - 6, sy - 12);
+}
+
 export function ArealPunkte({ className }: { className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -190,6 +231,11 @@ export function ArealPunkte({ className }: { className?: string }) {
         ctx.arc(sx[i]!, sy[i]!, size[i]!, 0, Math.PI * 2);
         ctx.fill();
       }
+      overlay(ctx, W, H, (p: V3) => {
+        const z = p[2] - lift, rx = p[0] * cy - p[1] * syw, ry = p[0] * syw + p[1] * cy;
+        const depth = dist + ry * cp - z * sp, k = focal / depth;
+        return [W / 2 + rx * k, H * (W > H ? 0.54 : 0.47) - (ry * sp + z * cp) * k];
+      }, focal / dist);
     };
     // Schleife nur, solange das Bild zu sehen ist; ein Bild wird immer gezeichnet.
     const loop = (now: number) => {

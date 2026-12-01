@@ -38,7 +38,7 @@ Damit gibt es genau einen Schreibweg und keine zweite, in SQL nachgebaute Gesch�
 - Ohne Netz öffnet die App mit einer früher gespeicherten Anmeldung, auch wenn sie abgelaufen ist. Lesen vom Server geht erst wieder mit gültiger Sitzung.
 - Ohne öffentliche Supabase-Werte: in der Entwicklung offen, im ausgelieferten Build gesperrt («Zugang nicht eingerichtet»).
 - Abmelden beendet die Sitzung auf dem Gerät; Erfasstes bleibt bis zur Synchronisation auf dem Gerät.
-- Gestaltung: links das Formular auf heller Fläche, rechts das Areal als 3D-Punktbild auf Tiefgrün (`components/areal-punkte.tsx`, Canvas ohne Zusatzbibliothek, langsame Kamerafahrt, steht bei «Bewegung reduzieren»). Auf dem Handy als Band über dem Formular.
+- Gestaltung (Benchmark Miter): links das Formular auf heller Fläche mit gestrichelten Hilfslinien als Seitenraster; rechts das Areal als 3D-Punktbild auf Tiefgrün mit Planzeichen: Gebäudecodes an Führungslinien, Nordpfeil (dreht mit der Kamera), Massstab, Koordinate (`components/areal-punkte.tsx`, Canvas ohne Zusatzbibliothek, langsame Kamerafahrt, steht bei «Bewegung reduzieren»). Auf dem Handy als Band über dem Formular. Eine reine Linienfassung wurde verglichen und verworfen: das Punktbild hat mehr Charakter.
 - «Wer arbeitet?» bleibt vorerst die Auswahl aus den Demo-Personen; die Zuordnung Konto → Person kommt mit der Synchronisation.
 
 ## Auslieferung (umgesetzt 01.12.)
