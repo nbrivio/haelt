@@ -2,7 +2,7 @@ import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 import {
   Command as CommandSchema, execute, fail, idsFor, insertedIds, touchedIds,
   type Absence, type AbsenceDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
-  type ControlPlan, type ControlPlanDraft, type ControlRun, type EntityKind, type EntityMap, type Issue, type IssueDraft, type Location, type Member, type NewOrderDraft,
+  type ControlPlan, type ControlPlanDraft, type ControlRun, type EntityKind, type EntityMap, type Issue, type IssueDraft, type Location, type LocationInput, type LocationPatch, type Member, type NewOrderDraft,
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
@@ -223,10 +223,14 @@ export class LocalRepository implements Repository {
   setLocationAliases(locationId: string, expectedVersion: number, aliases: string[], actor: Member) {
     return this.run<Location>(() => ({ type: "location.aliases", locationId, expectedVersion, aliases }), actor);
   }
+  createLocation(input: LocationInput, actor: Member) { return this.run<Location>(() => ({ type: "location.create", input }), actor); }
+  updateLocation(locationId: string, expectedVersion: number, patch: LocationPatch, actor: Member) {
+    return this.run<Location>(() => ({ type: "location.update", locationId, expectedVersion, patch }), actor);
+  }
   setReportToken(locationId: string, expectedVersion: number, enabled: boolean, actor: Member) {
     return this.run<Location>(() => ({ type: "location.reportToken", locationId, expectedVersion, token: enabled ? newQrToken(28) : null }), actor);
   }
-  async updateOrg(patch: { dayEnd?: string }, actor: Member) {
+  async updateOrg(patch: { dayEnd?: string; name?: string }, actor: Member) {
     if (patch.dayEnd !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.dayEnd)) return fail<Organization>("validation", "Uhrzeit im Format HH:MM.");
     const org = await this.org();
     return this.run<Organization>(() => ({ type: "org.settings", expectedVersion: org.version, ...patch }), actor);

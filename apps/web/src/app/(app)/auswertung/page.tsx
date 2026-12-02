@@ -22,10 +22,11 @@ function Auswertung() {
   const future = next > thisMonth();
   return (
     <>
-      <PageHeader title="Auswertung" eyebrow={<span className="flex items-center gap-1">
+      <PageHeader title="Auswertung" eyebrow={<span className="inline-flex items-center gap-1 rounded-full border border-line p-0.5">
         <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-right" size={16} className="rotate-180" /></Link>
-        <span className="min-w-36 text-center text-[15px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
-        {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link> : <span className="w-9" />}
+        <span className="min-w-40 text-center text-[15px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
+        {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
+          : <span className="grid h-9 w-9 place-items-center text-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
       </span>}>
         <LinkButton href={`/auswertung/rapport?m=${month}`} variant="primary"><Icon name="export" size={20} />Monatsrapport</LinkButton>
       </PageHeader>

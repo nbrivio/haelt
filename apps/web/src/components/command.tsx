@@ -61,6 +61,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "n-lager", group: "Springen", label: "Lager", meta: "Verbrauchsmaterial, Nachbestellen", icon: "equipment", href: "/lager", keywords: "material bestand nachbestellen wc papier salz" },
       ...(can(me.role, "report.view") ? [{ id: "n-auswertung", group: "Springen", label: "Auswertung", meta: "Monat, Rapport als PDF", icon: "report" as const, href: "/auswertung", keywords: "rapport monat statistik pdf gemeinde schulleitung" }] : []),
       ...(can(me.role, "location.qr") ? [{ id: "n-qr", group: "Springen", label: "QR für Meldungen", meta: "Lehrpersonen melden ohne Konto", icon: "qr" as const, href: "/areal/qr", keywords: "lehrer melden tür etikett aussen" }] : []),
+      ...(can(me.role, "location.edit") ? [{ id: "n-verwalten", group: "Springen", label: "Areal verwalten", meta: "Adresse, Gebäude, Räume", icon: "areal" as const, href: "/areal/verwalten", keywords: "raum gebäude adresse lage ort anlegen umbenennen archivieren" }] : []),
       { id: "n-team", group: "Springen", label: "Team", icon: "users", href: "/team", keywords: "personen rolle wechseln" },
     ];
     if (!data) return out;

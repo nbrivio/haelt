@@ -1,6 +1,6 @@
 import type {
   Absence, AbsenceDraft, Asset, AssetDraft, AssetEvent, AssetLife, Command, Condition, Contact, ContactDraft, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun,
-  EntityKind, Issue, IssueDraft, Location, Member, NewOrderDraft, OrderAction, OrderDraft, OrderEvent, Organization, Repeat, Result, SiteDraft, StockItem, StockItemDraft,
+  EntityKind, Issue, LocationInput, LocationPatch, IssueDraft, Location, Member, NewOrderDraft, OrderAction, OrderDraft, OrderEvent, Organization, Repeat, Result, SiteDraft, StockItem, StockItemDraft,
   StockMovement, WorkOrder,
 } from "@a-real/domain";
 
@@ -51,10 +51,14 @@ export interface Repository {
   createSite(draft: SiteDraft, actor: Member): Promise<Result<{ site: Location; children: Location[] }>>;
   /** Rufnamen eines Orts setzen (wie das Team ihn nennt). Leitung und Hauswartung. */
   setLocationAliases(locationId: string, expectedVersion: number, aliases: string[], actor: Member): Promise<Result<Location>>;
+  /** Areal verwalten: Ort anlegen (Gebäude und Zonen: Leitung; Räume: auch Hauswartung). */
+  createLocation(input: LocationInput, actor: Member): Promise<Result<Location>>;
+  /** Ort ändern: Name, Code, Lage, Adresse, verschieben, archivieren. */
+  updateLocation(locationId: string, expectedVersion: number, patch: LocationPatch, actor: Member): Promise<Result<Location>>;
   /** QR für Meldungen von aussen an einem Ort ein- oder ausschalten. Nur Leitung. */
   setReportToken(locationId: string, expectedVersion: number, enabled: boolean, actor: Member): Promise<Result<Location>>;
   /** Einstellungen des Teams, z. B. Tagesende. Nur Leitung. */
-  updateOrg(patch: { dayEnd?: string }, actor: Member): Promise<Result<Organization>>;
+  updateOrg(patch: { dayEnd?: string; name?: string }, actor: Member): Promise<Result<Organization>>;
   assets(): Promise<Asset[]>;
   asset(id: string): Promise<Asset | undefined>;
   assetByToken(token: string): Promise<Asset | undefined>;

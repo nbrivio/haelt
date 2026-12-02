@@ -3,7 +3,7 @@ import { AssetDraft, AssetLife, EXTERNAL_MEMBER_ID, IssueDraft, type Asset, type
 import { transitionOrder, type OrderAction, type TransitionError } from "./transitions";
 import { conditionLabel } from "./labels";
 import { checkResults, ControlPlanDraft, nextDue, type ControlPlan, type ControlRun } from "./controls";
-import { validateSiteDraft, type SiteProblem } from "./site";
+import { checkPlacement, LocationInput, LocationPatch, validateSiteDraft, type SiteProblem } from "./site";
 import { cleanAliases } from "./search";
 import { dueAtFor } from "./days";
 import { AbsenceDraft, ContactDraft, nextRepeatDue, StockItemDraft, type Absence, type Contact, type StockItem, type StockMovement } from "./operations";
@@ -141,7 +141,63 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       const org = await store.get("org", store.orgId);
       if (!org) return fail("notFound");
       if (org.version !== cmd.expectedVersion) return fail("conflict", "Die Einstellungen wurden inzwischen geändert.");
-      return done(update("org", org, cmd.dayEnd !== undefined ? { dayEnd: cmd.dayEnd } : {}));
+      return done(update("org", org, { ...(cmd.dayEnd !== undefined ? { dayEnd: cmd.dayEnd } : {}), ...(cmd.name !== undefined ? { name: cmd.name.trim() } : {}) }));
+    }
+
+    case "location.create": {
+      const parsed = LocationInput.safeParse(cmd.input);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      // Gebäude und Aussenzonen gehören zur Leitung, Räume und Plätze darf auch die Hauswartung anlegen.
+      if (!allowed(d.type === "room" || d.type === "floor" ? "location.edit" : "site.configure")) return fail("forbidden");
+      const all = await store.find("location");
+      const problem = checkPlacement(d.type, d.code, d.parentId, all, null);
+      if (problem) return fail("validation", problem);
+      if (d.egid && all.some((l) => !l.archivedAt && l.egid === d.egid)) return fail("validation", "Dieses Gebäude ist bereits erfasst");
+      const loc = insert("location", {
+        ...base(), parentId: d.parentId, type: d.type, name: d.name, code: d.code.trim(), archivedAt: null,
+        egid: d.type === "building" ? d.egid ?? null : null, point: d.point ?? null, addresses: d.addresses ?? [],
+        geoSource: d.egid ? "gwr" : d.point ? "manual" : null, geoRetrievedAt: d.egid ? at : null, aliases: [], reportToken: null,
+      });
+      return done(loc);
+    }
+
+    case "location.update": {
+      const parsed = LocationPatch.safeParse(cmd.patch);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const p = parsed.data;
+      const loc = await location(cmd.locationId);
+      if (!loc) return fail("notFound");
+      if (!allowed(loc.type === "room" || loc.type === "floor" ? "location.edit" : "site.configure")) return fail("forbidden");
+      if (loc.version !== cmd.expectedVersion) return fail("conflict", "Der Ort wurde inzwischen geändert. Bitte neu laden.");
+      const all = await store.find("location");
+      if (p.archived === true && !loc.archivedAt) {
+        // Archivieren nur ohne Offenes: sonst verlieren Aufträge, Geräte oder Material ihren Ort.
+        const children = all.filter((l) => l.parentId === loc.id && !l.archivedAt).length;
+        const orders = (await store.find("order", "locationId", loc.id)).filter((o) => o.status !== "completed" && o.status !== "cancelled").length;
+        const assets = (await store.find("asset", "locationId", loc.id)).filter((a) => a.lifecycle !== "retired").length;
+        const plans = (await store.find("controlPlan", "locationId", loc.id)).filter((x) => x.active).length;
+        const stock = (await store.find("stockItem", "locationId", loc.id)).filter((x) => !x.archivedAt).length;
+        const parts = [children && `${children} Orte darin`, orders && `${orders} offene Aufträge`, assets && `${assets} Objekte`, plans && `${plans} Kontrollen`, stock && `${stock} Material`].filter(Boolean);
+        if (loc.type === "site") return fail("validation", "Das Areal selbst lässt sich nicht archivieren");
+        if (parts.length) return fail("validation", `Zuerst verschieben oder abschliessen: ${parts.join(", ")}`);
+        return done(update("location", loc, { archivedAt: at, reportToken: null }));
+      }
+      const code = p.code?.trim() ?? loc.code;
+      const parentId = p.parentId ?? loc.parentId;
+      if (p.code !== undefined || p.parentId !== undefined || p.archived === false) {
+        const problem = checkPlacement(loc.type, code, parentId, all, loc);
+        if (problem) return fail("validation", problem);
+      }
+      if (p.egid && all.some((l) => !l.archivedAt && l.id !== loc.id && l.egid === p.egid)) return fail("validation", "Dieses Gebäude ist bereits erfasst");
+      const next = update("location", loc, {
+        ...(p.name !== undefined ? { name: p.name } : {}), code, parentId,
+        ...(p.point !== undefined ? { point: p.point, geoSource: p.point ? (p.egid ?? loc.egid ? "gwr" : "manual") : null, geoRetrievedAt: p.point ? at : null } : {}),
+        ...(p.addresses !== undefined ? { addresses: p.addresses } : {}),
+        ...(p.egid !== undefined && loc.type === "building" ? { egid: p.egid } : {}),
+        ...(p.archived === false ? { archivedAt: null } : {}),
+      });
+      return done(next);
     }
 
     case "asset.create": {

@@ -170,6 +170,20 @@ describe("sync", () => {
     expect(handed[0]!.n).toBeGreaterThan(0);
   });
 
+  it("Areal verwalten: Raum anlegen und verschieben, Adresse des Areals, Code eindeutig, Rechte", async () => {
+    const r = await call("care", [op({ type: "location.create", input: { parentId: "b01", type: "room", name: "Werkraum", code: "B01-W" } }, "eeeeeeee-0000-4000-8000-000000000000")]);
+    expect(r.body.results[0]?.status).toBe("applied");
+    const dup = await call("care", [op({ type: "location.create", input: { parentId: "b01", type: "room", name: "X", code: "b01-w" } })]);
+    expect(dup.body.results[0]).toMatchObject({ status: "rejected", error: "validation" });
+    expect((await call("care", [op({ type: "location.create", input: { parentId: "site", type: "building", name: "Pavillon", code: "B9" } })])).body.results[0]).toMatchObject({ error: "forbidden" });
+    const [site] = await sql`select version from public.locations where org_id = 'org-a' and id = 'site'`;
+    const upd = await call("lead", [op({ type: "location.update", locationId: "site", expectedVersion: site!.version, patch: { addresses: ["St. Gallerstrasse 58, 9325 Roggwil TG"], point: { lat: 47.5002, lon: 9.3972 } } })]);
+    expect(upd.body.results[0]?.status).toBe("applied");
+    const [s2] = await sql`select addresses, lat, lon, geo_source from public.locations where org_id = 'org-a' and id = 'site'`;
+    expect(s2).toMatchObject({ addresses: ["St. Gallerstrasse 58, 9325 Roggwil TG"], geo_source: "manual" });
+    expect(Number(s2!.lat)).toBeCloseTo(47.5002);
+  });
+
   it("lehnt unbekannte Befehle und kaputte Eingaben ab, ohne abzustürzen", async () => {
     const r = await call("lead", [op({ type: "drop.table" }), { clientOperationId: "kaputt", at, command: {} }]);
     expect(r.body.results.map((x) => x.error)).toEqual(["validation", "validation"]);

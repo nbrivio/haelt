@@ -99,3 +99,52 @@ export function siteCodeFrom(place: string): string {
   const letters = place.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z]/g, "").toUpperCase();
   return letters.slice(0, 3) || "STO";
 }
+
+/**
+ * Areal verwalten (ADR 0024): einzelne Orte anlegen und ändern, nach dem Einrichten.
+ * Hierarchie: Areal → Gebäude oder Aussenzone → (Stockwerk →) Raum oder Platz.
+ */
+export const LocationInput = z.object({
+  parentId: z.string().min(1).nullable(),
+  type: z.enum(["building", "zone", "floor", "room"]),
+  name: z.string().trim().min(1, "Name fehlt").max(200),
+  code: z.string().trim().min(1, "Code fehlt").max(40).regex(/^[A-Za-z0-9][A-Za-z0-9._\-/]*$/, "Code nur mit Buchstaben, Ziffern, Punkt, Strich"),
+  egid: z.string().regex(/^[1-9]\d{0,8}$/).nullable().optional(),
+  point: z.object({ lat: z.number().min(45.7).max(47.9), lon: z.number().min(5.8).max(10.6) }).nullable().optional(),
+  addresses: z.array(z.string().trim().min(3).max(200)).max(20).optional(),
+});
+export type LocationInput = z.infer<typeof LocationInput>;
+
+export const LocationPatch = z.object({
+  name: z.string().trim().min(1, "Name fehlt").max(200).optional(),
+  code: z.string().trim().min(1, "Code fehlt").max(40).regex(/^[A-Za-z0-9][A-Za-z0-9._\-/]*$/, "Code nur mit Buchstaben, Ziffern, Punkt, Strich").optional(),
+  parentId: z.string().min(1).optional(),
+  point: z.object({ lat: z.number().min(45.7).max(47.9), lon: z.number().min(5.8).max(10.6) }).nullable().optional(),
+  addresses: z.array(z.string().trim().min(3).max(200)).max(20).optional(),
+  egid: z.string().regex(/^[1-9]\d{0,8}$/).nullable().optional(),
+  archived: z.boolean().optional(),
+});
+export type LocationPatch = z.infer<typeof LocationPatch>;
+
+const PARENTS: Record<LocationInput["type"], Location["type"][]> = {
+  building: ["site"], zone: ["site"], floor: ["building"], room: ["building", "floor", "zone"],
+};
+
+/** Prüft Code, Elternort und Kreise. `self` beim Ändern, sonst null. */
+export function checkPlacement(type: Location["type"], code: string, parentId: string | null, all: Location[], self: Location | null): string | null {
+  const live = all.filter((l) => !l.archivedAt && l.id !== self?.id);
+  if (live.some((l) => norm(l.code) === norm(code))) return `Code ${code} ist bereits vergeben`;
+  if (type === "site") return parentId === null ? null : "Ein Areal hat keinen übergeordneten Ort";
+  const parent = live.find((l) => l.id === parentId);
+  if (!parent) return "Übergeordneter Ort fehlt";
+  if (!PARENTS[type as LocationInput["type"]].includes(parent.type)) return "Dieser Ort passt dort nicht hin";
+  for (let p: Location | undefined = parent; p; p = all.find((l) => l.id === p!.parentId)) if (p.id === self?.id) return "Ein Ort kann nicht in sich selbst liegen";
+  return null;
+}
+
+/** Nächster Code für einen Raum: Gebäudecode plus laufende Nummer (B02-1, B02-2 …). */
+export function nextChildCode(parent: Pick<Location, "code">, taken: Iterable<string>): string {
+  const used = new Set(Array.from(taken, norm));
+  for (let i = 1; i < 1000; i++) { const c = `${parent.code}-${i}`; if (!used.has(norm(c))) return c; }
+  return `${parent.code}-${Date.now() % 10000}`;
+}

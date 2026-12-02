@@ -303,3 +303,33 @@ describe("Version 1.1: Der ganze Tag", () => {
     expect(await repo.createAbsence({ memberId: care.id, deputyId: care.id, startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 1000).toISOString(), note: null }, lead)).toMatchObject({ ok: false, error: "validation" });
   });
 });
+
+describe("Areal verwalten", () => {
+  it("Raum anlegen, umbenennen, verschieben; Codes bleiben eindeutig", async () => {
+    const r = val(await repo.createLocation({ parentId: "b02", type: "room", name: "Zimmer 199", code: "B02-199" }, care));
+    expect(r).toMatchObject({ parentId: "b02", type: "room", geoSource: null });
+    expect(await repo.createLocation({ parentId: "b02", type: "room", name: "Doppelt", code: "b02-199" }, care)).toMatchObject({ ok: false, error: "validation" });
+    const moved = val(await repo.updateLocation(r.id, r.version, { parentId: "b01", name: "Werkraum" }, care));
+    expect(moved).toMatchObject({ parentId: "b01", name: "Werkraum" });
+  });
+  it("Gebäude nur durch die Leitung; Raum kann nicht direkt ans Areal", async () => {
+    expect(await repo.createLocation({ parentId: "site", type: "building", name: "Pavillon", code: "B05" }, care)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await repo.createLocation({ parentId: "site", type: "room", name: "X", code: "X1" }, lead)).toMatchObject({ ok: false, error: "validation" });
+    const b = val(await repo.createLocation({ parentId: "site", type: "building", name: "Pavillon", code: "B05", point: { lat: 47.5, lon: 9.39 }, addresses: ["Musterweg 1, 9325 Roggwil"] }, lead));
+    expect(b).toMatchObject({ geoSource: "manual", point: { lat: 47.5, lon: 9.39 } });
+  });
+  it("Archivieren nur ohne Offenes, mit Grund", async () => {
+    const b04 = (await repo.locations()).find((l) => l.id === "b04")!;
+    const res = await repo.updateLocation(b04.id, b04.version, { archived: true }, lead);
+    expect(res).toMatchObject({ ok: false, error: "validation" });
+    expect(res.ok ? "" : res.message).toMatch(/Zuerst verschieben/);
+    const leer = val(await repo.createLocation({ parentId: "b01", type: "room", name: "Abstellraum", code: "B01-AR" }, care));
+    expect(val(await repo.updateLocation(leer.id, leer.version, { archived: true }, care)).archivedAt).not.toBeNull();
+  });
+  it("Adresse und Lage des Areals ändern", async () => {
+    const site = (await repo.locations()).find((l) => l.type === "site")!;
+    const s = val(await repo.updateLocation(site.id, site.version, { addresses: ["St. Gallerstrasse 58, 9325 Roggwil"], point: { lat: 47.5002, lon: 9.3972 } }, lead));
+    expect(s).toMatchObject({ addresses: ["St. Gallerstrasse 58, 9325 Roggwil"], point: { lat: 47.5002, lon: 9.3972 } });
+    expect(await repo.updateLocation(site.id, s.version, { name: "Neu" }, care)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+});

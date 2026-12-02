@@ -73,6 +73,7 @@ function Areal() {
         <LinkButton href="/lager" variant="secondary" className="min-h-11 text-[14px]"><Icon name="equipment" size={20} />Lager</LinkButton>
         <LinkButton href="/firmen" variant="secondary" className="min-h-11 text-[14px]"><Icon name="user" size={20} />Firmen</LinkButton>
         {mayConfigure && <LinkButton href="/areal/qr" variant="secondary" className="min-h-11 text-[14px]"><Icon name="qr" size={20} />QR für Meldungen</LinkButton>}
+        {can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="secondary" className="min-h-11 text-[14px]"><Icon name="edit" size={20} />Verwalten</LinkButton>}
       </nav>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>

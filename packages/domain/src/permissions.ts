@@ -16,7 +16,8 @@ export type Permission =
   | "stock.move"
   | "absence.manage"
   | "report.view"
-  | "location.qr";
+  | "location.qr"
+  | "location.edit";
 
 const MATRIX: Record<Permission, Role[]> = {
   "asset.create": ["lead", "caretaker"],
@@ -35,6 +36,8 @@ const MATRIX: Record<Permission, Role[]> = {
   "absence.manage": ["lead"],
   "report.view": ["lead"],
   "location.qr": ["lead"],
+  /** Räume und Plätze anlegen und ändern; Gebäude, Zonen und das Areal selbst bleiben bei der Leitung (site.configure). */
+  "location.edit": ["lead", "caretaker"],
 };
 
 /** Standard ist «nein»: unbekannte Rechte oder Rollen ergeben false. */

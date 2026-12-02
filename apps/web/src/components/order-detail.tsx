@@ -92,7 +92,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         <Facts items={bare ? (asset ? [["Objekt", <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link>]] : []) : [
           ["Verantwortlich", name(order.ownerId)],
           ["Fällig", <span key="d" className="tnum inline-flex items-center gap-2">{late && <LateDot />}{order.dueAt ? `${late ? "seit " : ""}${fmtDateTime(order.dueAt)}` : "Kein Termin"}</span>],
-          ["Objekt", asset ? <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link> : "Kein Objekt"],
+          ...(asset ? [["Objekt", <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link>] as [string, React.ReactNode]] : []),
         ]} />
         {order.blockedReason && <p className="mt-5 text-[15px]"><span className="font-semibold text-danger">Blockiert:</span> {order.blockedReason}{order.waitUntil ? <span className="text-muted"> · zugesagt bis {fmtDateTime(order.waitUntil)}</span> : null}</p>}
         {firm && <FirmLine contact={firm} />}

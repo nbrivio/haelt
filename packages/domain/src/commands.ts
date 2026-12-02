@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AssetDraft, AssetLife, Condition, IssueDraft, Priority, Repeat } from "./schemas";
 import { ControlPlanDraft, ControlResultValue } from "./controls";
-import { SiteDraft } from "./site";
+import { LocationInput, LocationPatch, SiteDraft } from "./site";
 import { AbsenceDraft, ContactDraft, StockItemDraft } from "./operations";
 
 /**
@@ -51,7 +51,9 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("site.create"), draft: SiteDraft }),
   z.object({ type: z.literal("location.aliases"), locationId: id, expectedVersion: version, aliases: z.array(z.string().max(60)).max(10) }),
   z.object({ type: z.literal("location.reportToken"), locationId: id, expectedVersion: version, token: z.string().regex(/^[A-Za-z0-9]{20,64}$/).nullable() }),
-  z.object({ type: z.literal("org.settings"), expectedVersion: version, dayEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional() }),
+  z.object({ type: z.literal("location.create"), input: LocationInput }),
+  z.object({ type: z.literal("location.update"), locationId: id, expectedVersion: version, patch: LocationPatch }),
+  z.object({ type: z.literal("org.settings"), expectedVersion: version, dayEnd: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(), name: z.string().trim().min(2).max(120).optional() }),
   z.object({ type: z.literal("asset.create"), draft: AssetDraft, qrToken: z.string().regex(/^[A-Za-z0-9]{16,64}$/) }),
   z.object({ type: z.literal("asset.assess"), assetId: id, expectedVersion: version, condition: Condition, note: z.string().max(2000).nullable() }),
   z.object({ type: z.literal("asset.life"), assetId: id, expectedVersion: version, life: AssetLife }),
