@@ -7,7 +7,6 @@ import { fmtDateTime, isOverdue, locationCode, locationPath } from "@/lib/format
 import { preparePhoto } from "@/lib/photo";
 import { BackLink, Card, Empty, Facts, Icon, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
 import { NextStep } from "./next-step";
-import { buildTour, nextInTour } from "./home/today";
 
 /** Ein Auftrag: nächster Schritt, Fakten, Verlauf. Ganze Seite auf dem Handy, rechte Spalte ab Tablet. */
 export function OrderDetail({ id, embedded = false, hideLocation = false, bare = false }: { id: string; embedded?: boolean; hideLocation?: boolean; /** «Heute»: Titel, Ort und Fälligkeit stehen schon auf der Fläche. */ bare?: boolean }) {
@@ -27,9 +26,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
   const { order, events, locations, asset } = data;
   const actions = availableActions(order, me);
   const late = order.status !== "completed" && order.status !== "cancelled" && isOverdue(order.dueAt);
-  // Nach dem Abschluss: weiter im selben Gebäude, sonst das Dringendste (nur auf der eigenen Seite, in «Heute» rückt die Liste nach).
-  const doneForMe = actions.length === 0 || order.status === "review" || order.status === "completed";
-  const nextUp = !embedded && doneForMe ? nextInTour(buildTour({ orders: data.orders, issues: data.issues, locations, assets: data.assets, plans: data.plans, members, contacts: data.contacts }, me), order.locationId, locations, `o-${order.id}`) : undefined;
+  // Nach dem Abschluss zurück zur Liste; welche Arbeit als nächste kommt, entscheidet der Hauswart (ADR 0025).
+  const doneForMe = !embedded && (order.status === "review" || order.status === "completed");
   const name = (mid: string | null) => members.find((m) => m.id === mid)?.displayName ?? "Niemand";
 
   const run = async (action: OrderAction, files: File[] = []): Promise<boolean> => {
@@ -78,13 +76,9 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         </Section>
       )}
 
-      {nextUp && (
-        <Link href={nextUp.href} className="mb-8 flex min-h-16 items-center gap-3 rounded-lg bg-ground px-4 py-3 text-concrete">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[12.5px] font-semibold text-growth">Weiter{nextUp.same ? " im selben Gebäude" : ""}</span>
-            <span className="block truncate text-[15px] font-semibold"><span className="font-mono text-[12.5px] font-normal text-sky">{nextUp.code}</span> {nextUp.title}</span>
-          </span>
-          <Icon name="arrow-right" />
+      {doneForMe && (
+        <Link href="/" className="mb-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary">
+          Zurück zu Offen<Icon name="arrow-right" size={20} />
         </Link>
       )}
 

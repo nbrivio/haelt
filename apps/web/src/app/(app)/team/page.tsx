@@ -222,7 +222,7 @@ export default function TeamPage() {
 
 /**
  * Abwesenheit mit Stellvertretung (ADR 0023): Ferien oder krank. Beim Erfassen gehen die offenen Aufträge an die Vertretung;
- * der Verlauf hält fest, von wem. Die Vertretung sieht in «Heute», für wen sie arbeitet.
+ * der Verlauf hält fest, von wem. Die Vertretung sieht in «Offen», für wen sie arbeitet.
  */
 function Absences() {
   const { members, me, repo, refresh } = useApp();

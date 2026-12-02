@@ -9,7 +9,7 @@ import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, Pag
 
 /**
  * Verbrauchsmaterial (ADR 0023): Bestand, Mindestbestand, Lagerort. Entnehmen und Ergänzen mit zwei Tipps;
- * unter Mindestbestand steht «Nachbestellen» in «Heute». Geräte mit «Ersatz nötig» stehen im Inventar.
+ * unter Mindestbestand steht «Nachbestellen» in «Offen». Geräte mit «Ersatz nötig» stehen im Inventar.
  */
 export default function LagerPage() {
   const { me } = useApp();
@@ -44,7 +44,7 @@ export default function LagerPage() {
       </PageHeader>
       {data.items.length === 0 ? (
         <Empty title="Noch kein Material" shape="07-zone" action={mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}>Erstes Material erfassen</Button>}>
-          WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erinnert «Heute».
+          WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erinnert «Offen».
         </Empty>
       ) : (
         <>

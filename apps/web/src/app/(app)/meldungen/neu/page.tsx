@@ -69,7 +69,7 @@ function Capture() {
         <div className="flex flex-wrap gap-2">
           {saved.order && <LinkButton variant="primary" href={`/auftraege/detail?id=${saved.order.id}`}>Zum Auftrag</LinkButton>}
           <Button variant={saved.order ? "secondary" : "primary"} onClick={() => { setSaved(null); setTried(false); setDescription(""); setKind(null); setFiles([]); }}>Weitere Meldung</Button>
-          <LinkButton href="/" variant="quiet">Zu Heute</LinkButton>
+          <LinkButton href="/" variant="quiet">Zu Offen</LinkButton>
         </div>
       </div>
     );
@@ -98,7 +98,7 @@ function Capture() {
 
   return (
     <form className="max-w-xl" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <BackLink href={data.asset ? `/inventar/objekt?id=${data.asset.id}` : "/"}>{data.asset ? data.asset.name : "Heute"}</BackLink>
+      <BackLink href={data.asset ? `/inventar/objekt?id=${data.asset.id}` : "/"}>{data.asset ? data.asset.name : "Offen"}</BackLink>
       <PageHeader title="Neue Meldung" eyebrow={data.asset ? <span className="font-mono text-[12.5px]">{data.asset.assetTag}</span> : undefined} />
       {error && <Notice tone="danger">{error}</Notice>}
 

@@ -188,7 +188,7 @@ export const WorkOrder = Base.extend({
   repeat: Repeat.nullable().optional(),
   /** Vorgänger in der Reihe; der Nachfolger entsteht genau einmal. */
   repeatOf: z.string().nullable().optional(),
-  /** «Wartet auf Firma»: wer und bis wann. Danach steht der Auftrag wieder in «Heute». */
+  /** «Wartet auf Firma»: wer und bis wann. Danach steht der Auftrag wieder in «Offen». */
   waitContactId: z.string().nullable().optional(),
   waitUntil: z.string().nullable().optional(),
 });

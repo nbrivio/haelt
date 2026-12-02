@@ -5,17 +5,16 @@ import { DEMO_WEATHER_POINT, demoSchematic, demoSchematicBounds, weatherAlerts }
 import { can, isAbsent, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { fmtDate } from "@/lib/format";
 import { useApp, useData } from "@/lib/app";
+import { usePersisted } from "@/lib/persist";
 import { arealElements } from "@/lib/areal";
 import { useWeather } from "@/lib/weather";
 import { buildOpen, GROUPS, groupLabel, type OpenEntry, type OpenGroup } from "@/lib/open";
-import { Hint } from "@/components/home/today";
+import { Hint } from "@/components/home/weather-hint";
 import { Punktplan } from "@/components/punktplan";
 import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 
 type Who = "all" | "mine";
 type View = "list" | "plan";
-const PREF = "a-real.offen";
-const readPref = (): { who?: Who; view?: View } => { try { return JSON.parse(localStorage.getItem(PREF) ?? "{}"); } catch { return {}; } };
 
 /**
  * «Offen» ist die Hauptseite (ADR 0025, ersetzt den Rundgang aus ADR 0014): alles, was ansteht, in einer Liste,
@@ -27,16 +26,13 @@ function Offen() {
     const [locations, orders, issues, assets, plans, contacts, stock, absences] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.absences()]);
     return { locations, orders, issues, assets, plans, contacts, stock, absences };
   });
-  const [who, setWho] = useState<Who>("all");
-  const [view, setView] = useState<View>("list");
+  const [who, setWho] = usePersisted<Who>("offen.wer", "all");
+  const [view, setView] = usePersisted<View>("offen.ansicht", "list");
   const [place, setPlace] = useState<string | null>(null);
   const [danger, setDanger] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [done, setDone] = useState<{ key: string; title: string; href: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { const p = readPref(); if (p.who) setWho(p.who); if (p.view) setView(p.view); }, []);
-  useEffect(() => { try { localStorage.setItem(PREF, JSON.stringify({ who, view })); } catch { /* privat */ } }, [who, view]);
   useEffect(() => { if (!done) return; const t = window.setTimeout(() => setDone(null), 5000); return () => window.clearTimeout(t); }, [done]);
 
   const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);

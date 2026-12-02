@@ -12,7 +12,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
         <button type="button" onClick={reset} className="inline-flex min-h-12 items-center rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary">Nochmals versuchen</button>
         {/* Bewusst ein voller Seitenwechsel: nach einem Fehler startet die App sauber neu. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" className="inline-flex min-h-12 items-center rounded-full border border-control px-5 text-[14.5px] font-semibold hover:bg-selected">Zu Heute</a>
+        <a href="/" className="inline-flex min-h-12 items-center rounded-full border border-control px-5 text-[14.5px] font-semibold hover:bg-selected">Zu Offen</a>
       </div>
     </div>
   );
