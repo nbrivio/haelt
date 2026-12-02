@@ -5,7 +5,7 @@ import { actionLabel, availableActions, can, repeatLabel, statusLabel, transitio
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, isOverdue, locationCode, locationPath } from "@/lib/format";
 import { preparePhoto } from "@/lib/photo";
-import { BackLink, Card, cx, Empty, Facts, Icon, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
+import { BackLink, Card, Empty, Facts, Icon, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
 import { NextStep } from "./next-step";
 import { buildTour, nextInTour } from "./home/today";
 

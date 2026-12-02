@@ -29,6 +29,7 @@ function Auswertung() {
           : <span className="grid h-9 w-9 place-items-center text-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
       </span>}>
         <LinkButton href={`/auswertung/rapport?m=${month}`} variant="primary"><Icon name="export" size={20} />Monatsrapport</LinkButton>
+        <LinkButton href="/export" variant="secondary"><Icon name="export" size={20} />Export</LinkButton>
       </PageHeader>
 
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">

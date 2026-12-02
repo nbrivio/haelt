@@ -195,5 +195,9 @@ select t.eq((select count(*) from public.control_plans where id = 'rw1'), 1, 'Ar
 select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule) values ('org-a', 'rw2', 'X Y', 'work', 'b01', 7, '[]', now(), '{"unit":"fortnight","every":1}')$q$, '23514', 'Rhythmus nur Tag, Woche, Monat, Jahr');
 select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, owner_id) values ('org-b', 'rw3', 'X Y', 'work', 'site', 7, '[]', now(), 'm-clean')$q$, '23503', 'Zuständige Person aus fremdem Mandanten unmöglich');
 select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, estimate_minutes) values ('org-a', 'rw4', 'X Y', 'work', 'b01', 7, '[]', now(), 0)$q$, '23514', 'Einsatz mindestens eine Minute');
+insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule)
+values ('org-a', 'rw5', 'Öffnungsrunde', 'work', 'b01', 1, '[]', now(), '{"unit":"day","every":1,"workdays":true}');
+select t.eq((select count(*) from public.control_plans where id = 'rw5'), 1, 'Nur werktags möglich');
+select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule) values ('org-a', 'rw6', 'X Y', 'work', 'b01', 1, '[]', now(), '{"unit":"day","every":1,"workdays":"ja"}')$q$, '23514', 'Werktage nur ja oder nein');
 
 \echo 'Alle Prüfungen bestanden.'
