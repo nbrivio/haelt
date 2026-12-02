@@ -78,3 +78,14 @@ function clearStored() { try { localStorage.removeItem(KEY); } catch { /* egal *
 /** Demo statt echtem Team (Konto ohne Team, oder bewusst gewählt). Gilt nur auf diesem Gerät. */
 export const demoChosen = () => { try { return localStorage.getItem("a-real.demo") === "1"; } catch { return false; } };
 export const chooseDemo = (on: boolean) => { try { if (on) localStorage.setItem("a-real.demo", "1"); else localStorage.removeItem("a-real.demo"); } catch { /* egal */ } };
+
+/**
+ * Kontakt einer Meldung von aussen (ADR 0031): liegt nur verschlüsselt auf dem Server.
+ * Die Leitung liest ihn bei Bedarf; jedes Lesen steht im Prüfpfad. Andere erhalten nichts.
+ */
+export async function fetchReporterContact(orgId: string, issueId: string): Promise<string | null> {
+  const sb = supabase();
+  if (!sb) return null;
+  const { data, error } = await sb.rpc("reporter_contact", { p_org: orgId, p_issue: issueId });
+  return error ? null : ((data as string | null) ?? null);
+}

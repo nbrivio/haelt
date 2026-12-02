@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { DEFAULT_DAY_END, dueAtFor, issueKindLabel, issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
+import { useEffect, useState } from "react";
+import { can, DEFAULT_DAY_END, dueAtFor, issueKindLabel, issueStatusLabel, priorityLabel, type Issue, type IssueStatus, type Location, type Priority } from "@a-real/domain";
 import { useApp } from "@/lib/app";
+import { fetchReporterContact } from "@/lib/remote";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { Button, cx, Field, Icon, inputCls, Photo, Pill, type IconName } from "./ui";
 
@@ -12,10 +13,25 @@ const statusStyle: Record<IssueStatus, ["warning" | "ink" | "success" | "muted",
 
 export const isInbox = (i: Issue) => i.status === "new" || i.status === "triaged";
 
+/** Kontakt bei Meldungen von aussen: im Team verschlüsselt auf dem Server, nur die Leitung lädt ihn (ADR 0031). */
+function useContact(i: Issue): string | null {
+  const { team, me } = useApp();
+  const [fetched, setFetched] = useState<string | null>(null);
+  const need = i.reporterId === "extern" && !i.reporterContact && team && can(me.role, "issue.triage");
+  useEffect(() => {
+    if (!need) return;
+    let live = true;
+    void fetchReporterContact(i.orgId, i.id).then((c) => { if (live) setFetched(c); });
+    return () => { live = false; };
+  }, [need, i.orgId, i.id]);
+  return i.reporterContact ?? fetched;
+}
+
 export function IssueCard({ issue: i, locations, triage, open = false, onDone }: { issue: Issue; locations: Location[]; triage: boolean; open?: boolean; onDone?(): void }) {
   const { members } = useApp();
   const [tone, icon] = statusStyle[i.status];
-  const reporter = i.reporterId === "extern" ? `Von aussen${i.reporterContact ? ` · ${i.reporterContact}` : ""}` : members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt";
+  const contact = useContact(i);
+  const reporter = i.reporterId === "extern" ? `Von aussen${contact ? ` · ${contact}` : ""}` : members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt";
   return (
     <li className={cx("rounded-lg border bg-surface p-4 md:p-5", i.hazard && isInbox(i) ? "border-2 border-danger" : "border-line")}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">

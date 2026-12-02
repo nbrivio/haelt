@@ -181,6 +181,12 @@ describe("sync", () => {
     expect(upd.body.results[0]?.status).toBe("applied");
     const [s2] = await sql`select addresses, lat, lon, geo_source from public.locations where org_id = 'org-a' and id = 'site'`;
     expect(s2).toMatchObject({ addresses: ["St. Gallerstrasse 58, 9325 Roggwil TG"], geo_source: "manual" });
+    // Prüfpfad (ADR 0031): Änderung mit handelnder Person und intakter Kette
+    const [log] = await sql`select actor, op, changed from audit.log where org_id = 'org-a' and tbl = 'locations' and row_id = 'site' order by id desc limit 1`;
+    expect(log).toMatchObject({ op: "UPDATE" });
+    expect(String(log!.actor)).toMatch(/^m-/);
+    const [chain] = await sql`select ok from audit.verify('org-a')`;
+    expect(chain).toMatchObject({ ok: true });
     expect(Number(s2!.lat)).toBeCloseTo(47.5002);
   });
 
@@ -232,8 +238,9 @@ describe("melden", () => {
     expect(res.status).toBe(201);
     const { status } = await res.json() as { status: string };
     expect(uploaded).toHaveLength(1);
-    const [issue] = await sql`select reporter_id, reporter_contact, photo_ids, status from public.issues where status_token = ${status}`;
-    expect(issue).toMatchObject({ reporter_id: "extern", reporter_contact: "Frau Huber, 3. Klasse", status: "new" });
+    const [issue] = await sql`select reporter_id, reporter_contact, extensions.pgp_sym_decrypt(reporter_contact_enc, private.field_key()) as kontakt, photo_ids, status from public.issues where status_token = ${status}`;
+    // Kontakt nur verschlüsselt gespeichert (ADR 0031)
+    expect(issue).toMatchObject({ reporter_id: "extern", reporter_contact: null, kontakt: "Frau Huber, 3. Klasse", status: "new" });
     expect(issue!.photo_ids).toHaveLength(1);
     const s = await (await melden(new Request(`https://x/functions/v1/melden?s=${status}`))).json();
     expect(s).toMatchObject({ found: true, state: "received", location: "Zimmer 1" });

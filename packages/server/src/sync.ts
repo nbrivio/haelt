@@ -94,6 +94,8 @@ export async function applyOperation(deps: Pick<SyncDeps, "sql" | "now">, orgId:
 
   try {
     await sql.begin(async (tx) => {
+      // Wer handelt, für den Prüfpfad (ADR 0031); gilt nur in dieser Transaktion
+      await tx.unsafe("select set_config('a_real.actor', $1, true)", [actor.id]);
       // Zuerst den Schlüssel belegen: dieselbe Operation zweimal gleichzeitig wartet hier und scheitert dann sauber.
       await record("applied", null, cmd.type, target, expected, tx);
       const res = await execute(cmd, { store: new PgStore(tx, orgId), actor, at, id: idsFor(id) });

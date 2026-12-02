@@ -206,4 +206,36 @@ select t.eq((select jsonb_array_length(links) from public.locations where org_id
 select t.fails($q$update public.locations set links = '[{"title":"X","url":"javascript:alert(1)"}]', version = version + 1 where org_id = 'org-a' and id = 'site'$q$, '23514', 'Absprung nur mit https');
 select t.fails($q$update public.locations set links = '[{"title":"X","url":"https://a.ch"}]', version = version + 1 where org_id = 'org-a' and id = 'b01'$q$, '23514', 'Absprünge nur beim Areal');
 
+\echo '— Sicherheit: Verschlüsselung und Prüfpfad (Migration 5)'
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into public.issues (org_id, id, location_id, reporter_id, description, hazard, reporter_contact)
+values ('org-a', 'i-ext', 'b01', 'm-lead', 'Fenster klemmt', false, 'R. Muster, 071 000 00 00');
+select t.eq((select count(*) from public.issues where id = 'i-ext' and reporter_contact is null and reporter_contact_enc is not null), 1, 'Kontakt liegt nur verschlüsselt vor');
+select t.eq((select count(*) from public.issues where id = 'i-ext' and position('Muster' in encode(reporter_contact_enc, 'escape')) > 0), 0, 'Kein Klartext im verschlüsselten Feld');
+select t.as_user('00000000-0000-0000-0000-00000000a001');
+set role authenticated;
+select t.eq((select count(*) from (select public.reporter_contact('org-a', 'i-ext') as c) x where c = 'R. Muster, 071 000 00 00'), 1, 'Leitung liest den Kontakt');
+select t.eq((select count(*) from audit.log where org_id = 'org-a' and op = 'READ' and row_id = 'i-ext'), 1, 'Lesen des Kontakts ist protokolliert');
+select t.eq((select count(*) from audit.log where org_id = 'org-b'), 0, 'Leitung A sieht keinen Prüfpfad von B');
+select t.eq((select count(*) from audit.verify('org-a') v where v.ok), 1, 'Hash-Kette von A ist intakt');
+select t.fails($q$select * from audit.verify('org-b')$q$, '42501', 'Kette von B nur für Leitung B');
+reset role;
+select t.as_user('00000000-0000-0000-0000-00000000a002');
+set role authenticated;
+select t.eq((select count(*) from (select public.reporter_contact('org-a', 'i-ext') as c) x where c is null), 1, 'Reinigung liest keinen Kontakt');
+select t.eq((select count(*) from audit.log), 0, 'Reinigung sieht keinen Prüfpfad');
+select t.fails($q$insert into audit.log (org_id, tbl, row_id, op, actor, hash) values ('org-a', 'x', 'x', 'INSERT', 'x', '\x00')$q$, '42501', 'Niemand schreibt direkt in den Prüfpfad');
+reset role;
+select set_config('request.jwt.claims', '', false);
+select t.eq((select count(*) from audit.log where org_id = 'org-a' and tbl = 'issues' and row_id = 'i-ext' and op = 'INSERT' and changed ->> 'reporter_contact_enc' = '[verschlüsselt]'), 1, 'Prüfpfad enthält keinen Kontakt');
+select t.fails($q$update audit.log set actor = 'x' where org_id = 'org-a'$q$, '42501', 'Prüfpfad unveränderbar (ändern)');
+select t.fails($q$delete from audit.log where org_id = 'org-a'$q$, '42501', 'Prüfpfad unveränderbar (löschen)');
+select t.fails($q$truncate audit.log$q$, '42501', 'Prüfpfad unveränderbar (leeren)');
+-- Manipulation wird erkannt: Schutz kurz aus (nur ein Superuser kann das), Eintrag ändern, Kette prüfen
+alter table audit.log disable trigger audit_log_no_update;
+update audit.log set actor = 'gefälscht' where id = (select min(id) from audit.log where org_id = 'org-a');
+alter table audit.log enable trigger audit_log_no_update;
+select t.eq((select count(*) from audit.verify('org-a') v where not v.ok and v.first_broken is not null), 1, 'Manipulation wird erkannt');
+
 \echo 'Alle Prüfungen bestanden.'

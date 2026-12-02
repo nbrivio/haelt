@@ -12,7 +12,8 @@ grant usage on schema auth to anon, authenticated, service_role;
 create table auth.users (id uuid primary key, email text);
 
 create function auth.uid() returns uuid language sql stable as $$
-  select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
+  -- wie auf Supabase: leere Angaben ergeben null statt eines Fehlers
+  select nullif(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub', '')::uuid
 $$;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 
@@ -45,3 +46,12 @@ grant execute on all functions in schema storage to authenticated, service_role;
 -- Wie bei Supabase: neue Tabellen in public bekommen standardmässig Vollrechte für anon und authenticated.
 -- Die Migration muss diese Rechte selbst entziehen; der Test prüft, dass sie es tut.
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+
+-- Erweiterungen und Vault wie auf Supabase (ADR 0031): pgcrypto im Schema extensions, Schlüssel im Vault.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create schema vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, description text, secret text not null);
+create view vault.decrypted_secrets as select id, name, description, secret as decrypted_secret from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '') returns uuid
+language sql as $$ insert into vault.secrets (name, description, secret) values (new_name, new_description, new_secret) returning id $$;
