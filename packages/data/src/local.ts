@@ -457,11 +457,12 @@ async function seedV14(db: IDBPDatabase, now: Date) {
 
 /** Version 1.4: etwas Erledigtes für «Erledigt» (nur Demo). */
 async function seedHistory(db: IDBPDatabase, now: Date) {
-  const tx = db.transaction(["orders", "controlRuns", "locations", "meta"], "readwrite");
+  const tx = db.transaction(["orders", "orderEvents", "controlRuns", "locations", "meta"], "readwrite");
   if (((await tx.objectStore("locations").get("site")) as Location | undefined)?.orgId === DEMO_ORG_ID) {
     const h = demoHistory(now);
     for (const o of h.orders) if (!(await tx.objectStore("orders").get(o.id))) await tx.objectStore("orders").put(o);
     for (const r of h.runs) if (!(await tx.objectStore("controlRuns").get(r.id))) await tx.objectStore("controlRuns").put(r);
+    for (const e of h.events) if (!(await tx.objectStore("orderEvents").get(e.id))) await tx.objectStore("orderEvents").put(e);
   }
   await tx.objectStore("meta").put(true, "v14History");
   await tx.done;

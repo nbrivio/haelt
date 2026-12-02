@@ -66,7 +66,7 @@ function Areal() {
   return (
     <>
       <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></span> : undefined}>
-        {mayConfigure && <LinkButton href="/areal/einrichten" variant={roots.length ? "secondary" : "primary"}><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
+        {mayConfigure && !roots.length && <LinkButton href="/areal/einrichten" variant="primary"><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
       </PageHeader>
       <nav aria-label="Betrieb" className="-mt-2 mb-6 flex flex-wrap gap-2">
         <LinkButton href="/inventar" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />Inventar</LinkButton>

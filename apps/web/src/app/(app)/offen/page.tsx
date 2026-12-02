@@ -92,7 +92,8 @@ function Offen() {
     </section>
   );
 
-  if (mode === "erledigt") return <>{header}<Done orders={data.orders} runs={data.runs} plans={data.plans} locations={data.locations} split={split} sel={sel} onPick={(id) => go({ sel: id })} /></>;
+  const report = can(me.role, "report.view");
+  if (mode === "erledigt") return <>{header}{report && <ReportLink />}<Done orders={data.orders} runs={data.runs} plans={data.plans} locations={data.locations} split={split} sel={sel} onPick={(id) => go({ sel: id })} /></>;
 
   const list = shown.length === 0 ? (
     <div className="px-3 py-14">
@@ -151,6 +152,19 @@ function Offen() {
 }
 
 const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[160ms] active:scale-95", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+
+/** Leitung: vom Erledigten direkt zur Auswertung des Monats (Rapport, Winterdienst, Export). */
+function ReportLink() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-5 md:px-8">
+      <Link href="/auswertung" className="ar-in flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 transition-colors hover:border-primary">
+        <Icon name="report" size={20} className="shrink-0" />
+        <span className="min-w-0 flex-1"><span className="block font-semibold">Monat auswerten</span><span className="block truncate text-[13.5px] text-muted">Zahlen, Monatsrapport als PDF, Winterdienst-Nachweis, Export</span></span>
+        <Icon name="chevron-right" size={20} className="shrink-0 text-muted" />
+      </Link>
+    </div>
+  );
+}
 
 const dayKey = (iso: string) => iso.slice(0, 10);
 function dayTitle(key: string, now = new Date()) {

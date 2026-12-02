@@ -93,6 +93,8 @@ export default function ManageArealPage() {
         </Section>
       )}
 
+      {lead && <p className="mt-10 text-[13.5px] text-muted">Ein zweites Areal (z. B. ein weiteres Schulhaus)? <a href="/areal/einrichten" className="font-semibold text-ink underline underline-offset-4">Weiteres Areal einrichten</a></p>}
+
       {editing && <LocationSheet key={editing.mode === "edit" ? editing.loc.id : `${editing.type}-${editing.parentId}`} editing={editing} all={data} onClose={() => setEditing(null)} />}
       {aliases && <AliasSheet location={aliases} onClose={() => setAliases(null)} />}
     </>
