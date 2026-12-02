@@ -124,7 +124,7 @@ export const LocationPatch = z.object({
   egid: z.string().regex(/^[1-9]\d{0,8}$/).nullable().optional(),
   archived: z.boolean().optional(),
   /** Nur beim Areal (ADR 0028). */
-  links: z.array(SiteLink).max(12, "Höchstens 12 Absprünge").optional(),
+  links: z.array(SiteLink).max(12, "Höchstens 12 Links").optional(),
 });
 export type LocationPatch = z.infer<typeof LocationPatch>;
 

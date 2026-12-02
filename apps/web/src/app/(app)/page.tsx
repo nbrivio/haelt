@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSplit } from "@/lib/media";
 import { DEMO_WEATHER_POINT, skyLabel, sunPosition, weatherAlerts } from "@a-real/data";
 import { can } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
@@ -21,8 +23,8 @@ import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 function Start() {
   const { org, me, members } = useApp();
   const data = useData(async (r) => {
-    const [locations, orders, issues, assets, plans, contacts, stock] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems()]);
-    return { locations, orders, issues, assets, plans, contacts, stock };
+    const [locations, orders, issues, assets, plans, contacts, stock, runs] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.controlRuns()]);
+    return { locations, orders, issues, assets, plans, contacts, stock, runs };
   });
   const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);
   const site = sites.find((s) => s.geoSource === "gwr") ?? sites[0];
@@ -44,6 +46,8 @@ function Start() {
   const staged = useMemo(() => arealPlan(elements), [elements]);
   const [selected, setSelected] = useState<string | null>(null);
   const quick = useQuickDone(data);
+  const split = useSplit();
+  const router = useRouter();
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   if (!site) {
@@ -60,6 +64,10 @@ function Start() {
   const forMe = entries.filter((e) => e.key !== quick.done?.key && (e.mine || e.free || e.group === "now" || (lead && e.kind === "issue")) && ["now", "new", "overdue", "today"].includes(e.group))
     .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || Number(b.mine) - Number(a.mine) || a.sort - b.sort);
   const total = entries.filter((e) => e.kind !== "issue").length;
+  // Was heute geschafft ist: macht den Tag sichtbar (eigene Aufträge und Durchgänge)
+  const today = now.toDateString();
+  const doneToday = data.orders.filter((o) => o.status === "completed" && o.ownerId === me.id && new Date(o.updatedAt).toDateString() === today).length
+    + data.runs.filter((r) => r.actorId === me.id && new Date(r.finishedAt).toDateString() === today).length;
   const sel = elements.find((e) => e.id === selected);
   const selEntries = sel ? entries.filter((e) => e.topId === sel.id).sort(byRank) : [];
 
@@ -129,12 +137,15 @@ function Start() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         <section aria-labelledby="fuer-dich-h" className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen</h2>
+            <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen
+              {doneToday > 0 && <Link href="/offen?ansicht=erledigt" key={doneToday} className="ar-pop ml-3 inline-flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 align-middle text-[12px] font-semibold normal-case tracking-normal text-ink"><Icon name="check" size={16} />heute {doneToday} erledigt</Link>}
+            </h2>
             <Link href="/offen" className="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold hover:underline">Alle offen · {total}<Icon name="chevron-right" size={16} /></Link>
           </div>
           {forMe.length ? (
             <ul className="mt-1 border-t border-line">
-              {forMe.slice(0, 6).map((e) => <OpenRow key={e.key} e={e} busy={quick.busy === e.key} failed={quick.failed === e.key} onDone={() => void quick.quickDone(e)} />)}
+              {forMe.slice(0, 6).map((e, i) => <OpenRow key={e.key} e={e} i={i} busy={quick.busy === e.key} failed={quick.failed === e.key} leaving={quick.leaving === e.key} onDone={() => void quick.quickDone(e)}
+                onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} />)}
             </ul>
           ) : (
             <div className="mt-1 border-t border-line px-1 py-8">

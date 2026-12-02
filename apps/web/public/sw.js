@@ -3,7 +3,7 @@
  * Die Daten liegen ohnehin auf dem Gerät (IndexedDB); hier geht es nur um die App-Hülle:
  * Seiten, Skripte, Schriften und Zeichen. Wetter und Karte bleiben dem Netz überlassen.
  */
-const CACHE = "a-real-huelle-v5"; // v5: 1.4 Start, Offen unter /offen; alter Vorrat wird verworfen
+const CACHE = "a-real-huelle-v6"; // v6: 1.5 eine Arbeitsliste (ADR 0029); alter Vorrat wird verworfen
 const STATIC = ["/_next/static/", "/brand/"];
 
 self.addEventListener("install", () => self.skipWaiting());

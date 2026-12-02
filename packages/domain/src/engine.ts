@@ -204,7 +204,7 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
         if (problem) return fail("validation", problem);
       }
       if (p.egid && all.some((l) => !l.archivedAt && l.id !== loc.id && l.egid === p.egid)) return fail("validation", "Dieses Gebäude ist bereits erfasst");
-      if (p.links !== undefined && loc.type !== "site") return fail("validation", "Absprünge gehören zum Areal");
+      if (p.links !== undefined && loc.type !== "site") return fail("validation", "Links gehören zum Areal");
       const next = update("location", loc, {
         ...(p.name !== undefined ? { name: p.name } : {}), code, parentId,
         ...(p.point !== undefined ? { point: p.point, geoSource: p.point ? (p.egid ?? loc.egid ? "gwr" : "manual") : null, geoRetrievedAt: p.point ? at : null } : {}),

@@ -22,7 +22,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
 
   // Ab Tablet: beim Wechsel in der Liste nicht den Stand des vorherigen Auftrags zeigen.
   if (data === undefined || (data && data.order.id !== id)) return <Loading />;
-  if (data === null) return <Empty title="Auftrag nicht gefunden" action={<BackLink href="/auftraege">Zu den Aufträgen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
+  if (data === null) return <Empty title="Auftrag nicht gefunden" action={<BackLink href="/offen">Zu Offen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
   const { order, events, locations, asset } = data;
   const actions = availableActions(order, me);
   const late = order.status !== "completed" && order.status !== "cancelled" && isOverdue(order.dueAt);
@@ -58,7 +58,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
 
   return (
     <>
-      {!embedded && <BackLink href="/auftraege">Aufträge</BackLink>}
+      {!embedded && <BackLink href="/offen">Offen</BackLink>}
       {!bare && <PageHeader title={order.title}
         eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[12.5px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
         <PriorityPill priority={order.priority} /><StatusPill status={order.status} />

@@ -6,7 +6,7 @@ import {
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
-import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT } from "./seed";
+import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT, demoHistory } from "./seed";
 import type { Repository, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
 const DB_VERSION = 4;
@@ -85,6 +85,7 @@ export class LocalRepository implements Repository {
       if (!(await db.get("meta", "v11Seeded"))) await seedExtras(db, now());
       if (!(await db.get("meta", "v13Seeded"))) await seedV13(db, now());
       if (!(await db.get("meta", "v14Seeded"))) await seedV14(db, now());
+      if (!(await db.get("meta", "v14History"))) await seedHistory(db, now());
       return db;
     });
   }
@@ -394,6 +395,7 @@ async function seed(db: IDBPDatabase, now: Date) {
   await seedExtras(db, now);
   await seedV13(db, now);
   await seedV14(db, now);
+  await seedHistory(db, now);
 }
 
 /**
@@ -450,6 +452,18 @@ async function seedV14(db: IDBPDatabase, now: Date) {
     }
   }
   await tx.objectStore("meta").put(true, "v14Seeded");
+  await tx.done;
+}
+
+/** Version 1.4: etwas Erledigtes für «Erledigt» (nur Demo). */
+async function seedHistory(db: IDBPDatabase, now: Date) {
+  const tx = db.transaction(["orders", "controlRuns", "locations", "meta"], "readwrite");
+  if (((await tx.objectStore("locations").get("site")) as Location | undefined)?.orgId === DEMO_ORG_ID) {
+    const h = demoHistory(now);
+    for (const o of h.orders) if (!(await tx.objectStore("orders").get(o.id))) await tx.objectStore("orders").put(o);
+    for (const r of h.runs) if (!(await tx.objectStore("controlRuns").get(r.id))) await tx.objectStore("controlRuns").put(r);
+  }
+  await tx.objectStore("meta").put(true, "v14History");
   await tx.done;
 }
 

@@ -143,6 +143,23 @@ body {
 @keyframes ar-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ar-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes ar-draw { from { stroke-dashoffset: var(--ar-len, 600); } to { stroke-dashoffset: 0; } }
+/* Bewegung 1.4 (ADR 0029): kurz, gerichtet, nie dekorativ. Eintreten von unten, Erledigtes gleitet nach rechts weg. */
+@keyframes ar-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ar-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ar-leave {
+  0% { opacity: 1; transform: none; max-height: 160px; }
+  55% { opacity: 0; transform: translateX(24px); max-height: 160px; }
+  100% { opacity: 0; transform: translateX(24px); max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
+}
+@keyframes ar-toast { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+.ar-in { animation: ar-in 260ms var(--ar-easing) both; }
+.ar-leave { animation: ar-leave 320ms var(--ar-easing) forwards; overflow: hidden; pointer-events: none; }
+.ar-pop { animation: ar-pop 260ms var(--ar-easing) both; }
+.ar-toast { animation: ar-toast 240ms var(--ar-easing) both; }
+/* Wechsel Hell/Dunkel: Farben gleiten statt zu springen (nur während des Wechsels) */
+.ar-theme-switch, .ar-theme-switch *, .ar-theme-switch *::before, .ar-theme-switch *::after {
+  transition: background-color 280ms var(--ar-easing), color 280ms var(--ar-easing), border-color 280ms var(--ar-easing), fill 280ms var(--ar-easing) !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }

@@ -13,7 +13,7 @@ export const INTERNAL: { key: string; label: string; href: string; icon: IconNam
   { key: "scan", label: "Scannen", href: "/scan", icon: "qr" },
   { key: "areal", label: "Areal", href: "/areal", icon: "areal" },
   { key: "wiederkehrend", label: "Wiederkehrend", href: "/wiederkehrend", icon: "sync" },
-  { key: "auftraege", label: "Aufträge", href: "/auftraege", icon: "work-order" },
+  { key: "erledigt", label: "Erledigt", href: "/offen?ansicht=erledigt", icon: "check" },
   { key: "lager", label: "Lager", href: "/lager", icon: "equipment" },
   { key: "inventar", label: "Inventar", href: "/inventar", icon: "inventory" },
   { key: "export", label: "Export", href: "/export", icon: "export" },
@@ -22,7 +22,8 @@ export const INTERNAL: { key: string; label: string; href: string; icon: IconNam
   { key: "firmen", label: "Firmen", href: "/firmen", icon: "user" },
   { key: "team", label: "Team", href: "/team", icon: "users" },
 ];
-const DEFAULT = ["melden", "scan", "areal", "wiederkehrend", "export"];
+/** Vorgabe: nur, was nicht schon in der Navigation steht (ADR 0029). */
+const DEFAULT = ["wiederkehrend", "lager", "export", "winterdienst"];
 
 interface Mine { internal: string[]; external: SiteLink[] }
 const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ""); } catch { return url; } };
@@ -41,7 +42,7 @@ export function Absprunge({ site }: { site: Location }) {
   return (
     <section aria-labelledby="absprunge-h">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="absprunge-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Absprünge</h2>
+        <h2 id="absprunge-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Schnellzugriff</h2>
         <button type="button" onClick={() => setEditing(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-muted hover:bg-selected hover:text-ink"><Icon name="edit" size={16} />Anpassen</button>
       </div>
       <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -84,7 +85,7 @@ function EditSheet({ mine, onSave, onClose, lead, teamCount }: { mine: Mine; onS
   };
   const toggle = (k: string) => setInternal(internal.includes(k) ? internal.filter((x) => x !== k) : [...internal, k]);
   return (
-    <Sheet title="Absprünge anpassen" onClose={onClose}
+    <Sheet title="Schnellzugriff anpassen" onClose={onClose}
       footer={<div className="flex gap-2"><Button variant="primary" onClick={() => onSave({ internal, external })}>Übernehmen</Button><Button variant="quiet" onClick={onClose}>Abbrechen</Button></div>}>
       <p className="text-[13.5px] font-semibold text-muted">In a—real</p>
       <ul className="mt-2 grid grid-cols-2 gap-1">

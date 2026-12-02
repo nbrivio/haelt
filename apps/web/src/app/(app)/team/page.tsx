@@ -11,7 +11,7 @@ import { APP_VERSION } from "@/lib/version";
 import { isTerminal } from "@/components/order-row";
 import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
-import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section } from "@/components/ui";
+import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section, Segmented } from "@/components/ui";
 import { Sheet } from "@/components/sheet";
 import { fmtDate } from "@/lib/format";
 import { isAbsent, type Absence } from "@a-real/domain";
@@ -115,9 +115,7 @@ export default function TeamPage() {
           </fieldset>
           <fieldset>
             <legend className="mb-3 text-[14.5px] font-semibold">Darstellung</legend>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Darstellung">
-              {THEMES.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={theme === k} onClick={() => setTheme(k)} className={choice(theme === k)}>{l}</button>)}
-            </div>
+            <Segmented label="Darstellung" value={theme} onChange={setTheme} options={THEMES} />
           </fieldset>
         </Card>
       </Section>

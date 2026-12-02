@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { conditionLabel, priorityLabel, statusLabel, type Condition, type Priority, type TaskStatus } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 
@@ -176,14 +176,34 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "danger" |
 }
 
 /** Segmentierte Auswahl für Filter und Ansichten. */
-export function Segmented<T extends string>({ label, value, options, onChange, hrefFor }: {
-  label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange?(v: T): void; hrefFor?(v: T): string;
+/**
+ * Umschalter mit gleitender Markierung (ADR 0029): die Markierung wandert zur Wahl, statt umzuspringen.
+ * tone «stage» für die tiefgrüne Fläche oben.
+ */
+export function Segmented<T extends string>({ label, value, options, onChange, hrefFor, tone = "paper", size = "md" }: {
+  label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange?(v: T): void; hrefFor?(v: T): string; tone?: "paper" | "stage"; size?: "sm" | "md";
 }) {
-  const cls = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "bg-primary text-on-primary" : "text-muted hover:text-ink");
+  const box = useRef<HTMLDivElement>(null);
+  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    const measure = () => { if (el) setMark({ x: el.offsetLeft, w: el.offsetWidth }); };
+    measure();
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, options.length]);
+  const stage = tone === "stage";
+  const cls = (on: boolean) => cx("relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-[200ms]",
+    size === "sm" ? "min-h-9 px-3.5 text-[13.5px]" : "min-h-10 px-4 text-[13.5px]",
+    on ? (stage ? "text-[#0A2724]" : "text-on-primary") : stage ? "text-stage-muted hover:text-stage-text" : "text-muted hover:text-ink",
+    on && !mark && (stage ? "bg-lime" : "bg-primary"));
   return (
-    <div role="tablist" aria-label={label} className="inline-flex gap-1 rounded-full border border-line p-1">
+    <div ref={box} role="tablist" aria-label={label} className={cx("relative inline-flex shrink-0 gap-1 rounded-full border p-0.5", stage ? "border-stage-line" : "border-control bg-surface")}>
+      {mark && <span aria-hidden className={cx("absolute inset-y-0.5 left-0 rounded-full transition-[transform,width] duration-[260ms] ease-[var(--ar-easing)]", stage ? "bg-lime" : "bg-primary")} style={{ width: mark.w, transform: `translateX(${mark.x}px)` }} />}
       {options.map(([v, l]) => hrefFor
-        ? <Link key={v} role="tab" aria-selected={value === v} href={hrefFor(v)} className={cls(value === v)}>{l}</Link>
+        ? <Link key={v} role="tab" aria-selected={value === v} href={hrefFor(v)} scroll={false} className={cls(value === v)}>{l}</Link>
         : <button key={v} role="tab" type="button" aria-selected={value === v} onClick={() => onChange?.(v)} className={cls(value === v)}>{l}</button>)}
     </div>
   );

@@ -11,7 +11,8 @@ import { CommandProvider, useCommand } from "./command";
 import { FeedbackSheet } from "./feedback";
 import { OfflineBar, OfflineReady } from "./offline";
 import { Sheet } from "./sheet";
-import { cx, Icon } from "./ui";
+import { cx, Icon, Segmented } from "./ui";
+import { useTheme } from "@/lib/theme";
 import { initials } from "./who";
 
 export { initials };
@@ -50,8 +51,8 @@ function useWhere(home: boolean) {
   const path = usePathname().replace(/(.)\/$/, "$1");
   return {
     home,
-    open: path === "/offen",
-    work: path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen") || path.startsWith("/wiederkehrend"),
+    // «Offen» ist die einzige Arbeitsliste (ADR 0029): Aufträge, Meldungen, Kontrollen und wiederkehrende Arbeit gehören dazu
+    open: path === "/offen" || path.startsWith("/auftraege") || path.startsWith("/meldungen/detail") || path.startsWith("/kontrollen") || path.startsWith("/wiederkehrend"),
     scan: path.startsWith("/scan"),
     areal: path.startsWith("/areal") || path.startsWith("/inventar"),
     report: path === "/meldungen/neu",
@@ -77,9 +78,8 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
           <Lockup org={site ?? org.name} demo={org.isDemo} />
           <nav aria-label="Hauptnavigation" className="hidden gap-7 text-[14.5px] md:flex">
             <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Start</Link>
-            <Link href="/offen" aria-current={at.open ? "page" : undefined} className={link(at.open)}>Offen</Link>
-            <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.work)}>
-              Aufträge{!!waiting && <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
+            <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Offen${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.open)}>
+              Offen{!!waiting && <span key={waiting} className="ar-pop tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
             </Link>
             <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={link(at.areal)}>Areal</Link>
             <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={link(at.scan)}>Scannen</Link>
@@ -178,6 +178,7 @@ export function Profile({ className }: { className?: string }) {
             {!team && <button type="button" onClick={() => { setOpen(null); handOver(); }} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="users" size={20} />Gerät übergeben
             </button>}
+            <ThemeRow />
             <button type="button" onClick={() => setOpen("feedback")} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="message" size={20} />Rückmeldung geben
             </button>
@@ -198,22 +199,34 @@ export function Profile({ className }: { className?: string }) {
   );
 }
 
-/** Handy: Leiste unten, Melden in der Mitte. Das Areal erreicht man über die Bühne auf «Start». */
+/** Hell, dunkel oder wie das Gerät: direkt im Profil, nicht versteckt in den Einstellungen. */
+function ThemeRow() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <div className="flex min-h-12 items-center gap-3 rounded-md px-3">
+      <Icon name="settings" size={20} className="opacity-0" />
+      <span className="flex-1 font-semibold">Darstellung</span>
+      <Segmented size="sm" label="Darstellung" value={theme} onChange={setTheme} options={[["hell", "Hell"], ["dunkel", "Dunkel"], ["system", "Gerät"]]} />
+    </div>
+  );
+}
+
+/** Handy: Leiste unten, Melden in der Mitte (ADR 0029): Start, Offen, Melden, Scannen, Areal. */
 function Dock({ home }: { home: boolean }) {
   const at = useWhere(home);
   const waiting = useWaiting();
-  const item = (on: boolean) => cx("relative flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] leading-none", on ? "font-semibold text-ink" : "text-muted");
+  const item = (on: boolean) => cx("relative flex min-h-12 flex-col items-center justify-center gap-1 text-[12px] leading-none transition-colors duration-[160ms] active:scale-95", on ? "font-semibold text-ink" : "text-muted");
   return (
     <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-[4000] border-t border-line bg-canvas px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 md:hidden print:hidden">
       <div className="mx-auto grid max-w-md grid-cols-5 items-center">
         <Link href="/" aria-current={at.home ? "page" : undefined} className={item(at.home)}><Mark size={22} />Start</Link>
-        <Link href="/offen" aria-current={at.open ? "page" : undefined} className={item(at.open)}><Icon name="calendar" size={22} />Offen</Link>
-        <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary"><Icon name="plus" size={24} /></Link>
-        <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.work)}>
-          <Icon name="work-order" size={22} />Aufträge
-          {!!waiting && <span className="tnum absolute right-3 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-on-primary" aria-hidden>{waiting}</span>}
+        <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Offen${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.open)}>
+          <Icon name="calendar" size={22} />Offen
+          {!!waiting && <span key={waiting} className="ar-pop tnum absolute right-3 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-on-primary" aria-hidden>{waiting}</span>}
         </Link>
+        <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary transition-transform duration-[160ms] active:scale-90"><Icon name="plus" size={24} /></Link>
         <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={item(at.scan)}><Icon name="qr" size={22} />Scannen</Link>
+        <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={item(at.areal)}><Icon name="areal" size={22} />Areal</Link>
       </div>
     </nav>
   );

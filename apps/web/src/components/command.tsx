@@ -54,7 +54,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
       { id: "n-start", group: "Springen", label: "Start", meta: "Areal, Wetter, für dich offen", icon: "areal", href: "/", keywords: "home übersicht wetter areal" },
       { id: "n-heute", group: "Springen", label: "Offen", meta: "Was ansteht", icon: "calendar", href: "/offen", keywords: "heute liste aufgaben" },
-      { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
+      { id: "n-erledigt", group: "Springen", label: "Erledigt", meta: "Abgeschlossene Arbeit", icon: "check", href: "/offen?ansicht=erledigt", keywords: "aufträge verlauf erledigt pendenzen" },
       { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },
       { id: "n-wiederkehrend", group: "Springen", label: "Wiederkehrend", meta: "Arbeiten, Kontrollen, Jahresplan", icon: "sync", href: "/wiederkehrend", keywords: "kontrollen prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg jahresplan wartung" },
       { id: "n-inventar", group: "Springen", label: "Inventar", icon: "inventory", href: "/inventar", keywords: "objekte geräte" },

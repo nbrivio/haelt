@@ -1,90 +1,128 @@
 "use client";
+import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { DEMO_WEATHER_POINT, demoSchematic, demoSchematicBounds, weatherAlerts } from "@a-real/data";
-import { can, isAbsent } from "@a-real/domain";
+import { useRouter, useSearchParams } from "next/navigation";
+import { can, isAbsent, type ControlRun, type WorkOrder } from "@a-real/domain";
 import { fmtDate } from "@/lib/format";
 import { useApp, useData } from "@/lib/app";
+import { useSplit } from "@/lib/media";
 import { usePersisted } from "@/lib/persist";
-import { arealElements } from "@/lib/areal";
-import { useWeather } from "@/lib/weather";
-import { buildOpen, GROUPS, groupLabel, type OpenEntry, type OpenGroup } from "@/lib/open";
+import { buildOpen, GROUPS, groupLabel, type OpenGroup } from "@/lib/open";
 import { DoneToast, OpenRow, useQuickDone } from "@/components/open-list";
-import { Hint } from "@/components/home/weather-hint";
-import { Punktplan } from "@/components/punktplan";
-import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
+import { OpenDetail } from "@/components/open-detail";
+import { OrderDetail } from "@/components/order-detail";
+import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
 
 type Who = "all" | "mine";
-type View = "list" | "plan";
+type Mode = "offen" | "erledigt";
 
 /**
- * «Offen» (ADR 0025, seit ADR 0028 unter /offen): alles, was ansteht, in einer Liste,
- * nach Zeit gruppiert. ?ort= filtert auf ein Gebäude (aus der Bühne auf «Start»). Der Hauswart wählt Reihenfolge und Weg; «Erledigt» in einem Tipp, wo kein Nachweis nötig ist.
+ * «Offen» (ADR 0025, 0029): die einzige Arbeitsliste. Was ansteht, nach Zeit gruppiert; umschaltbar auf «Erledigt».
+ * Ab Tablet Liste und Detail nebeneinander (früher «Aufträge»). ?ort= filtert auf ein Gebäude, ?sel= wählt eine Zeile,
+ * ?ansicht=erledigt zeigt das Abgeschlossene.
  */
 function Offen() {
-  const { org, me, members } = useApp();
+  const { me, members } = useApp();
+  const params = useSearchParams();
+  const router = useRouter();
+  const split = useSplit();
   const data = useData(async (r) => {
-    const [locations, orders, issues, assets, plans, contacts, stock, absences] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.absences()]);
-    return { locations, orders, issues, assets, plans, contacts, stock, absences };
+    const [locations, orders, issues, assets, plans, contacts, stock, absences, runs] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.absences(), r.controlRuns()]);
+    return { locations, orders, issues, assets, plans, contacts, stock, absences, runs };
   });
+  const mode: Mode = params.get("ansicht") === "erledigt" ? "erledigt" : "offen";
   const [who, setWho] = usePersisted<Who>("offen.wer", "all");
-  const [view, setView] = usePersisted<View>("offen.ansicht", "list");
-  // ?ort= aus der Bühne auf «Start»: gleich auf das Gebäude gefiltert
-  const ort = useSearchParams().get("ort");
-  const [place, setPlace] = useState<string | null>(ort);
+  const [place, setPlace] = useState<string | null>(params.get("ort"));
   const [danger, setDanger] = useState(false);
-  const { busy, failed, done, quickDone } = useQuickDone(data);
-
-  const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);
-  const site = sites.find((s) => s.geoSource === "gwr") ?? sites[0];
-  const { weather } = useWeather(site?.point ?? (org.isDemo ? DEMO_WEATHER_POINT : null));
-  const alerts = useMemo(() => (weather ? weatherAlerts(weather) : []), [weather]);
+  const quick = useQuickDone(data);
   const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me) : []), [data, members, me]);
-  const elements = useMemo(() => (data && site ? arealElements(site.id, data.locations, data.orders, data.assets) : []), [data, site]);
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
-  if (!site) {
-    return <div className="p-4 md:p-8"><Empty title="Noch kein Areal" shape="01-footprint" action={can(me.role, "site.configure") && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>Adresse eingeben, Gebäude wählen, benennen.</Empty></div>;
-  }
 
+  const go = (patch: Record<string, string | null>) => {
+    const q = new URLSearchParams(params.toString());
+    for (const [k, v] of Object.entries(patch)) if (v === null) q.delete(k); else q.set(k, v);
+    const s = q.toString();
+    router.replace(s ? `/offen?${s}` : "/offen", { scroll: false });
+  };
   const now = new Date();
   const date = new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long" }).format(now);
-  const early = (a: (typeof alerts)[number]) => a.dayIndex === 0 && (a.kind === "snow" || a.kind === "frost") && now.getHours() < 10;
-  const hints = [...alerts].sort((a, b) => Number(early(b)) - Number(early(a)) || Number(b.severity === "danger") - Number(a.severity === "danger") || a.dayIndex - b.dayIndex);
   const covering = data.absences.filter((a) => isAbsent(a, now) && a.deputyId === me.id);
   const away = data.absences.find((a) => isAbsent(a, now) && a.memberId === me.id);
-  const tops = data.locations.filter((l) => !l.archivedAt && data.locations.find((p) => p.id === l.parentId)?.type === "site").sort((a, b) => a.code.localeCompare(b.code, "de"));
+  // Nur Orte mit offener Arbeit als Filter: keine leeren Knöpfe (ADR 0029)
+  const tops = data.locations.filter((l) => !l.archivedAt && data.locations.find((p) => p.id === l.parentId)?.type === "site" && (l.id === place || entries.some((e) => e.topId === l.id)))
+    .sort((a, b) => a.code.localeCompare(b.code, "de"));
+  const lead = can(me.role, "issue.triage");
 
-  const shown = entries.filter((e) => e.key !== done?.key && (who === "all" || e.mine || e.kind === "issue") && (!place || e.topId === place) && (!danger || e.danger));
+  const shown = entries.filter((e) => e.key !== quick.done?.key && (who === "all" || e.mine || e.kind === "issue") && (!place || e.topId === place) && (!danger || e.danger));
   const count = (g: OpenGroup) => entries.filter((e) => e.group === g).length;
-  const overdue = count("overdue");
+  const pending = entries.filter((e) => e.kind !== "issue").length;
+  const sel = params.get("sel");
+  const picked = split ? shown.find((e) => e.key === sel) ?? shown[0] : undefined;
+
+  const header = (
+    <section className="bg-stage px-5 pb-6 pt-3 text-stage-text md:px-10 md:pb-7">
+      <div className="mx-auto max-w-6xl">
+        <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">{mode === "offen" ? "Offen" : "Erledigt"}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {lead && <Link href="/auftraege/neu" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[14.5px] font-semibold text-[#0A2724] transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95"><Icon name="plus" size={20} />Auftrag</Link>}
+            <Link href="/wiederkehrend" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[14.5px] font-semibold transition-colors hover:bg-stage-2"><Icon name="sync" size={20} />Wiederkehrend</Link>
+          </div>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <Segmented tone="stage" label="Offen oder erledigt" value={mode}
+            options={[["offen", <>Offen<span className="tnum opacity-70">{pending}</span></>], ["erledigt", "Erledigt"]]}
+            hrefFor={(m) => (m === "erledigt" ? "/offen?ansicht=erledigt" : "/offen")} />
+          {mode === "offen" && (
+            <p className="tnum text-[14.5px] text-stage-muted">
+              {count("overdue") > 0 ? <span className="text-stage-text">{count("overdue")} überfällig</span> : "nichts überfällig"}
+              {count("new") > 0 && <> · {count("new")} neu gemeldet</>}
+            </p>
+          )}
+        </div>
+        {(covering.length > 0 || away) && (
+          <p className="mt-3 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
+            {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
+              : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+
+  if (mode === "erledigt") return <>{header}<Done orders={data.orders} runs={data.runs} plans={data.plans} locations={data.locations} split={split} sel={sel} onPick={(id) => go({ sel: id })} /></>;
+
+  const list = shown.length === 0 ? (
+    <div className="px-3 py-14">
+      <p className="font-display text-[30px] leading-tight tracking-[-0.02em]">{entries.length ? "Hier ist nichts offen" : "Nichts offen"}</p>
+      <p className="mt-2 text-[14.5px] text-muted">{entries.length ? "Mit anderen Filtern siehst du mehr." : "Neue Meldungen und fällige Arbeit erscheinen hier."}</p>
+    </div>
+  ) : GROUPS.map((g) => {
+    const rows = shown.filter((e) => e.group === g);
+    if (!rows.length) return null;
+    return (
+      <section key={g} aria-labelledby={`g-${g}`} className="mb-6">
+        <h2 id={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" || g === "overdue" ? "text-danger" : "text-muted")}>
+          {groupLabel[g]}<span className="tnum font-normal normal-case tracking-normal">{rows.length}</span>
+        </h2>
+        <ul className="border-t border-line">
+          {rows.map((e, i) => (
+            <OpenRow key={e.key} e={e} i={i} busy={quick.busy === e.key} failed={quick.failed === e.key} leaving={quick.leaving === e.key} onDone={() => void quick.quickDone(e)}
+              onPick={split ? () => go({ sel: e.key }) : undefined} current={split && picked?.key === e.key} />
+          ))}
+        </ul>
+      </section>
+    );
+  });
 
   return (
     <>
-      <section className="bg-stage px-5 pb-7 pt-3 text-stage-text md:px-10 md:pb-9">
-        <div className="mx-auto max-w-4xl">
-          <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Offen</h1>
-            <p className="tnum pb-1 text-[14.5px] text-stage-muted">
-              {entries.filter((e) => e.kind !== "issue").length} anstehend
-              {overdue > 0 && <> · <span className="text-stage-text">{overdue} überfällig</span></>}
-              {count("new") > 0 && <> · {count("new")} neu gemeldet</>}
-            </p>
-          </div>
-          {(covering.length > 0 || away) && (
-            <p className="mt-3 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
-              {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
-                : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
-            </p>
-          )}
-          {hints[0] && <Hint alert={hints[0]} more={hints.slice(1)} data={{ ...data, members }} />}
-        </div>
-      </section>
-
-      <div className="sticky top-16 z-20 border-b border-line bg-canvas/95 backdrop-blur print:hidden">
-        <div className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto px-4 py-2.5 md:px-10 [&::-webkit-scrollbar]:hidden">
-          <Seg<Who> value={who} onChange={setWho} options={[["all", "Alle"], ["mine", "Meine"]]} label="Wessen Arbeit" />
+      {header}
+      <div className="sticky top-14 z-20 border-b border-line bg-canvas/95 backdrop-blur md:top-16 print:hidden">
+        <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 md:px-10 [&::-webkit-scrollbar]:hidden">
+          <Segmented size="sm" label="Wessen Arbeit" value={who} onChange={setWho} options={[["all", "Alle"], ["mine", "Meine"]]} />
           <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
           <button type="button" aria-pressed={!place} onClick={() => setPlace(null)} className={chip(!place)}>Alle Orte</button>
           {tops.map((t) => (
@@ -94,85 +132,102 @@ function Offen() {
           ))}
           <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
           <button type="button" aria-pressed={danger} onClick={() => setDanger(!danger)} className={cx(chip(danger), danger && "!border-danger !bg-danger !text-white")}><Icon name="alert" size={16} />Gefahr</button>
-          <span className="ml-auto pl-2" />
-          <Seg<View> value={view} onChange={setView} options={[["list", "Liste"], ["plan", "Plan"]]} label="Ansicht" />
         </div>
       </div>
-
-      <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8">
-        {view === "plan" ? (
-          <PlanView elements={elements} real={!!site.point && elements.some((e) => e.location.point)} tops={tops} entries={entries}
-            onPick={(id) => { setPlace(id); setView("list"); }} />
-        ) : shown.length === 0 ? (
-          <div className="px-3 py-14">
-            <p className="font-display text-[30px] leading-tight tracking-[-0.02em]">{entries.length ? "Hier ist nichts offen" : "Nichts offen"}</p>
-            <p className="mt-2 text-[14.5px] text-muted">{entries.length ? "Mit anderen Filtern siehst du mehr." : "Neue Meldungen und fällige Arbeiten erscheinen hier."}</p>
-          </div>
-        ) : GROUPS.map((g) => {
-          const list = shown.filter((e) => e.group === g);
-          if (!list.length) return null;
-          return (
-            <section key={g} aria-labelledby={`g-${g}`} className="mb-6">
-              <h2 id={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" || g === "overdue" ? "text-danger" : "text-muted")}>
-                {groupLabel[g]}<span className="tnum font-normal normal-case tracking-normal">{list.length}</span>
-              </h2>
-              <ul className="border-t border-line">
-                {list.map((e) => <OpenRow key={e.key} e={e} busy={busy === e.key} failed={failed === e.key} onDone={() => void quickDone(e)} />)}
-              </ul>
-            </section>
-          );
-        })}
-        <div className="mt-2 flex flex-wrap gap-2 px-1">
-          <LinkButton href="/auftraege" variant="quiet"><Icon name="work-order" size={20} />Alle Aufträge</LinkButton>
-          <LinkButton href="/wiederkehrend" variant="quiet"><Icon name="sync" size={20} />Wiederkehrend</LinkButton>
+      {split ? (
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-8 lg:gap-8">
+          <div className="min-w-0">{list}</div>
+          <section aria-label="Gewählt" className="sticky top-[8.5rem] min-w-0 md:max-h-[calc(100dvh-9.5rem)] md:overflow-auto md:overscroll-contain md:pb-10 [scrollbar-width:thin]">
+            <OpenDetail entry={picked} issues={data.issues} plans={data.plans} locations={data.locations} busy={!!quick.busy}
+              onQuick={(e) => void quick.quickDone(e)} onDone={() => go({ sel: null })} />
+          </section>
         </div>
-      </div>
-
-      <DoneToast done={done} />
+      ) : (
+        <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8">{list}</div>
+      )}
+      <DoneToast done={quick.done} />
     </>
   );
 }
 
-const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[160ms] active:scale-95", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 
-function Seg<T extends string>({ value, onChange, options, label }: { value: T; onChange(v: T): void; options: [T, string][]; label: string }) {
-  return (
-    <span role="radiogroup" aria-label={label} className="inline-flex shrink-0 rounded-full border border-control bg-surface p-0.5">
-      {options.map(([v, l]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={cx("min-h-9 rounded-full px-3.5 text-[13.5px] font-semibold", value === v ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}>{l}</button>
+const dayKey = (iso: string) => iso.slice(0, 10);
+function dayTitle(key: string, now = new Date()) {
+  const d = new Date(`${key}T12:00:00`), t = new Date(now); t.setHours(12, 0, 0, 0);
+  const diff = Math.round((t.getTime() - d.getTime()) / 864e5);
+  return diff === 0 ? "Heute" : diff === 1 ? "Gestern" : d.toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** Erledigt: abgeschlossene Aufträge und Durchgänge wiederkehrender Arbeit, nach Tag. Wer und wann auf einen Blick. */
+function Done({ orders, runs, plans, locations, split, sel, onPick }: {
+  orders: WorkOrder[]; runs: ControlRun[]; plans: { id: string; name: string }[]; locations: { id: string; code: string; name: string }[];
+  split: boolean; sel: string | null; onPick(id: string): void;
+}) {
+  const { members } = useApp();
+  const [limit, setLimit] = useState(40);
+  const name = (id: string | null | undefined) => members.find((m) => m.id === id)?.displayName ?? "–";
+  const loc = (id: string) => locations.find((l) => l.id === id);
+  const items = [
+    ...orders.filter((o) => o.status === "completed" || o.status === "cancelled").map((o) => ({
+      key: `o-${o.id}`, id: o.id, kind: "order" as const, at: o.updatedAt, title: o.title, locationId: o.locationId,
+      who: name(o.ownerId), note: o.status === "cancelled" ? "abgebrochen" : null, href: `/auftraege/detail?id=${o.id}`,
+    })),
+    ...runs.map((r) => ({
+      key: `r-${r.id}`, id: r.planId, kind: "run" as const, at: r.finishedAt, title: plans.find((p) => p.id === r.planId)?.name ?? "Durchgang", locationId: r.locationId,
+      who: name(r.actorId), note: r.results.some((x) => x.result === "defect") ? "Mangel gemeldet" : null, href: `/wiederkehrend/detail?id=${r.planId}`,
+    })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  const visible = items.slice(0, limit);
+  const days = [...new Set(visible.map((x) => dayKey(x.at)))];
+  const picked = split ? items.find((x) => x.key === sel) ?? visible.find((x) => x.kind === "order") : undefined;
+  if (!items.length) return <div className="mx-auto max-w-4xl px-4 py-14 md:px-10"><Empty title="Noch nichts erledigt" shape="03-steps">Abgeschlossene Aufträge und Durchgänge stehen hier, mit wer und wann.</Empty></div>;
+  const listEl = (
+    <div className="min-w-0">
+      {days.map((d) => (
+        <section key={d} className="mb-6">
+          <h2 className="px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">{dayTitle(d)}</h2>
+          <ul className="border-t border-line">
+            {visible.filter((x) => dayKey(x.at) === d).map((x, i) => {
+              const l = loc(x.locationId);
+              const inner = (
+                <>
+                  <span className="tnum w-14 shrink-0 text-[13.5px] text-muted">{new Date(x.at).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</span>
+                  <Icon name={x.kind === "order" ? "work-order" : "sync"} size={20} className="shrink-0 text-muted" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{x.title}</span>
+                    <span className="block truncate text-[13.5px] text-muted"><span className="font-mono text-[12.5px]">{l?.code}</span>{l ? ` · ${l.name}` : ""} · {x.who}{x.note ? ` · ${x.note}` : ""}</span>
+                  </span>
+                </>
+              );
+              const cls = cx("flex w-full items-center gap-3 py-3 pl-3 pr-3 text-left transition-colors hover:bg-selected", picked?.key === x.key && "bg-selected shadow-[inset_3px_0_0_var(--ar-ui-primary)]");
+              return (
+                <li key={x.key} className="ar-in border-b border-line" style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}>
+                  {split && x.kind === "order" ? <button type="button" onClick={() => onPick(x.key)} className={cls}>{inner}</button> : <Link href={x.href} className={cls}>{inner}</Link>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       ))}
-    </span>
+      {items.length > limit && <button type="button" onClick={() => setLimit(limit + 40)} className="mx-3 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold hover:bg-selected">Ältere zeigen</button>}
+    </div>
+  );
+  if (!split) return <div className="mx-auto max-w-4xl px-2 pb-28 pt-6 md:px-8">{listEl}</div>;
+  return (
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-6 md:px-8 lg:gap-8">
+      {listEl}
+      <section aria-label="Gewählt" className="sticky top-20 min-w-0 md:max-h-[calc(100dvh-6rem)] md:overflow-auto [scrollbar-width:thin]">
+        {picked?.kind === "order"
+          ? <OrderPanel id={picked.id} />
+          : <Empty title="Nichts gewählt" shape="03-steps">Links einen Auftrag antippen.</Empty>}
+      </section>
+    </div>
   );
 }
 
-/** Plan als Ansicht: Gebäude mit offener Arbeit; ein Tipp filtert die Liste auf das Gebäude. */
-function PlanView({ elements, real, tops, entries, onPick }: {
-  elements: ReturnType<typeof arealElements>; real: boolean; tops: { id: string; code: string; name: string }[]; entries: OpenEntry[]; onPick(id: string): void;
-}) {
-  const [sel, setSel] = useState<string | null>(null);
-  return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_280px]">
-      <div className="rounded-lg bg-stage p-4 md:p-6">
-        <Punktplan marks elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={sel} onSelect={setSel} />
-      </div>
-      <ul className="border-t border-line">
-        {tops.map((t) => {
-          const n = entries.filter((e) => e.topId === t.id && e.kind !== "issue").length;
-          const late = entries.filter((e) => e.topId === t.id && (e.group === "overdue" || e.group === "now")).length;
-          return (
-            <li key={t.id} className={cx("border-b border-line", sel === t.id && "bg-selected")}>
-              <button type="button" onClick={() => onPick(t.id)} onMouseEnter={() => setSel(t.id)} className="flex min-h-14 w-full items-center gap-3 px-3 text-left hover:bg-selected">
-                <span className="w-12 font-mono text-[12.5px] text-muted">{t.code}</span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{t.name}</span>
-                <span className={cx("tnum text-[13.5px]", late ? "font-semibold text-danger" : "text-muted")}>{n}{late ? ` · ${late} überfällig` : ""}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+function OrderPanel({ id }: { id: string }) {
+  return <div key={id} className="ar-in rounded-lg bg-surface p-4 lg:p-6"><OrderDetail id={id} embedded /></div>;
 }
 
 export default function OffenPage() {

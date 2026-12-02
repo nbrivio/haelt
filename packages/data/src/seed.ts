@@ -1,6 +1,6 @@
 import { composePlan, rect, type SchematicPlan, type SchematicShape } from "./plan";
 import { controlTemplates, toSeason, type ControlPlan } from "@a-real/domain";
-import type { Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
+import type { ControlRun, Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
 
 /**
  * Demo-Mandant. Die fünf Bereiche entsprechen der öffentlichen Infrastruktur-Seite der Schule;
@@ -206,4 +206,30 @@ export function demoV13(now: Date): ControlPlan[] {
       active: true, lastRunAt: null, nextDueAt: at(9, 8), schedule: { unit: "month", every: 3 }, estimateMinutes: 180, ownerId: null, assetId: null, pausedUntil: null,
     },
   ];
+}
+
+/**
+ * Version 1.4 (ADR 0029): etwas Erledigtes der letzten Tage, damit «Erledigt» und «heute erledigt» in der Demo etwas zeigen.
+ * Fiktiv; Zeiten relativ zur Einrichtung.
+ */
+export function demoHistory(now: Date): { orders: WorkOrder[]; runs: ControlRun[] } {
+  const at = (dayOffset: number, h: number, m = 0) => { const d = new Date(now); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const done = (id: string, title: string, locationId: string, ownerId: string, when: string): WorkOrder => ({
+    ...base, id, createdAt: when, updatedAt: when, version: 3, title, locationId, sourceIssueId: null, assetId: null, priority: "normal", status: "completed", ownerId, dueAt: null,
+    blockedReason: null, completionSummary: "Erledigt", evidencePhotoIds: [], reviewedById: null, cancelReason: null,
+  });
+  const run = (id: string, planId: string, locationId: string, actorId: string, when: string, minutes: number): ControlRun => ({
+    ...base, id, createdAt: when, updatedAt: when, planId, locationId, actorId, finishedAt: when, results: [], defectOrderIds: [], note: null, minutes,
+  });
+  return {
+    orders: [
+      done("h-tuer", "Türschliesser nachgestellt", "b02", "m-care", at(-1, 10, 20)),
+      done("h-laub", "Laub vom Pausenplatz entfernt", "z02", "m-care", at(-1, 14, 5)),
+      done("h-abfluss", "Abfluss Werkraum gereinigt", "b01-werk", "m-care2", at(-2, 9, 40)),
+    ],
+    runs: [
+      run("h-r1", "k-oeffnung", "site", "m-care", at(-1, 6, 35), 20),
+      run("h-r2", "k-schliessung", "site", "m-care2", at(-1, 17, 10), 15),
+    ],
+  };
 }

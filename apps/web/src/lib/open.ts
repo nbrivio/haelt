@@ -115,7 +115,7 @@ export function buildOpen(data: OpenData, me: Member, now = new Date()): OpenEnt
         key: `m-${i.id}`, kind: "issue", id: i.id, title: i.description, ...base(i.locationId), due: i.createdAt, group: i.hazard ? "now" : "new",
         sort: new Date(i.createdAt).getTime(), when: fmtWhen(i.createdAt), late: false, danger: i.hazard,
         meta: [i.reporterId === "extern" ? `von aussen${i.reporterContact ? ` · ${i.reporterContact}` : ""}` : name(i.reporterId) ?? "Meldung"],
-        mine: false, href: `/auftraege?f=eingang&m=${i.id}`, quick: null, action: "Sichten",
+        mine: false, href: `/meldungen/detail?id=${i.id}`, quick: null, action: "Sichten",
       });
     }
   }

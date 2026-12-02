@@ -182,7 +182,7 @@ function TeamLinks({ site, editable }: { site: Location; editable: boolean }) {
   const move = (i: number, d: -1 | 1) => { const n = [...links]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); void save(n); };
   return (
     <div id="absprunge" className="scroll-mt-24">
-      <Section title="Absprünge fürs Team" aside={`${links.length} von 12`}>
+      <Section title="Schnellzugriff fürs Team" aside={`${links.length} von 12`}>
         <p className="-mt-1 mb-3 text-[13.5px] text-muted">Erscheinen bei allen auf «Start», z. B. Gebäudeleittechnik, Schulkalender, Bestellshop. Jede Person kann eigene ergänzen.</p>
         {links.length > 0 && (
           <ul className="mb-4 border-t border-line">

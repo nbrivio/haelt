@@ -8,7 +8,12 @@ export const THEME_KEY = "a-real.darstellung";
 /** Läuft vor dem ersten Zeichnen im <head>, damit nichts aufblitzt. */
 export const themeBoot = `try{var t=localStorage.getItem("${THEME_KEY}")||"hell";var d=t==="dunkel"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.dataset.theme="dark"}catch(e){}`;
 
-function apply(choice: ThemeChoice) {
+function apply(choice: ThemeChoice, animate = false) {
+  const root = document.documentElement;
+  if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    root.classList.add("ar-theme-switch");
+    window.setTimeout(() => root.classList.remove("ar-theme-switch"), 320);
+  }
   const dark = choice === "dunkel" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   if (dark) document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0A2724" : "#0A2724");
@@ -25,13 +30,13 @@ export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
   useEffect(() => {
     if (choice !== "system") return;
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    const on = () => apply("system");
+    const on = () => apply("system", true);
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, [choice]);
   const set = useCallback((c: ThemeChoice) => {
     try { localStorage.setItem(THEME_KEY, c); } catch { /* privat */ }
-    setChoice(c); apply(c);
+    setChoice(c); apply(c, true);
   }, []);
   return [choice, set];
 }
