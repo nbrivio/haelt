@@ -24,7 +24,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (state !== "signedOut") return;
     const here = `${window.location.pathname}${window.location.search}`;
-    router.replace(here === "/" ? "/login" : `/login?weiter=${encodeURIComponent(here)}`);
+    router.replace(here === "/" ? "/login/" : `/login/?weiter=${encodeURIComponent(here)}`);
   }, [state, path, router]);
 
   if (state === "locked") {

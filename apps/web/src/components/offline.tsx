@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "./ui";
 
 /** Hauptseiten, die ohne Netz öffnen sollen. */
-const PATHS = ["/", "/auftraege", "/auftraege/detail", "/auftraege/neu", "/scan", "/areal", "/meldungen/neu", "/inventar", "/inventar/objekt", "/inventar/neu", "/kontrollen", "/kontrollen/durchfuehren", "/team", "/firmen", "/lager", "/auswertung"];
+const PATHS = ["/", "/auftraege/", "/auftraege/detail/", "/auftraege/neu/", "/scan/", "/areal/", "/meldungen/neu/", "/inventar/", "/inventar/objekt/", "/inventar/neu/", "/kontrollen/", "/kontrollen/durchfuehren/", "/team/", "/firmen/", "/lager/", "/auswertung/"];
 
 const subscribe = (cb: () => void) => { addEventListener("online", cb); addEventListener("offline", cb); return () => { removeEventListener("online", cb); removeEventListener("offline", cb); }; };
 

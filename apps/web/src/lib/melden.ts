@@ -48,4 +48,4 @@ export async function toBase64(b: Blob): Promise<string> {
 }
 
 /** Adresse für Etiketten: immer die öffentliche App, auch wenn die Leitung lokal druckt. */
-export const reportUrl = (token: string) => `https://a-real.ryse-solutions.ch/melden?t=${token}`;
+export const reportUrl = (token: string) => `https://a-real.ryse-solutions.ch/melden/?t=${token}`;

@@ -21,7 +21,8 @@ export { initials };
  * «Heute» füllt die ganze Breite, alle anderen Seiten stehen auf Papier.
  */
 export function Shell({ children }: { children: ReactNode }) {
-  const path = usePathname();
+  // Ohne Schrägstrich am Ende vergleichen (Export mit trailingSlash).
+  const path = usePathname().replace(/(.)\/$/, "$1");
   const home = path === "/";
   // Kontrolle vor Ort: ganze Fläche, keine Leiste. Die Antworten bleiben beim Verlassen erhalten.
   const run = path === "/kontrollen/durchfuehren";
@@ -45,7 +46,8 @@ function useWaiting() {
   }, [me.id, me.role]);
 }
 function useWhere(home: boolean) {
-  const path = usePathname();
+  // Ohne Schrägstrich am Ende vergleichen (Export mit trailingSlash).
+  const path = usePathname().replace(/(.)\/$/, "$1");
   return {
     home,
     work: path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen"),
@@ -185,7 +187,7 @@ export function Profile({ className }: { className?: string }) {
               <button type="button" onClick={() => { chooseDemo(false); window.location.replace("/"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="arrow-right" size={20} />Demo verlassen</button>
             )}
             {/* Anmeldung auf diesem Gerät beenden (ADR 0019). Erfasstes bleibt auf dem Gerät. */}
-            <button type="button" onClick={async () => { setOpen(null); await signOut(); window.location.replace("/login"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
+            <button type="button" onClick={async () => { setOpen(null); await signOut(); window.location.replace("/login/"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="key" size={20} />Abmelden</button>
           </div>
         </Sheet>
       )}

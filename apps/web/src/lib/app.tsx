@@ -263,7 +263,7 @@ function BootScreen({ state, onRetry }: { state: "first" | "firstOffline" | "noT
           <div className="mt-8 flex flex-wrap gap-3">
             {state === "firstOffline" && <button type="button" onClick={onRetry} className="min-h-12 rounded-full bg-lime px-6 font-semibold text-[#0A2724]">Nochmals versuchen</button>}
             {state === "noTeam" && <button type="button" onClick={() => { chooseDemo(true); window.location.replace("/"); }} className="min-h-12 rounded-full bg-lime px-6 font-semibold text-[#0A2724]">Demo ansehen</button>}
-            <button type="button" onClick={async () => { await signOut(); window.location.replace("/login"); }} className="min-h-12 rounded-full border border-stage-line px-6 font-semibold">Abmelden</button>
+            <button type="button" onClick={async () => { await signOut(); window.location.replace("/login/"); }} className="min-h-12 rounded-full border border-stage-line px-6 font-semibold">Abmelden</button>
           </div>
         )}
       </div>
