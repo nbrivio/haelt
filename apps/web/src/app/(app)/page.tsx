@@ -133,10 +133,7 @@ function Start() {
                 onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} />)}
             </ul>
           ) : (
-            <div className="mt-1 border-t border-line px-1 py-8">
-              <p className="font-display text-[26px] leading-tight tracking-[-0.02em]">Für heute nichts Dringendes</p>
-              <p className="mt-1 text-[14.5px] text-muted">Was später ansteht, steht unter «Offen».</p>
-            </div>
+            <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Offen».</Empty></div>
           )}
           {forMe.length > 6 && <p className="mt-2 px-1 text-[13.5px] text-muted">und {forMe.length - 6} weitere unter «Offen»</p>}
         </section>

@@ -96,10 +96,9 @@ function Offen() {
   if (mode === "erledigt") return <>{header}{report && <ReportLink />}<Done orders={data.orders} runs={data.runs} plans={data.plans} locations={data.locations} split={split} sel={sel} onPick={(id) => go({ sel: id })} /></>;
 
   const list = shown.length === 0 ? (
-    <div className="px-3 py-14">
-      <p className="font-display text-[30px] leading-tight tracking-[-0.02em]">{entries.length ? "Hier ist nichts offen" : "Nichts offen"}</p>
-      <p className="mt-2 text-[14.5px] text-muted">{entries.length ? "Mit anderen Filtern siehst du mehr." : "Neue Meldungen und fällige Arbeit erscheinen hier."}</p>
-    </div>
+    entries.length
+      ? <Empty art="besen" title="Hier ist alles gefegt">Mit diesen Filtern ist nichts offen. Andere Filter zeigen mehr.</Empty>
+      : <Empty art="kaffee" title="Alles erledigt">Zeit für einen Kaffee. Neue Meldungen und fällige Arbeit erscheinen hier von selbst.</Empty>
   ) : GROUPS.map((g) => {
     const rows = shown.filter((e) => e.group === g);
     if (!rows.length) return null;
@@ -195,7 +194,7 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
   const visible = items.slice(0, limit);
   const days = [...new Set(visible.map((x) => dayKey(x.at)))];
   const picked = split ? items.find((x) => x.key === sel) ?? visible.find((x) => x.kind === "order") : undefined;
-  if (!items.length) return <div className="mx-auto max-w-4xl px-4 py-14 md:px-10"><Empty title="Noch nichts erledigt" shape="03-steps">Abgeschlossene Aufträge und Durchgänge stehen hier, mit wer und wann.</Empty></div>;
+  if (!items.length) return <div className="mx-auto max-w-4xl px-4 py-14 md:px-10"><Empty art="besen" title="Noch nichts erledigt">Der erste Haken des Tages wartet. Erledigtes steht hier, mit wer und wann.</Empty></div>;
   const listEl = (
     <div className="min-w-0">
       {days.map((d) => (

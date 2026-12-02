@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { conditionLabel, priorityLabel, statusLabel, type Condition, type Priority, type TaskStatus } from "@a-real/domain";
 import { useApp } from "@/lib/app";
+import { Szene, type Motiv } from "./szene";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -136,7 +137,17 @@ export function RowLink({ href, title, meta, lead, children, current, compact }:
 }
 
 /** Leerzustand: kurze Aussage, eine Brand-Form, nächste Aktion. */
-export function Empty({ title, children, action, shape = "07-zone" }: { title: string; children?: ReactNode; action?: ReactNode; shape?: "01-footprint" | "03-steps" | "06-route" | "07-zone" | "02-corner" }) {
+export function Empty({ title, children, action, shape = "07-zone", art }: { title: string; children?: ReactNode; action?: ReactNode; shape?: "01-footprint" | "03-steps" | "06-route" | "07-zone" | "02-corner"; /** Szene statt Form: für ganze leere Seiten und Fehler. */ art?: Motiv }) {
+  if (art) {
+    return (
+      <div className="ar-in flex flex-col items-center px-4 py-10 text-center">
+        <Szene motiv={art} className="mb-4" />
+        <p className="font-display text-[28px] leading-tight tracking-[-0.02em]">{title}</p>
+        {children && <div className="mt-2 max-w-md text-[14.5px] text-muted">{children}</div>}
+        {action && <div className="mt-5">{action}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex items-start gap-4 rounded-lg bg-surface p-5">
       {/* eslint-disable-next-line @next/next/no-img-element */}

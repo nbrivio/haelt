@@ -152,6 +152,15 @@ body {
   100% { opacity: 0; transform: translateX(24px); max-height: 0; padding-top: 0; padding-bottom: 0; border-width: 0; }
 }
 @keyframes ar-toast { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+/* Szenen auf leeren Seiten: Besen wischt, Staub tanzt, Dampf steigt, Lampe flackert */
+@keyframes ar-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes ar-drift { 0%, 100% { transform: translate(0, 0); opacity: 0.9; } 50% { transform: translate(-6px, -5px); opacity: 0.45; } }
+@keyframes ar-steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+@keyframes ar-flicker { 0%, 100% { opacity: 1; } 46% { opacity: 1; } 48% { opacity: 0.25; } 50% { opacity: 1; } 53% { opacity: 0.4; } 55% { opacity: 1; } }
+.ar-swing { animation: ar-swing 2.4s var(--ar-easing) infinite; transform-box: view-box; }
+.ar-drift { animation: ar-drift 3.2s ease-in-out infinite; }
+.ar-steam { animation: ar-steam 2.6s ease-out infinite; }
+.ar-flicker { animation: ar-flicker 4s linear infinite; }
 .ar-in { animation: ar-in 260ms var(--ar-easing) both; }
 .ar-leave { animation: ar-leave 320ms var(--ar-easing) forwards; overflow: hidden; pointer-events: none; }
 .ar-pop { animation: ar-pop 260ms var(--ar-easing) both; }

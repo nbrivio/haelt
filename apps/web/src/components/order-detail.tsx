@@ -22,7 +22,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
 
   // Ab Tablet: beim Wechsel in der Liste nicht den Stand des vorherigen Auftrags zeigen.
   if (data === undefined || (data && data.order.id !== id)) return <Loading />;
-  if (data === null) return <Empty title="Auftrag nicht gefunden" action={<BackLink href="/offen">Zu Offen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
+  if (data === null) return <Empty art="besen" title="Auftrag nicht gefunden" action={<BackLink href="/offen">Zu Offen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
   const { order, events, locations, asset } = data;
   const actions = availableActions(order, me);
   const late = order.status !== "completed" && order.status !== "cancelled" && isOverdue(order.dueAt);
