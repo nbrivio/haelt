@@ -8,9 +8,10 @@ import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
 import { cx, Empty, Icon, LinkButton, Loading, PageHeader, type IconName } from "@/components/ui";
 import { AliasSheet } from "@/components/aliases";
-import { demoSchematic, demoSchematicBounds } from "@a-real/data";
-import { Punktplan } from "@/components/punktplan";
-import { arealElements } from "@/lib/areal";
+import { DEMO_WEATHER_POINT, sunPosition } from "@a-real/data";
+import { Buehne } from "@/components/home/buehne";
+import { ArealTabs } from "@/components/section-tabs";
+import { arealElements, arealPlan } from "@/lib/areal";
 
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
 const sourceLabel = (l: Location) => {
@@ -29,6 +30,7 @@ function Areal() {
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const mainSite = useMemo(() => { const s = (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt); return s.find((x) => x.geoSource === "gwr") ?? s[0]; }, [data]);
   const elements = useMemo(() => (data && mainSite ? arealElements(mainSite.id, data.locations, data.orders, data.assets) : []), [data, mainSite]);
+  const staged = useMemo(() => arealPlan(elements), [elements]);
   // ?ort= aus Suche oder Liste: Raum → zugehöriges Gebäude
   const fromUrl = useMemo(() => {
     if (!ort || !data) return null;
@@ -65,29 +67,23 @@ function Areal() {
 
   return (
     <>
+      <ArealTabs current="orte" />
       <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></span> : undefined}>
         {mayConfigure && !roots.length && <LinkButton href="/areal/einrichten" variant="primary"><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
+        {roots.length > 0 && can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="quiet"><Icon name="edit" size={20} />Orte bearbeiten</LinkButton>}
       </PageHeader>
-      <nav aria-label="Betrieb" className="-mt-2 mb-6 flex flex-wrap gap-2">
-        <LinkButton href="/inventar" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />Inventar</LinkButton>
-        <LinkButton href="/lager" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="equipment" size={20} />Lager</LinkButton>
-        <LinkButton href="/firmen" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="user" size={20} />Firmen</LinkButton>
-        {mayConfigure && <LinkButton href="/areal/qr" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="qr" size={20} />QR für Meldungen</LinkButton>}
-        {can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="edit" size={20} />Verwalten</LinkButton>}
-      </nav>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
           {mayConfigure ? "Adresse eingeben, Gebäude wählen, benennen." : "Die Leitung richtet das Areal ein."}
         </Empty>
       ) : <>
-      {mainSite && (() => {
-        const real = !!mainSite.point && elements.some((e) => e.location.point);
-        return (
-          <div className="mb-8 rounded-lg bg-stage px-2 py-3 md:px-10">
-            <Punktplan labels className="mx-auto max-w-[760px]" elements={elements} shapes={real ? undefined : demoSchematic} bounds={real ? undefined : demoSchematicBounds} selectedId={selectedId} onSelect={(id) => select(id === selectedId ? null : id)} />
-          </div>
-        );
-      })()}
+      {mainSite && staged && (
+        <div className="mb-8 overflow-hidden rounded-lg bg-stage">
+          {/* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */}
+          <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selectedId} onSelect={(id) => select(id)} sky={null}
+            sun={sunPosition(mainSite.point ?? DEMO_WEATHER_POINT, new Date())} className="h-[340px] md:h-[440px]" />
+        </div>
+      )}
       {roots.map((site) => (
         <section key={site.id} className="mb-10" aria-label={site.name}>
           {roots.length > 1 && <h2 className="mb-3 text-[20px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[13.5px] font-normal text-muted">{site.code}</span></h2>}

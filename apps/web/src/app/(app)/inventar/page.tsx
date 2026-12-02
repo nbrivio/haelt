@@ -1,5 +1,6 @@
 "use client";
 import { Suspense, useState, type ReactNode } from "react";
+import { ArealTabs } from "@/components/section-tabs";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { can, replacement, replacementLabel, type Asset } from "@a-real/domain";
@@ -46,6 +47,7 @@ function Inventory() {
 
   return (
     <>
+      {!place && <ArealTabs current="inventar" />}
       {place && <BackLink href={`/areal?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
       <PageHeader title={place ? `Inventar · ${place.name}` : "Inventar"} eyebrow={place ? <span className="font-mono text-[12.5px]">{place.code}</span> : undefined}>
         {mayCreate && <LinkButton href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} variant="primary"><Icon name="plus" size={20} />Objekt erfassen</LinkButton>}

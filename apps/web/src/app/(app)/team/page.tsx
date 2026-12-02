@@ -6,12 +6,11 @@ import { useApp, useData } from "@/lib/app";
 import { SHARE_MODES } from "@/lib/device";
 import { clearFeedback, feedbackKindLabel, feedbackText, readFeedback, type FeedbackNote } from "@/lib/feedback";
 import { fmtWhen } from "@/lib/format";
-import { useTheme, type ThemeChoice } from "@/lib/theme";
 import { APP_VERSION } from "@/lib/version";
 import { isTerminal } from "@/components/order-row";
 import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
-import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section, Segmented } from "@/components/ui";
+import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section } from "@/components/ui";
 import { Sheet } from "@/components/sheet";
 import { fmtDate } from "@/lib/format";
 import { isAbsent, type Absence } from "@a-real/domain";
@@ -35,7 +34,6 @@ const reasonLabel: Record<string, string> = {
   ownerInactive: "Die Person ist nicht mehr aktiv.", evidenceRequired: "Es fehlte das Foto als Nachweis.", independentReviewRequired: "Die Prüfung muss eine andere Person machen.",
 };
 const DAY_ENDS = ["15:00", "15:30", "16:00", "16:30", "17:00", "18:00"];
-const THEMES: [ThemeChoice, string][] = [["hell", "Hell"], ["dunkel", "Dunkel"], ["system", "Wie das Gerät"]];
 
 const choice = (on: boolean) => cx("inline-flex min-h-12 items-center gap-2 rounded-full border px-4 text-[14.5px] font-semibold transition-colors duration-[120ms]",
   on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
@@ -44,7 +42,6 @@ const choice = (on: boolean) => cx("inline-flex min-h-12 items-center gap-2 roun
 export default function TeamPage() {
   const { members, me, repo, refresh, org, shareMode, setShareMode, handOver, team, sync, syncNow, acknowledgeRejected } = useApp();
   const data = useData(async (r) => ({ outbox: await r.outbox(), orders: await r.orders() }));
-  const [theme, setTheme] = useTheme();
   const [notes, setNotes] = useState<FeedbackNote[]>([]);
   const [writing, setWriting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -112,10 +109,6 @@ export default function TeamPage() {
               ))}
             </div>
             {!team && <Button variant="quiet" className="-ml-3 mt-2" onClick={handOver}><Icon name="users" size={20} />Gerät übergeben</Button>}
-          </fieldset>
-          <fieldset>
-            <legend className="mb-3 text-[14.5px] font-semibold">Darstellung</legend>
-            <Segmented label="Darstellung" value={theme} onChange={setTheme} options={THEMES} />
           </fieldset>
         </Card>
       </Section>

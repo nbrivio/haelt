@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ArealTabs } from "@/components/section-tabs";
 import { can, fmtNumber, stockState, stockStateLabel, type Location, type StockItem, type StockItemDraft } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
@@ -39,6 +40,7 @@ export default function LagerPage() {
   };
   return (
     <>
+      <ArealTabs current="lager" />
       <PageHeader title="Lager" eyebrow="Verbrauchsmaterial">
         {mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}><Icon name="plus" size={20} />Material erfassen</Button>}
       </PageHeader>

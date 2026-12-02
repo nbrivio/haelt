@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { roleLabel } from "@a-real/domain";
+import { can, roleLabel } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { authConfigured, signOut } from "@/lib/auth";
 import { chooseDemo } from "@/lib/remote";
@@ -54,7 +54,8 @@ function useWhere(home: boolean) {
     // «Offen» ist die einzige Arbeitsliste (ADR 0029): Aufträge, Meldungen, Kontrollen und wiederkehrende Arbeit gehören dazu
     open: path === "/offen" || path.startsWith("/auftraege") || path.startsWith("/meldungen/detail") || path.startsWith("/kontrollen") || path.startsWith("/wiederkehrend"),
     scan: path.startsWith("/scan"),
-    areal: path.startsWith("/areal") || path.startsWith("/inventar"),
+    areal: (path.startsWith("/areal") && !path.startsWith("/areal/verwalten") && !path.startsWith("/areal/qr")) || path.startsWith("/inventar") || path.startsWith("/lager"),
+    report2: path.startsWith("/auswertung") || path.startsWith("/export"),
     report: path === "/meldungen/neu",
   };
 }
@@ -65,6 +66,7 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
   const { open } = useCommand();
   const at = useWhere(home);
   const waiting = useWaiting();
+  const report = can(useApp().me.role, "report.view");
   // Hyperlocal: a—real | Name des Areals (eingerichtetes Areal vor der Demo-Anlage)
   const site = useData(async (r) => {
     const sites = (await r.locations()).filter((l) => l.type === "site" && !l.archivedAt);
@@ -83,6 +85,7 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
             </Link>
             <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={link(at.areal)}>Areal</Link>
             <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={link(at.scan)}>Scannen</Link>
+            {report && <Link href="/auswertung" aria-current={at.report2 ? "page" : undefined} className={link(at.report2)}>Bericht</Link>}
           </nav>
           <button type="button" onClick={() => open()} aria-label="Suchen und springen" title="Suchen und springen (⌘K)" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stage-line hover:bg-stage-2"><Icon name="search" size={20} /></button>
           <Link href="/meldungen/neu" aria-current={at.report ? "page" : undefined} className="hidden min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover md:inline-flex">
@@ -182,8 +185,9 @@ export function Profile({ className }: { className?: string }) {
             <button type="button" onClick={() => setOpen("feedback")} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected">
               <Icon name="message" size={20} />Rückmeldung geben
             </button>
-            <Link href="/team" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected">
-              <Icon name="settings" size={20} />Team und Gerät
+            {can(me.role, "report.view") && <Link href="/auswertung" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected md:hidden"><Icon name="report" size={20} />Bericht</Link>}
+            <Link href="/einstellungen" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected">
+              <Icon name="settings" size={20} />Einstellungen
               {n > 0 && <span className="ml-auto flex items-center gap-1 text-[12.5px] font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
             </Link>
             {!team && authConfigured && org.isDemo && (

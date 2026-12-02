@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { BerichtTabs } from "@/components/section-tabs";
 import { Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { can, fmtNumber } from "@a-real/domain";
@@ -22,7 +23,8 @@ function Auswertung() {
   const future = next > thisMonth();
   return (
     <>
-      <PageHeader title="Auswertung" eyebrow={<span className="inline-flex items-center gap-1 rounded-full border border-line p-0.5">
+      <BerichtTabs current="monat" />
+      <PageHeader title="Bericht" eyebrow={<span className="inline-flex items-center gap-1 rounded-full border border-line p-0.5">
         <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-right" size={16} className="rotate-180" /></Link>
         <span className="min-w-40 text-center text-[14.5px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
         {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
@@ -35,7 +37,7 @@ function Auswertung() {
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Figure href="/offen?ansicht=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
         <Figure href="/offen" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} alert={r.orders.overdueAtEnd > 0} />
-        <Figure href="/wiederkehrend" n={r.controls.runs} label="Kontrollen durchgeführt" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
+        <Figure href="/wiederkehrend" n={r.controls.runs} label="Durchgänge wiederkehrender Arbeit" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
         <Figure href="/offen" n={r.issues.total} label="Meldungen" sub={[r.issues.hazards ? `${r.issues.hazards} Gefahr` : null, r.issues.external ? `${r.issues.external} von aussen` : null].filter(Boolean).join(" · ") || "keine Gefahr"} alert={r.issues.hazards > 0} />
       </dl>
 
@@ -48,8 +50,8 @@ function Auswertung() {
             ))}</ul>
           )}
         </Section>
-        <Section title="Kontrollen">
-          {r.controls.byPlan.length === 0 ? <p className="px-3 text-muted">Keine Kontrolle in diesem Monat.</p> : (
+        <Section title="Wiederkehrende Arbeit">
+          {r.controls.byPlan.length === 0 ? <p className="px-3 text-muted">Kein Durchgang in diesem Monat.</p> : (
             <ul className={listCls}>{r.controls.byPlan.map((p) => (
               <li key={p.planId} className="flex items-center gap-3 px-3 py-3"><span className="min-w-0 flex-1 font-medium">{p.name}</span><span className="tnum text-[13.5px] text-muted">{p.runs} ×</span>
                 <span className={cx("tnum w-24 text-right text-[13.5px]", p.defects ? "font-semibold text-danger" : "text-muted")}>{p.defects ? `${p.defects} ${p.defects === 1 ? "Mangel" : "Mängel"}` : "ohne Mangel"}</span></li>

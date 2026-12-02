@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { BerichtTabs } from "@/components/section-tabs";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { can } from "@a-real/domain";
@@ -62,6 +63,7 @@ function Export() {
 
   return (
     <div className="max-w-4xl">
+      <BerichtTabs current="export" />
       <PageHeader title="Export" eyebrow="Excel, CSV, PDF">
         <button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary hover:bg-[#17413B]">
           <Icon name="export" size={20} />Alles in einer Excel-Datei

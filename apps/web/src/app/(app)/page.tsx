@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSplit } from "@/lib/media";
+import { useMedia, useSplit } from "@/lib/media";
 import { DEMO_WEATHER_POINT, skyLabel, sunPosition, weatherAlerts } from "@a-real/data";
 import { can } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
@@ -47,6 +47,7 @@ function Start() {
   const [selected, setSelected] = useState<string | null>(null);
   const quick = useQuickDone(data);
   const split = useSplit();
+  const phone = !useMedia("(min-width: 640px)");
   const router = useRouter();
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
@@ -71,28 +72,12 @@ function Start() {
   const sel = elements.find((e) => e.id === selected);
   const selEntries = sel ? entries.filter((e) => e.topId === sel.id).sort(byRank) : [];
 
-  return (
-    <>
-      <section className="bg-stage text-stage-text">
-        <div className="mx-auto max-w-6xl px-5 pt-4 md:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div className="min-w-0">
-              <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
-              <h1 className="mt-2 truncate font-display text-[34px] font-normal leading-none tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
-            </div>
-            {weather && (
-              <p className="flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
-                <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" />
-                <span className="tnum font-display text-[40px] leading-none tracking-[-0.03em]">{Math.round(weather.now.temp)}°</span>
-                <span className="text-[13.5px] leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
-              </p>
-            )}
-          </div>
-        </div>
+  const stageEl = (
+      <>
         <div className="mx-auto max-w-6xl md:px-8">
           {staged ? (
             <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selected} onSelect={setSelected} sky={sky} sun={sun}
-              className="mt-2 h-[380px] sm:h-[440px] lg:h-[500px]" />
+              className={phone ? "h-[260px]" : "mt-2 h-[440px] lg:h-[500px]"} />
           ) : (
             <div className="mx-5 my-6 rounded-lg border border-dashed border-stage-line p-6 text-[14.5px] text-stage-muted md:mx-0">
               Die Gebäude sind noch nicht verortet. {can(me.role, "site.configure") && <Link href="/areal/verwalten" className="font-semibold text-lime underline underline-offset-4">Areal verwalten</Link>}
@@ -126,15 +111,15 @@ function Start() {
                 </ul>
               )}
             </div>
-          ) : hints[0] ? (
+          ) : hints[0] && !phone ? (
             <div className="border-t border-stage-line pt-1"><Hint alert={hints[0]} more={hints.slice(1)} data={{ ...data, members }} /></div>
           ) : (
             <p className="border-t border-stage-line pt-3 text-[13.5px] text-stage-dim">Ziehen dreht das Areal. Ein Tipp auf ein Gebäude zeigt, was dort offen ist.</p>
           )}
         </div>
-      </section>
-
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+      </>
+  );
+  const forMeEl = (
         <section aria-labelledby="fuer-dich-h" className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 px-1">
             <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen
@@ -155,6 +140,37 @@ function Start() {
           )}
           {forMe.length > 6 && <p className="mt-2 px-1 text-[13.5px] text-muted">und {forMe.length - 6} weitere unter «Offen»</p>}
         </section>
+  );
+
+  return (
+    <>
+      <section className="bg-stage text-stage-text">
+        <div className="mx-auto max-w-6xl px-5 pt-4 md:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div className="min-w-0">
+              <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
+              <h1 className="mt-2 truncate font-display text-[34px] font-normal leading-none tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
+            </div>
+            {weather && (
+              <p className="flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
+                <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" />
+                <span className="tnum font-display text-[40px] leading-none tracking-[-0.03em]">{Math.round(weather.now.temp)}°</span>
+                <span className="text-[13.5px] leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
+              </p>
+            )}
+          </div>
+        </div>
+        {!phone && stageEl}
+        {phone && hints[0] && <div className="mx-auto max-w-6xl px-5 pb-3"><div className="border-t border-stage-line pt-1"><Hint alert={hints[0]} more={hints.slice(1)} data={{ ...data, members }} /></div></div>}
+        {phone && <div className="pb-2" />}
+      </section>
+
+      {/* Handy: zuerst die eigene Arbeit, das Areal darunter (Kundentest: 3D unterwegs nur Kulisse) */}
+      {phone && <div className="px-4 pb-6 pt-6">{forMeEl}</div>}
+      {phone && <section className="bg-stage text-stage-text">{stageEl}</section>}
+
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+        {!phone && forMeEl}
         <Wetter weather={weather} error={error} now={now} />
         <div className="lg:col-span-2"><Absprunge site={site} /></div>
       </div>

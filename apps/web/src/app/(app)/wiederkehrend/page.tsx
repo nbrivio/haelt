@@ -108,8 +108,8 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
                   {p.items.length ? ` · ${p.items.length} Punkte` : ""}
                 </span>
               </span>
-              <span className={cx("tnum shrink-0 text-right text-[13.5px]", late && !paused ? "font-semibold text-danger" : "text-muted")}>
-                {!p.active ? "beendet" : paused ? `bis ${fmtDate(p.pausedUntil!)}` : late ? `seit ${fmtWhen(p.nextDueAt)}` : fmtWhen(p.nextDueAt)}
+              <span className={cx("tnum shrink-0 text-right text-[13.5px]", "text-muted")}>
+                {!p.active ? "beendet" : paused ? `bis ${fmtDate(p.pausedUntil!)}` : late ? `fällig seit ${fmtWhen(p.nextDueAt)}` : `nächstes Mal ${fmtWhen(p.nextDueAt)}`}
               </span>
               <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
             </Link>

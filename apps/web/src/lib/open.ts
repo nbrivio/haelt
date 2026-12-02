@@ -100,7 +100,7 @@ export function buildOpen(data: OpenData, me: Member, now = new Date()): OpenEnt
       out.push({
         key: `k-${p.id}`, kind: "plan", id: p.id, title: p.name, ...base(p.locationId), due: p.nextDueAt, group: timeGroup(p.nextDueAt),
         sort: 1e13 + due.getTime(), when: when(p.nextDueAt), late: due < now && due < today, danger: false,
-        meta: [checklist ? `Kontrolle · ${p.items.length} Punkte` : "wiederkehrend", p.estimateMinutes ? `≈ ${minutesLabel(p.estimateMinutes)}` : null, name(p.ownerId) ?? "Team"].filter((x): x is string => !!x),
+        meta: [checklist ? `Checkliste · ${p.items.length} Punkte` : "wiederkehrend", p.estimateMinutes ? `≈ ${minutesLabel(p.estimateMinutes)}` : null, name(p.ownerId) ?? "Team"].filter((x): x is string => !!x),
         mine: p.ownerId === me.id, free: !p.ownerId, href: checklist ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/detail?id=${p.id}`,
         quick: checklist ? null : { kind: "plan" }, action: checklist ? "Abhaken" : "Erledigt",
       });

@@ -1,5 +1,6 @@
 "use client";
 import { fmtNumber } from "@a-real/domain";
+import { BerichtTabs } from "@/components/section-tabs";
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, locationCode, locationPath } from "@/lib/format";
 import { BackLink, Button, Empty, Icon, Loading } from "@/components/ui";
@@ -17,11 +18,11 @@ export default function WinterPage() {
   const from = new Date(startYear, 9, 1).toISOString();
   const winter = data.plans.filter((p) => p.kind === "winter");
   const runs = data.runs.filter((r) => winter.some((p) => p.id === r.planId) && r.finishedAt >= from).sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
-  if (!winter.length) return <Empty title="Kein Winterdienst eingerichtet" action={<BackLink href="/kontrollen/neu">Kontrolle «Winterdienst» anlegen</BackLink>} />;
+  if (!winter.length) return <Empty title="Kein Winterdienst eingerichtet" action={<BackLink href="/wiederkehrend/neu">Winterdienst als wiederkehrende Arbeit erfassen</BackLink>} />;
   return (
     <>
       <div className="print:hidden">
-        <BackLink href="/wiederkehrend">Wiederkehrend</BackLink>
+        <BerichtTabs current="winterdienst" />
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[14.5px] text-muted">Alle Einsätze dieser Saison, so wie sie vor Ort festgehalten wurden.</p>
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>

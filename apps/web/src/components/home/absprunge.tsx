@@ -18,7 +18,7 @@ export const INTERNAL: { key: string; label: string; href: string; icon: IconNam
   { key: "inventar", label: "Inventar", href: "/inventar", icon: "inventory" },
   { key: "export", label: "Export", href: "/export", icon: "export" },
   { key: "winterdienst", label: "Winterdienst-Nachweis", href: "/auswertung/winterdienst", icon: "report" },
-  { key: "auswertung", label: "Auswertung", href: "/auswertung", icon: "report" },
+  { key: "auswertung", label: "Bericht", href: "/auswertung", icon: "report" },
   { key: "rapport", label: "Monatsrapport", href: "/auswertung/rapport", icon: "report" },
   { key: "firmen", label: "Firmen", href: "/firmen", icon: "user" },
   { key: "team", label: "Team", href: "/team", icon: "users" },
