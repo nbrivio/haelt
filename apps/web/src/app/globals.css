@@ -161,10 +161,16 @@ body {
 .ar-drift { animation: ar-drift 3.2s ease-in-out infinite; }
 .ar-steam { animation: ar-steam 2.6s ease-out infinite; }
 .ar-flicker { animation: ar-flicker 4s linear infinite; }
+/* Öffnen und Schliessen (ADR 0032): Blätter gleiten hinaus, wie sie hereinkommen; Seiten blenden weich über */
+@keyframes ar-out { to { opacity: 0; } }
+@keyframes ar-sheet-in { from { opacity: 0; transform: translateY(24px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes ar-sheet-out { to { opacity: 0; transform: translateY(24px) scale(0.985); } }
+@keyframes ar-page { from { opacity: 0; } to { opacity: 1; } }
+.ar-page { animation: ar-page 200ms var(--ar-easing) both; }
 .ar-in { animation: ar-in 260ms var(--ar-easing) both; }
 .ar-leave { animation: ar-leave 320ms var(--ar-easing) forwards; overflow: hidden; pointer-events: none; }
 .ar-pop { animation: ar-pop 260ms var(--ar-easing) both; }
-.ar-toast { animation: ar-toast 240ms var(--ar-easing) both; }
+.ar-toast { animation: ar-toast 240ms var(--ar-easing) both, ar-out 260ms var(--ar-easing) 4.7s forwards; }
 /* Wechsel Hell/Dunkel: Farben gleiten statt zu springen (nur während des Wechsels) */
 .ar-theme-switch, .ar-theme-switch *, .ar-theme-switch *::before, .ar-theme-switch *::after {
   transition: background-color 280ms var(--ar-easing), color 280ms var(--ar-easing), border-color 280ms var(--ar-easing), fill 280ms var(--ar-easing) !important;

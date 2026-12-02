@@ -35,9 +35,11 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-3 text-left">
         <span className={cx("h-2 w-2 shrink-0 rounded-full", danger ? "bg-hazard" : "bg-mint")} aria-hidden />
         <span className="min-w-0 flex-1 truncate"><span className="text-stage-text">{a.title}</span> · {existing ? "Auftrag angelegt" : a.suggestion}{more.length ? ` · +${more.length}` : ""}</span>
-        <Icon name="chevron-right" size={16} className={cx("shrink-0 transition-transform duration-[200ms]", open && "rotate-90")} />
+        <Icon name="chevron-right" size={16} className={cx("shrink-0 transition-transform duration-[240ms] ease-[var(--ar-easing)]", open && "rotate-90")} />
       </button>
-      {open && (
+      {/* Auf- und zuklappen mit Höhe (ADR 0032), Inhalt bleibt im Dokument, aber unerreichbar, solange zu */}
+      <div className={cx("grid transition-[grid-template-rows,opacity] duration-[260ms] ease-[var(--ar-easing)]", open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")} inert={!open}>
+      <div className="min-h-0 overflow-hidden">
         <div className="pb-3 pl-5">
           <p>{a.detail}. {a.suggestion}.</p>
           {(a.kind === "snow" || a.kind === "frost") && winterPlan ? (
@@ -60,7 +62,8 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
             </ul>
           )}
         </div>
-      )}
+      </div>
+      </div>
     </div>
   );
 }

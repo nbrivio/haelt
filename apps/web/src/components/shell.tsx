@@ -96,7 +96,8 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
         <OfflineBar />
         <SyncNotice />
       </header>
-      <main className={bleed ? "pb-0" : "mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
+      {/* Papierseiten blenden weich über; dunkle Seiten nicht, sonst blitzt das Papier durch (ADR 0032) */}
+      <main key={usePathname()} className={bleed ? "pb-0" : "ar-page mx-auto w-full max-w-6xl px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8"}>{children}</main>
     </div>
   );
 }

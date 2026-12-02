@@ -96,7 +96,8 @@ export function PageHeader({ title, eyebrow, children }: { title: string; eyebro
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-6">
       <div className="min-w-0">
-        {eyebrow && <p className="text-[12.5px] font-medium text-muted md:mb-1 md:text-[13.5px]">{eyebrow}</p>}
+        {/* Zeile über dem Titel immer da (ADR 0032): Seitenwechsel springen nicht */}
+        <p className="min-h-[1.45em] text-[12.5px] font-medium text-muted md:mb-1 md:text-[13.5px]" aria-hidden={eyebrow ? undefined : true}>{eyebrow ?? "\u00a0"}</p>
         <h1 className="font-display text-[32px] font-normal leading-[1.02] tracking-[-0.035em] md:text-[38px]">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -187,6 +188,8 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "danger" |
 }
 
 /** Segmentierte Auswahl für Filter und Ansichten. */
+const lastMark = new Map<string, { x: number; w: number }>();
+
 /**
  * Umschalter mit gleitender Markierung (ADR 0029): die Markierung wandert zur Wahl, statt umzuspringen.
  * tone «stage» für die tiefgrüne Fläche oben.
@@ -195,16 +198,17 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
   label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange?(v: T): void; hrefFor?(v: T): string; tone?: "paper" | "stage"; size?: "sm" | "md";
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  // Letzte Lage pro Umschalter: nach einem Seitenwechsel startet die Markierung dort und gleitet zur neuen Wahl
+  const [mark, setMark] = useState<{ x: number; w: number } | null>(() => lastMark.get(label) ?? null);
   useLayoutEffect(() => {
     const el = box.current?.querySelector<HTMLElement>("[aria-selected=true]");
-    const measure = () => { if (el) setMark({ x: el.offsetLeft, w: el.offsetWidth }); };
-    measure();
-    if (!el || typeof ResizeObserver === "undefined") return;
+    const measure = () => { if (el) { const m = { x: el.offsetLeft, w: el.offsetWidth }; lastMark.set(label, m); setMark(m); } };
+    const raf = requestAnimationFrame(measure);
+    if (!el || typeof ResizeObserver === "undefined") return () => cancelAnimationFrame(raf);
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [value, options.length]);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  }, [value, options.length, label]);
   const stage = tone === "stage";
   const cls = (on: boolean) => cx("relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-[200ms]",
     size === "sm" ? "min-h-9 px-3.5 text-[13.5px]" : "min-h-10 px-4 text-[13.5px]",

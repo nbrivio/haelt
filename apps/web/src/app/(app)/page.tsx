@@ -86,7 +86,7 @@ function Start() {
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-5 md:px-8">
           {sel ? (
-            <div className="border-t border-stage-line pt-3">
+            <div key={sel.id} className="ar-in border-t border-stage-line pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-[#0A2724]">{sel.code}</span>
                 <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{sel.name}</h2>
@@ -146,7 +146,7 @@ function Start() {
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
               <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
-              <h1 className="mt-2 truncate font-display text-[34px] font-normal leading-none tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
+              <h1 className="mt-2 truncate pb-[0.12em] font-display text-[34px] font-normal leading-[1.08] tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
             </div>
             {weather && (
               <p className="flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
