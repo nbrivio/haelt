@@ -5,7 +5,7 @@ import { demoDecor, demoSchematic, demoSchematicBounds, type SchematicShape } fr
 /**
  * Das Areal als Punktbild in 3D: Baukörper, Dächer, Fenster, Bäume und Wege bestehen aus Punkten,
  * deren Grösse dem Licht folgt (Halbton). Die Kamera kreist langsam; bei «Bewegung reduzieren» steht das Bild.
- * Schematisches Demo-Areal (keine amtliche Geometrie), gezeichnet in Canvas 2D ohne Zusatzbibliothek.
+ * Schematisches Demo-Areal nach Luftbild (keine amtliche Geometrie), gezeichnet in Canvas 2D ohne Zusatzbibliothek.
  */
 
 type V3 = [number, number, number];
@@ -99,7 +99,7 @@ function scene(): Pt[] {
   for (const s of shapes) if (s.h > 0) building(out, s);
   // Boden: lockeres Raster; Wege, Platz und Aussenzone dichter. Unter den Gebäuden nichts.
   const { w, d } = demoSchematicBounds;
-  const dense = [...demoDecor.paths, demoDecor.court, ...shapes.filter((s) => s.h === 0).map((s) => s.poly)];
+  const dense = [...demoDecor.paths, ...shapes.filter((s) => s.h === 0 && !s.context).map((s) => s.poly)];
   for (let gx = 0.8; gx < w; gx += 1.6) {
     for (let gy = 0.8; gy < d; gy += 1.6) {
       if (shapes.some((s) => s.h > 0 && inRect(gx, gy, s.poly))) continue;
@@ -126,7 +126,7 @@ function scene(): Pt[] {
 const INK = "rgba(164,198,188,0.95)", LINE = "rgba(125,232,195,0.75)", SOFT = "rgba(125,232,195,0.35)";
 const tops = (() => {
   const { w, d } = demoSchematicBounds;
-  return Object.entries(demoSchematic).filter(([, s]) => s.h > 0).map(([id, s]) => {
+  return Object.entries(demoSchematic).filter(([, s]) => s.h > 0 && !s.context && !s.of).map(([id, s]) => {
     const xs = s.poly.map((p) => p[0]), ys = s.poly.map((p) => p[1]);
     return { code: id.toUpperCase(), p: [(Math.min(...xs) + Math.max(...xs)) / 2 - w / 2, (Math.min(...ys) + Math.max(...ys)) / 2 - d / 2, s.h] as V3 };
   });

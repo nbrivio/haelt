@@ -204,12 +204,14 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
         if (problem) return fail("validation", problem);
       }
       if (p.egid && all.some((l) => !l.archivedAt && l.id !== loc.id && l.egid === p.egid)) return fail("validation", "Dieses Gebäude ist bereits erfasst");
+      if (p.links !== undefined && loc.type !== "site") return fail("validation", "Absprünge gehören zum Areal");
       const next = update("location", loc, {
         ...(p.name !== undefined ? { name: p.name } : {}), code, parentId,
         ...(p.point !== undefined ? { point: p.point, geoSource: p.point ? (p.egid ?? loc.egid ? "gwr" : "manual") : null, geoRetrievedAt: p.point ? at : null } : {}),
         ...(p.addresses !== undefined ? { addresses: p.addresses } : {}),
         ...(p.egid !== undefined && loc.type === "building" ? { egid: p.egid } : {}),
         ...(p.archived === false ? { archivedAt: null } : {}),
+        ...(p.links !== undefined ? { links: p.links } : {}),
       });
       return done(next);
     }

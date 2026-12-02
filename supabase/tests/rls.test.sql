@@ -200,4 +200,10 @@ values ('org-a', 'rw5', 'Öffnungsrunde', 'work', 'b01', 1, '[]', now(), '{"unit
 select t.eq((select count(*) from public.control_plans where id = 'rw5'), 1, 'Nur werktags möglich');
 select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule) values ('org-a', 'rw6', 'X Y', 'work', 'b01', 1, '[]', now(), '{"unit":"day","every":1,"workdays":"ja"}')$q$, '23514', 'Werktage nur ja oder nein');
 
+\echo '— Absprünge des Areals (Migration 4)'
+update public.locations set links = '[{"title":"Heizung","url":"https://heizung.example.ch/anlage"}]', version = version + 1 where org_id = 'org-a' and id = 'site';
+select t.eq((select jsonb_array_length(links) from public.locations where org_id = 'org-a' and id = 'site'), 1, 'Absprung beim Areal');
+select t.fails($q$update public.locations set links = '[{"title":"X","url":"javascript:alert(1)"}]', version = version + 1 where org_id = 'org-a' and id = 'site'$q$, '23514', 'Absprung nur mit https');
+select t.fails($q$update public.locations set links = '[{"title":"X","url":"https://a.ch"}]', version = version + 1 where org_id = 'org-a' and id = 'b01'$q$, '23514', 'Absprünge nur beim Areal');
+
 \echo 'Alle Prüfungen bestanden.'

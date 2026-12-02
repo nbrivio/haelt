@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Egid, GeoPoint, GeoSource, type Location } from "./schemas";
+import { Egid, GeoPoint, GeoSource, SiteLink, type Location } from "./schemas";
 
 /**
  * Onboarding eines Standorts: Adresse, ausgewählte Gebäude, Aussenzonen.
@@ -123,6 +123,8 @@ export const LocationPatch = z.object({
   addresses: z.array(z.string().trim().min(3).max(200)).max(20).optional(),
   egid: z.string().regex(/^[1-9]\d{0,8}$/).nullable().optional(),
   archived: z.boolean().optional(),
+  /** Nur beim Areal (ADR 0028). */
+  links: z.array(SiteLink).max(12, "Höchstens 12 Absprünge").optional(),
 });
 export type LocationPatch = z.infer<typeof LocationPatch>;
 

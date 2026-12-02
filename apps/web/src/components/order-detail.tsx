@@ -77,7 +77,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
       )}
 
       {doneForMe && (
-        <Link href="/" className="mb-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary">
+        <Link href="/offen" className="mb-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary">
           Zurück zu Offen<Icon name="arrow-right" size={20} />
         </Link>
       )}

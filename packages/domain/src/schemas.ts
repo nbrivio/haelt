@@ -83,8 +83,17 @@ export const Location = Base.extend({
   aliases: z.array(z.string()).optional(),
   /** Schlüssel im QR an der Tür: Meldungen ohne Konto (Phase C). Fehlt: keine Meldung von aussen. */
   reportToken: z.string().nullable().optional(),
+  /** Nur beim Areal: Absprünge für alle (Gebäudeleittechnik, Schulkalender, Shop), gepflegt von der Leitung (ADR 0028). */
+  links: z.array(z.lazy(() => SiteLink)).optional(),
 });
 export type Location = z.infer<typeof Location>;
+
+/** Absprung zu einem anderen Werkzeug: nur https, damit kein Skript und keine unsichere Seite hinter einem Namen steckt. */
+export const SiteLink = z.object({
+  title: z.string().trim().min(1, "Name fehlt").max(40, "Name ist zu lang (höchstens 40 Zeichen)"),
+  url: z.string().trim().max(500, "Adresse ist zu lang").url("Adresse prüfen").refine((u) => /^https:\/\/[^\s/$.?#][^\s]*$/i.test(u), "Nur Adressen mit https://"),
+});
+export type SiteLink = z.infer<typeof SiteLink>;
 
 const AcquiredYear = z.number().int().min(1950, "Jahr vor 1950").max(2100, "Jahr prüfen");
 const LifespanYears = z.number().int().min(1, "Mindestens 1 Jahr").max(80, "Höchstens 80 Jahre");

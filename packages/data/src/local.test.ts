@@ -370,3 +370,25 @@ describe("Wiederkehrende Arbeit (1.3)", () => {
     expect((await repo.controlPlans()).some((x) => x.id === p.id)).toBe(false);
   });
 });
+
+describe("Start 1.4 (ADR 0028)", () => {
+  it("Demo kennt Adresse, Lage und die Orte nach Luftbild", async () => {
+    const locs = await repo.locations();
+    const site = locs.find((l) => l.id === "site")!;
+    expect(site.addresses[0]).toBe("St. Gallerstrasse 58, 9325 Roggwil TG");
+    expect(site.point).toEqual({ lat: 47.5014, lon: 9.39703 });
+    expect(locs.filter((l) => l.type === "zone").map((l) => l.name)).toEqual(expect.arrayContaining(["Pausenplatz", "Allwetterplatz", "Spielplatz & Sandkasten", "Innenhof", "Parkplätze"]));
+    expect((await repo.controlPlans()).find((p) => p.id === "k-spiel")?.locationId).toBe("z04");
+  });
+  it("Absprünge: nur die Leitung, nur beim Areal, nur https", async () => {
+    const site = (await repo.locations()).find((l) => l.id === "site")!;
+    const links = [{ title: "Heizung", url: "https://heizung.example.ch/anlage" }];
+    expect(await repo.updateLocation("site", site.version, { links }, care)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await repo.updateLocation("site", site.version, { links: [{ title: "X", url: "javascript:alert(1)" }] }, lead)).toMatchObject({ ok: false, error: "validation" });
+    expect(await repo.updateLocation("site", site.version, { links: [{ title: "X", url: "http://unsicher.ch" }] }, lead)).toMatchObject({ ok: false, error: "validation" });
+    const saved = val(await repo.updateLocation("site", site.version, { links }, lead));
+    expect(saved.links).toEqual(links);
+    const b01 = (await repo.locations()).find((l) => l.id === "b01")!;
+    expect(await repo.updateLocation("b01", b01.version, { links }, lead)).toMatchObject({ ok: false, error: "validation" });
+  });
+});

@@ -1,4 +1,5 @@
 import type { Asset, Location, WorkOrder } from "@a-real/domain";
+import { composePlan, demoPlan, rect, type SchematicPlan, type SchematicShape } from "@a-real/data";
 import { isOverdue } from "./format";
 
 export interface ElementStatus { open: number; critical: number; overdue: number; review: number }
@@ -30,3 +31,23 @@ export function arealElements(siteId: string, locations: Location[], orders: Wor
 
 export type Tone = "danger" | "warning" | "ok" | "open";
 export const toneOf = (s: ElementStatus): Tone => (s.critical ? "danger" : s.overdue ? "warning" : s.open ? "open" : "ok");
+
+/**
+ * Plan für Bühne und Plan (ADR 0028): die Demo zeichnet ihr Luftbild-Schema, ein eingerichtetes Areal
+ * stellt seine Orte nach Koordinaten auf (Nord oben). Weit entfernte Gruppen rücken per Planbruch heran.
+ */
+export function arealPlan(elements: ArealElement[]): { plan: SchematicPlan; schematic: boolean } | null {
+  const ids = new Set(elements.map((e) => e.id));
+  if (Object.entries(demoPlan.shapes).some(([k, s]) => ids.has(s.of ?? k))) return { plan: demoPlan, schematic: true };
+  const pts = elements.filter((e) => e.location.point);
+  if (!pts.length) return null;
+  const lat0 = pts.reduce((s, e) => s + e.location.point!.lat, 0) / pts.length;
+  const shapes: Record<string, SchematicShape> = {};
+  for (const e of pts) {
+    const x = e.location.point!.lon * 111320 * Math.cos((lat0 * Math.PI) / 180), y = -e.location.point!.lat * 110540;
+    shapes[e.id] = e.type === "zone"
+      ? { poly: rect(x - 8, y - 8, 16, 16), h: 0, surface: "plaza" }
+      : { poly: rect(x - 9, y - 6, 18, 12), h: 10, floors: 3, roof: "flat" };
+  }
+  return { plan: composePlan({ shapes, decor: { trees: [], paths: [], benches: [] }, north: 0 }), schematic: true };
+}

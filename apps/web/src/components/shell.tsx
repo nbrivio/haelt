@@ -18,7 +18,7 @@ export { initials };
 
 /**
  * Rahmen (ADR 0016): tiefgrüner Kopf mit Wortmarke, Navigation als Text ab Tablet, Leiste mit Melden in der Mitte auf dem Handy.
- * «Offen» füllt die ganze Breite, alle anderen Seiten stehen auf Papier.
+ * «Start» und «Offen» füllen die ganze Breite, alle anderen Seiten stehen auf Papier (ADR 0028).
  */
 export function Shell({ children }: { children: ReactNode }) {
   // Ohne Schrägstrich am Ende vergleichen (Export mit trailingSlash).
@@ -29,7 +29,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <CommandProvider>
       <OfflineReady />
-      <Layer home={home} bleed={home || run}>{children}</Layer>
+      <Layer home={home} bleed={home || path === "/offen" || run}>{children}</Layer>
       {!run && <Dock home={home} />}
     </CommandProvider>
   );
@@ -50,6 +50,7 @@ function useWhere(home: boolean) {
   const path = usePathname().replace(/(.)\/$/, "$1");
   return {
     home,
+    open: path === "/offen",
     work: path.startsWith("/auftraege") || path === "/meldungen" || path.startsWith("/kontrollen") || path.startsWith("/wiederkehrend"),
     scan: path.startsWith("/scan"),
     areal: path.startsWith("/areal") || path.startsWith("/inventar"),
@@ -75,7 +76,8 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
         <div className="flex h-14 items-center gap-3 px-5 md:h-16 md:gap-8 md:px-8 lg:px-12">
           <Lockup org={site ?? org.name} demo={org.isDemo} />
           <nav aria-label="Hauptnavigation" className="hidden gap-7 text-[14.5px] md:flex">
-            <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Offen</Link>
+            <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Start</Link>
+            <Link href="/offen" aria-current={at.open ? "page" : undefined} className={link(at.open)}>Offen</Link>
             <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.work)}>
               Aufträge{!!waiting && <span className="tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
             </Link>
@@ -113,7 +115,7 @@ function SyncNotice() {
 /** a—real | Areal: Masterlogo unverändert, Ortsname in Standardschrift, getrennt durch eine Linie. */
 export function Lockup({ org, demo }: { org: string; demo: boolean }) {
   return (
-    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zu Offen`}>
+    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={`a—real, ${org}. Zum Start`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logos/wordmark-concrete.svg" alt="" width={96} height={27} className="shrink-0" />
       <span className="hidden h-6 w-px shrink-0 bg-stage-line lg:block" aria-hidden />
@@ -196,7 +198,7 @@ export function Profile({ className }: { className?: string }) {
   );
 }
 
-/** Handy: Leiste unten, Melden in der Mitte. */
+/** Handy: Leiste unten, Melden in der Mitte. Das Areal erreicht man über die Bühne auf «Start». */
 function Dock({ home }: { home: boolean }) {
   const at = useWhere(home);
   const waiting = useWaiting();
@@ -204,14 +206,14 @@ function Dock({ home }: { home: boolean }) {
   return (
     <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-[4000] border-t border-line bg-canvas px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 md:hidden print:hidden">
       <div className="mx-auto grid max-w-md grid-cols-5 items-center">
-        <Link href="/" aria-current={at.home ? "page" : undefined} className={item(at.home)}><Icon name="calendar" size={22} />Offen</Link>
+        <Link href="/" aria-current={at.home ? "page" : undefined} className={item(at.home)}><Mark size={22} />Start</Link>
+        <Link href="/offen" aria-current={at.open ? "page" : undefined} className={item(at.open)}><Icon name="calendar" size={22} />Offen</Link>
+        <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary"><Icon name="plus" size={24} /></Link>
         <Link href="/auftraege" aria-current={at.work ? "page" : undefined} aria-label={`Aufträge${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.work)}>
           <Icon name="work-order" size={22} />Aufträge
           {!!waiting && <span className="tnum absolute right-3 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-on-primary" aria-hidden>{waiting}</span>}
         </Link>
-        <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary"><Icon name="plus" size={24} /></Link>
         <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={item(at.scan)}><Icon name="qr" size={22} />Scannen</Link>
-        <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={item(at.areal)}><Mark size={22} />Areal</Link>
       </div>
     </nav>
   );

@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { can, nextChildCode, nextCode, type Location, type LocationInput } from "@a-real/domain";
+import { can, nextChildCode, nextCode, SiteLink, type Location, type LocationInput } from "@a-real/domain";
 import type { AddressHit } from "@a-real/data";
 import { useApp, useData } from "@/lib/app";
 import { AddressSearch } from "@/components/onboarding/address-search";
@@ -41,6 +41,7 @@ export default function ManageArealPage() {
       <PageHeader title="Areal verwalten" eyebrow={site.name} />
 
       <SiteCard site={site} editable={lead} />
+      <TeamLinks site={site} editable={lead} />
 
       <Section title="Gebäude und Aussenzonen" aside={lead ? (
         <span className="flex gap-3">
@@ -100,7 +101,7 @@ export default function ManageArealPage() {
 
 /** Areal: Name, Adresse und Lage (Ortsplatz). Die Lage steuert Wetter und Kartenausschnitt. */
 function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
-  const { repo, me, refresh } = useApp();
+  const { repo, me, refresh, org } = useApp();
   const [name, setName] = useState(site.name);
   const [hit, setHit] = useState<AddressHit | null>(null);
   const [changing, setChanging] = useState(false);
@@ -127,7 +128,8 @@ function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
           ) : <h2 className="mt-3 font-display text-[30px] leading-tight">{site.name}</h2>}
           <p className="mt-4 text-[12.5px] uppercase tracking-[0.08em] text-stage-dim">Adresse</p>
           <p className="mt-1 text-[16px]">{hit?.label ?? site.addresses?.[0] ?? "Keine Adresse"}</p>
-          {editable && !changing && <button type="button" onClick={() => setChanging(true)} className="mt-2 min-h-11 text-[14.5px] font-semibold text-lime underline underline-offset-4">Adresse ändern</button>}
+          {editable && !changing && <button type="button" onClick={() => setChanging(true)} className="mt-2 min-h-11 text-[14.5px] font-semibold text-lime underline underline-offset-4">{site.addresses?.[0] ? "Adresse ändern" : "Adresse hinterlegen"}</button>}
+          {!editable && <p className="mt-2 text-[13.5px] text-stage-muted">Adresse und Lage hinterlegt die Leitung{org.isDemo ? ". In der Demo: oben rechts zu M. Keller wechseln." : "."}</p>}
           {changing && (
             <div className="mt-3 rounded-md bg-canvas p-3 text-ink">
               <AddressSearch value={hit} onSelect={setHit} />
@@ -156,6 +158,55 @@ function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** Absprünge fürs ganze Team (ADR 0028): erscheinen bei allen auf «Start». Nur https. */
+function TeamLinks({ site, editable }: { site: Location; editable: boolean }) {
+  const { repo, me, refresh } = useApp();
+  const links = site.links ?? [];
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("https://");
+  const [error, setError] = useState<string | null>(null);
+  const save = async (next: SiteLink[]) => {
+    setError(null);
+    const res = await repo.updateLocation(site.id, site.version, { links: next }, me);
+    if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return false; }
+    refresh(); return true;
+  };
+  const add = async () => {
+    const parsed = SiteLink.safeParse({ title, url });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Prüfen"); return; }
+    if (await save([...links, parsed.data])) { setTitle(""); setUrl("https://"); }
+  };
+  const move = (i: number, d: -1 | 1) => { const n = [...links]; const [x] = n.splice(i, 1); n.splice(i + d, 0, x!); void save(n); };
+  return (
+    <div id="absprunge" className="scroll-mt-24">
+      <Section title="Absprünge fürs Team" aside={`${links.length} von 12`}>
+        <p className="-mt-1 mb-3 text-[13.5px] text-muted">Erscheinen bei allen auf «Start», z. B. Gebäudeleittechnik, Schulkalender, Bestellshop. Jede Person kann eigene ergänzen.</p>
+        {links.length > 0 && (
+          <ul className="mb-4 border-t border-line">
+            {links.map((l, i) => (
+              <li key={`${l.url}-${i}`} className="flex items-center gap-2 border-b border-line py-1.5 pl-1">
+                <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{l.title}</span><span className="block truncate font-mono text-[12px] text-muted">{l.url}</span></span>
+                {editable && <>
+                  <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`${l.title} nach vorne`} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-selected disabled:opacity-30"><Icon name="arrow-right" size={16} className="-rotate-90" /></button>
+                  <button type="button" disabled={i === links.length - 1} onClick={() => move(i, 1)} aria-label={`${l.title} nach hinten`} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-selected disabled:opacity-30"><Icon name="arrow-right" size={16} className="rotate-90" /></button>
+                  <button type="button" onClick={() => void save(links.filter((_, k) => k !== i))} aria-label={`${l.title} entfernen`} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink"><Icon name="close" size={20} /></button>
+                </>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {editable ? (
+          <div className="grid items-start gap-x-3 sm:grid-cols-[1fr_1.6fr_auto]">
+            <Field label="Name"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Heizung" maxLength={40} /></Field>
+            <Field label="Adresse" error={error}><input className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" spellCheck={false} aria-invalid={!!error} /></Field>
+            <Button className="sm:mt-[26px]" onClick={() => void add()} disabled={!title.trim() || url.trim().length < 12 || links.length >= 12}><Icon name="plus" size={20} />Hinzufügen</Button>
+          </div>
+        ) : !links.length ? <p className="text-[14.5px] text-muted">Noch keine. Die Leitung kann hier Links hinterlegen.</p> : null}
+      </Section>
+    </div>
   );
 }
 

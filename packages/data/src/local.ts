@@ -6,7 +6,7 @@ import {
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
-import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13 } from "./seed";
+import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT } from "./seed";
 import type { Repository, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
 const DB_VERSION = 4;
@@ -84,6 +84,7 @@ export class LocalRepository implements Repository {
       }
       if (!(await db.get("meta", "v11Seeded"))) await seedExtras(db, now());
       if (!(await db.get("meta", "v13Seeded"))) await seedV13(db, now());
+      if (!(await db.get("meta", "v14Seeded"))) await seedV14(db, now());
       return db;
     });
   }
@@ -392,6 +393,7 @@ async function seed(db: IDBPDatabase, now: Date) {
   await tx.done;
   await seedExtras(db, now);
   await seedV13(db, now);
+  await seedV14(db, now);
 }
 
 /**
@@ -425,6 +427,29 @@ async function seedV13(db: IDBPDatabase, now: Date) {
     await tx.objectStore("controlPlans").put({ ...p, ...patch, nextDueAt: toSeason(patch.schedule, new Date(p.nextDueAt)).toISOString() });
   }
   await tx.objectStore("meta").put(true, "v13Seeded");
+  await tx.done;
+}
+
+/**
+ * Version 1.4 (ADR 0028): Orte nach Luftbild, Adresse der Schulanlage, Spielplatz-Arbeit auf den Spielplatz.
+ * Nur im Demo-Mandanten und nur, was noch dem Auslieferungsstand entspricht.
+ */
+async function seedV14(db: IDBPDatabase, now: Date) {
+  const tx = db.transaction(["locations", "controlPlans", "meta"], "readwrite");
+  const site = (await tx.objectStore("locations").get("site")) as Location | undefined;
+  if (site?.orgId === DEMO_ORG_ID) {
+    for (const l of demoV14Locations) if (!(await tx.objectStore("locations").get(l.id))) await tx.objectStore("locations").put(l);
+    if (!site.point && !site.addresses.length) {
+      await tx.objectStore("locations").put({ ...site, addresses: [DEMO_SITE_ADDRESS], point: DEMO_SITE_POINT, geoSource: "manual", geoRetrievedAt: now.toISOString(), version: site.version + 1, updatedAt: now.toISOString() });
+    }
+    const z01 = (await tx.objectStore("locations").get("z01")) as Location | undefined;
+    if (z01 && (z01.aliases ?? []).join() === "Pausenplatz,Spielplatz") await tx.objectStore("locations").put({ ...z01, aliases: ["Wiese"], version: z01.version + 1, updatedAt: now.toISOString() });
+    for (const id of ["k-spiel", "w-spielplatz-wartung"]) {
+      const p = (await tx.objectStore("controlPlans").get(id)) as ControlPlan | undefined;
+      if (p && p.locationId === "z01") await tx.objectStore("controlPlans").put({ ...p, locationId: "z04", version: p.version + 1, updatedAt: now.toISOString() });
+    }
+  }
+  await tx.objectStore("meta").put(true, "v14Seeded");
   await tx.done;
 }
 

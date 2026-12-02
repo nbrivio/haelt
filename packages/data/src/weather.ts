@@ -9,8 +9,11 @@ export const WEATHER_ATTRIBUTION = "Wetter: Open-Meteo, CC BY 4.0";
 const BASE = "https://api.open-meteo.com/v1/forecast";
 
 export type Sky = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "showers" | "thunder";
-export interface WeatherDay { date: string; sky: Sky; code: number; tMax: number; tMin: number; precipMm: number; snowCm: number; gustKmh: number; precipChance: number | null }
-export interface Weather { now: { temp: number; sky: Sky; code: number; windKmh: number; isDay: boolean }; days: WeatherDay[]; fetchedAt: string }
+export interface WeatherDay { date: string; sky: Sky; code: number; tMax: number; tMin: number; precipMm: number; snowCm: number; gustKmh: number; precipChance: number | null; sunrise?: string; sunset?: string }
+/** Eine Stunde der Prognose; Zeit lokal (Europe/Zurich) wie von Open-Meteo geliefert, ohne Zone. */
+export interface WeatherHour { time: string; temp: number; sky: Sky; code: number; precipMm: number; precipChance: number | null; isDay: boolean }
+export interface WeatherNow { temp: number; sky: Sky; code: number; windKmh: number; isDay: boolean; precipMm?: number; snowfallCm?: number; snowDepthCm?: number; cloud?: number }
+export interface Weather { now: WeatherNow; days: WeatherDay[]; hours?: WeatherHour[]; fetchedAt: string }
 
 /** WMO-Wettercodes, so wie Open-Meteo sie liefert. */
 export function skyOf(code: number): Sky {
@@ -40,13 +43,27 @@ export function parseForecast(body: unknown, now = new Date()): Weather {
   const dates = arr(daily, "time").filter((x): x is string => typeof x === "string");
   if (!dates.length || typeof cur.temperature_2m !== "number") throw new Error("Unerwartete Wetterantwort");
   const at = (k: string, i: number) => n(arr(daily, k)[i]);
+  const str = (k: string, i: number) => { const v = arr(daily, k)[i]; return typeof v === "string" ? v : undefined; };
+  const hourly = (b.hourly ?? {}) as Record<string, unknown>;
+  const hAt = (k: string, i: number) => n(arr(hourly, k)[i]);
+  const hours: WeatherHour[] = arr(hourly, "time").flatMap((t, i) => typeof t === "string" ? [{
+    time: t, temp: hAt("temperature_2m", i), code: hAt("weather_code", i), sky: skyOf(hAt("weather_code", i)), precipMm: hAt("precipitation", i),
+    precipChance: typeof arr(hourly, "precipitation_probability")[i] === "number" ? (arr(hourly, "precipitation_probability")[i] as number) : null,
+    isDay: n(arr(hourly, "is_day")[i], 1) === 1,
+  }] : []);
+  const opt = (k: string) => (typeof cur[k] === "number" ? (cur[k] as number) : undefined);
   return {
-    now: { temp: n(cur.temperature_2m), code: n(cur.weather_code), sky: skyOf(n(cur.weather_code)), windKmh: n(cur.wind_speed_10m), isDay: n(cur.is_day, 1) === 1 },
+    now: { temp: n(cur.temperature_2m), code: n(cur.weather_code), sky: skyOf(n(cur.weather_code)), windKmh: n(cur.wind_speed_10m), isDay: n(cur.is_day, 1) === 1,
+      precipMm: opt("precipitation"), snowfallCm: opt("snowfall"), cloud: opt("cloud_cover"),
+      // Open-Meteo liefert die Schneehöhe in Metern.
+      snowDepthCm: opt("snow_depth") !== undefined ? Math.round(opt("snow_depth")! * 1000) / 10 : undefined },
+    hours,
     days: dates.map((date, i) => ({
       date, code: at("weather_code", i), sky: skyOf(at("weather_code", i)),
       tMax: at("temperature_2m_max", i), tMin: at("temperature_2m_min", i), precipMm: at("precipitation_sum", i),
       snowCm: at("snowfall_sum", i), gustKmh: at("wind_gusts_10m_max", i),
       precipChance: typeof arr(daily, "precipitation_probability_max")[i] === "number" ? (arr(daily, "precipitation_probability_max")[i] as number) : null,
+      sunrise: str("sunrise", i), sunset: str("sunset", i),
     })),
     fetchedAt: now.toISOString(),
   };
@@ -103,9 +120,10 @@ type Fetch = (url: string, init?: { signal?: AbortSignal }) => Promise<{ ok: boo
 
 export async function fetchWeather(p: GeoPoint, signal?: AbortSignal, fetchFn: Fetch = (u, i) => fetch(u, i)): Promise<Weather> {
   const url = `${BASE}?latitude=${p.lat.toFixed(4)}&longitude=${p.lon.toFixed(4)}`
-    + "&current=temperature_2m,weather_code,wind_speed_10m,is_day"
-    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,precipitation_probability_max"
-    + "&timezone=Europe%2FZurich&forecast_days=4";
+    + "&current=temperature_2m,weather_code,wind_speed_10m,is_day,precipitation,snowfall,snow_depth,cloud_cover"
+    + "&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,is_day"
+    + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_gusts_10m_max,precipitation_probability_max,sunrise,sunset"
+    + "&timezone=Europe%2FZurich&forecast_days=6";
   const res = await fetchFn(url, { signal });
   if (!res.ok) throw new Error(`Wetterdienst antwortet mit Status ${res.status}`);
   return parseForecast(await res.json());

@@ -1,3 +1,4 @@
+import { composePlan, rect, type SchematicPlan, type SchematicShape } from "./plan";
 import { controlTemplates, toSeason, type ControlPlan } from "@a-real/domain";
 import type { Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
 
@@ -24,20 +25,31 @@ export const demoMembers: Member[] = [
 
 /** Rufnamen der Demo: so nennt das Team die Orte im Alltag. */
 export const demoAliases: Record<string, string[]> = {
-  b01: ["Altbau"], b02: ["Neubau"], b03: ["Kindergarten", "Verwaltung"], b04: ["Turnhalle", "TH"], z01: ["Pausenplatz", "Spielplatz"],
+  b01: ["Altbau"], b02: ["Neubau", "Würfel"], b03: ["Kindergarten", "Verwaltung"], b04: ["Turnhalle", "TH", "Sporthalle"], z01: ["Wiese"],
+  z02: ["Pausenhof"], z03: ["Basketball", "Hartplatz"], z04: ["Sandkasten", "Spielplatz"], z05: ["Hof"], z06: ["Parkplatz"],
   "b01-werk": ["Werken"], "b02-104": ["3. Klasse"], "b03-kueche": ["Küche"], "b04-gr": ["GR"], "b04-g2": ["Garderobe Mädchen"],
 };
 
 const loc = (id: string, parentId: string | null, type: Location["type"], code: string, name: string): Location =>
   ({ ...base, id, parentId, type, code, name, archivedAt: null, egid: null, point: null, addresses: [], geoSource: null, geoRetrievedAt: null, aliases: demoAliases[id] ?? [] });
 
+/** Version 1.4: Orte nach Luftbild (Pausenplatz, Allwetterplatz mit Basketball, Spielplatz mit Sandkasten, Innenhof, Parkplätze). */
+export const demoV14Locations: Location[] = [
+  loc("z02", "site", "zone", "Z02", "Pausenplatz"),
+  loc("z03", "site", "zone", "Z03", "Allwetterplatz"),
+  loc("z04", "site", "zone", "Z04", "Spielplatz & Sandkasten"),
+  loc("z05", "site", "zone", "Z05", "Innenhof"),
+  loc("z06", "site", "zone", "Z06", "Parkplätze"),
+];
+
 export const demoLocations: Location[] = [
-  loc("site", null, "site", "ROG", "Schulanlage Roggwil"),
+  { ...loc("site", null, "site", "ROG", "Schulanlage Roggwil"), addresses: ["St. Gallerstrasse 58, 9325 Roggwil TG"], point: { lat: 47.5014, lon: 9.39703 }, geoSource: "manual", geoRetrievedAt: t },
   loc("b01", "site", "building", "B01", "Altes Schulhaus"),
   loc("b02", "site", "building", "B02", "Neues Schulhaus"),
   loc("b03", "site", "building", "B03", "Kindergarten & Verwaltung"),
   loc("b04", "site", "building", "B04", "Dreifachturnhalle"),
   loc("z01", "site", "zone", "Z01", "Aussenbereich"),
+  ...demoV14Locations,
   loc("b01-werk", "b01", "room", "B01-W1", "Werkraum"),
   loc("b01-bib", "b01", "room", "B01-BI", "Bibliothek"),
   loc("b02-104", "b02", "room", "B02-104", "Zimmer 3. Klasse"),
@@ -82,41 +94,46 @@ export const demoIssues: Issue[] = [
 ];
 
 /**
- * Schematisches Demo-Areal für die 3D-Bühne: frei komponiert, KEINE amtliche Gebäudegeometrie
- * und keine echten Masse der Schulanlage Roggwil. Einheiten: Meter, x nach Osten, y nach Süden.
+ * Schematischer Plan der Schulanlage Roggwil für Bühne und Plan: nach Luftbild abgeschätzt, KEINE amtliche Geometrie.
+ * Planachsen folgen der St. Gallerstrasse (x Richtung Nordost, y Richtung Südost), Nord liegt 46° rechts von Plan-oben.
+ * Die Sporthalle jenseits des Salbachs rückt per Planbruch heran (ADR 0028).
  */
-export interface SchematicShape {
-  poly: [number, number][];
-  /** Traufhöhe in Metern; 0 = flache Aussenzone. */
-  h: number;
-  floors?: number;
-  roof?: "flat" | "gable";
-  facade?: "plaster" | "wood" | "concrete";
-  court?: boolean;
-}
+export type { SchematicShape } from "./plan";
 
-const rect = (x: number, y: number, w: number, d: number): [number, number][] => [[x, y], [x + w, y], [x + w, y + d], [x, y + d]];
-
-export const demoSchematic: Record<string, SchematicShape> = {
-  b01: { poly: rect(14, 10, 46, 14), h: 11.5, floors: 3, roof: "gable", facade: "plaster" },
-  b02: { poly: rect(66, 8, 28, 16), h: 8, floors: 2, roof: "flat", facade: "wood" },
-  b03: { poly: rect(8, 38, 24, 14), h: 7.5, floors: 2, roof: "flat", facade: "plaster" },
-  b04: { poly: rect(56, 38, 42, 22), h: 9.5, floors: 1, roof: "flat", facade: "concrete" },
-  z01: { poly: rect(34, 28, 20, 26), h: 0 },
-};
-/** Ausdehnung der Demo-Bühne in Metern. */
-export const demoSchematicBounds = { w: 108, d: 70 };
-/** Umgebung der Demo: Bäume (x, y, Grösse), Wege, Sportplatz, Bänke (x, y, Drehung in Grad). Rein illustrativ. */
-export const demoDecor = {
-  trees: [[6, 6, 1.1], [6, 22, 0.9], [9, 30, 1], [4, 56, 1.1], [18, 60, 0.95], [38, 60, 1.05], [50, 61, 0.9], [62, 64, 1.1],
-    [86, 64, 1], [100, 62, 1.15], [102, 30, 1], [102, 10, 1.1], [62, 30, 0.85], [28, 30, 0.8]] as [number, number, number][],
-  paths: [rect(4, 26, 30, 6), rect(60, 26, 16, 6), rect(54, 28, 4, 10)],
-  court: rect(78, 27, 22, 9),
-  lawns: [rect(2, 54, 52, 12), rect(58, 61, 46, 7)],
-  benches: [[38, 36, 0], [44, 36, 0], [50, 36, 0], [38, 46, 90]] as [number, number, number][],
-};
+export const demoPlan: SchematicPlan = composePlan({
+  north: 46,
+  shapes: {
+    b01: { poly: rect(68, 49, 16, 24), h: 13, floors: 3, roof: "gable", facade: "plaster" },
+    b02: { poly: rect(35, 24, 15, 15), h: 8, floors: 2, roof: "flat", facade: "concrete" },
+    "b02-trakt": { of: "b02", poly: rect(44, 39, 8, 10), h: 4, floors: 1, roof: "flat", facade: "concrete" },
+    "b02-ost": { of: "b02", poly: rect(42, 49, 15, 15), h: 8, floors: 2, roof: "flat", facade: "concrete" },
+    b03: { poly: rect(19, 97, 15, 12), h: 10, floors: 2, roof: "gable", facade: "plaster" },
+    b04: { poly: rect(-10, -47, 46, 28), h: 10, floors: 1, roof: "flat", facade: "concrete" },
+    z01: { poly: rect(8, 62, 22, 12), h: 0, surface: "lawn" },
+    z02: { poly: rect(58, 29, 24, 17), h: 0, surface: "plaza" },
+    z03: { poly: rect(7, 20, 22, 40), h: 0, surface: "court" },
+    z04: { poly: rect(31, 64, 10, 11), h: 0, surface: "sand" },
+    z05: { poly: rect(34, 40, 9, 8), h: 0, surface: "yard" },
+    z06: { poly: rect(45, 67, 14, 8), h: 0, surface: "parking" },
+    "nachbar-nord": { context: true, poly: rect(54, 14, 30, 10), h: 9, floors: 2, roof: "gable", facade: "plaster" },
+    strasse: { context: true, poly: rect(-4, 78, 94, 7), h: 0, surface: "road" },
+  },
+  decor: {
+    trees: [[2, 8, 1.1], [1, 18, 1], [3, 30, 1.15], [1, 42, 0.95], [3, 54, 1.1], [33, 30, 0.85], [38, 44, 0.8], [60, 64, 0.9], [62, 52, 0.8],
+      [86, 46, 1], [88, 60, 0.9], [12, 76, 0.9], [26, 76, 0.85], [14, 104, 1], [38, 104, 0.9], [40, -40, 1], [40, -26, 1.1], [-14, -30, 1]],
+    paths: [rect(58, 47, 9, 31), rect(30, 40, 4, 22), rect(50, 24, 8, 6)],
+    benches: [[62, 33, 0], [68, 33, 0], [74, 33, 0], [62, 42, 90]],
+  },
+});
+export const demoSchematic: Record<string, SchematicShape> = demoPlan.shapes;
+/** Ausdehnung der Demo-Bühne in Metern, mit Nordrichtung und Planbrüchen. */
+export const demoSchematicBounds = { w: demoPlan.w, d: demoPlan.d, north: demoPlan.north, breaks: demoPlan.breaks };
+export const demoDecor = demoPlan.decor;
+/** Adresse und Lage der Schulanlage (amtliches Adressverzeichnis, St. Gallerstrasse 58). */
+export const DEMO_SITE_ADDRESS = "St. Gallerstrasse 58, 9325 Roggwil TG";
+export const DEMO_SITE_POINT = { lat: 47.5014, lon: 9.39703 };
 /** Wetter für die Demo: Ort Roggwil TG (nur der Ort, keine Gebäudedaten). */
-export const DEMO_WEATHER_POINT = { lat: 47.5002, lon: 9.3972, label: "Roggwil TG" };
+export const DEMO_WEATHER_POINT = { lat: 47.5014, lon: 9.39703, label: "Roggwil TG" };
 
 /** Demo-Kontrollen relativ zum Zeitpunkt der Einrichtung, damit immer etwas fällig ist. */
 export function demoControlPlans(now: Date): ControlPlan[] {
@@ -129,7 +146,7 @@ export function demoControlPlans(now: Date): ControlPlan[] {
     };
   };
   return [
-    from("spielplatz", "k-spiel", "z01", -1, -8),
+    from("spielplatz", "k-spiel", "z04", -1, -8),
     from("fluchtwege", "k-flucht", "b04", 0, -7),
     from("feuerloescher", "k-feuer", "b02", 9, -21),
   ];
@@ -184,7 +201,7 @@ export function demoV13(now: Date): ControlPlan[] {
       nextDueAt: toSeason({ unit: "week", seasonFrom: 4, seasonTo: 10 }, new Date(at(3, 7))).toISOString(), schedule: { unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 }, estimateMinutes: 90, ownerId: "m-care", assetId: null, pausedUntil: null,
     },
     {
-      ...base, id: "w-spielplatz-wartung", name: "Wartung Spielplatz", kind: "playground", locationId: "z01", intervalDays: 91,
+      ...base, id: "w-spielplatz-wartung", name: "Wartung Spielplatz", kind: "playground", locationId: "z04", intervalDays: 91,
       items: [...tpl.items, { text: "Schrauben und Verbindungen nachgezogen" }, { text: "Holzteile geschliffen, wo nötig" }].map((it, i) => ({ ...it, id: `w-spw-${i + 1}` })),
       active: true, lastRunAt: null, nextDueAt: at(9, 8), schedule: { unit: "month", every: 3 }, estimateMinutes: 180, ownerId: null, assetId: null, pausedUntil: null,
     },

@@ -25,7 +25,9 @@ export interface OpenEntry {
   due: string | null; group: OpenGroup; sort: number;
   /** Kurz: «seit 24.11.», «heute 06:30», «Do 4.12.» */
   when: string | null; late: boolean; danger: boolean;
-  meta: string[]; mine: boolean; href: string; quick: Quick; action: string;
+  meta: string[]; mine: boolean;
+  /** Niemandem zugewiesen: jede Person im Team kann es nehmen (für «Start»). */
+  free?: boolean; href: string; quick: Quick; action: string;
 }
 
 export interface OpenData { orders: WorkOrder[]; issues: Issue[]; plans: ControlPlan[]; locations: Location[]; members: Member[]; contacts?: Contact[]; stock?: StockItem[] }
@@ -84,7 +86,7 @@ export function buildOpen(data: OpenData, me: Member, now = new Date()): OpenEnt
       sort: (danger ? 0 : 1e13) + (o.dueAt ? new Date(o.dueAt).getTime() : 9e12),
       when: when(o.dueAt), late: !!o.dueAt && new Date(o.dueAt) < now && !waiting, danger,
       meta: [danger ? "Gefahr" : o.priority === "high" ? "dringend" : null, status, name(o.ownerId) ?? "nicht zugewiesen"].filter((x): x is string => !!x),
-      mine: o.ownerId === me.id, href: `/auftraege/detail?id=${o.id}`, quick, action: quick ? "Erledigt" : "Öffnen",
+      mine: o.ownerId === me.id, free: !o.ownerId, href: `/auftraege/detail?id=${o.id}`, quick, action: quick ? "Erledigt" : "Öffnen",
     });
   }
 
@@ -99,7 +101,7 @@ export function buildOpen(data: OpenData, me: Member, now = new Date()): OpenEnt
         key: `k-${p.id}`, kind: "plan", id: p.id, title: p.name, ...base(p.locationId), due: p.nextDueAt, group: timeGroup(p.nextDueAt),
         sort: 1e13 + due.getTime(), when: when(p.nextDueAt), late: due < now && due < today, danger: false,
         meta: [checklist ? `Kontrolle · ${p.items.length} Punkte` : "wiederkehrend", p.estimateMinutes ? `≈ ${minutesLabel(p.estimateMinutes)}` : null, name(p.ownerId) ?? "Team"].filter((x): x is string => !!x),
-        mine: p.ownerId === me.id, href: checklist ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/detail?id=${p.id}`,
+        mine: p.ownerId === me.id, free: !p.ownerId, href: checklist ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/detail?id=${p.id}`,
         quick: checklist ? null : { kind: "plan" }, action: checklist ? "Abhaken" : "Erledigt",
       });
     }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import type { SchematicShape } from "@a-real/data";
+import { planDir, type PlanBreak, type SchematicShape } from "@a-real/data";
 import type { ArealElement } from "@/lib/areal";
 import { cx } from "./ui";
 
@@ -54,13 +54,15 @@ function faces(b: Body, tone: Tone): Face[] {
 }
 
 /** Lage der Baukörper: aus den Grundformen der Demo, sonst aus den Koordinaten (gleich grosse Körper, keine echten Grundrisse). */
-function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>, bounds?: { w: number; d: number }) {
-  if (shapes && bounds && elements.some((e) => shapes[e.id])) {
-    const items = elements.filter((e) => shapes[e.id]).map((el) => {
-      const s = shapes[el.id]!;
+function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>, bounds?: { w: number; d: number }): { items: { el: ArealElement | null; body: Body; part: boolean }[]; w: number; d: number } | null {
+  if (shapes && bounds && elements.some((e) => Object.entries(shapes).some(([k, s]) => (s.of ?? k) === e.id))) {
+    // Mehrteilige Gebäude (ADR 0028): jeder Körper gehört zu seinem Ort; Nachbarbauten nur als Kulisse.
+    const items = Object.entries(shapes).flatMap(([k, s]) => {
+      const el = s.context ? null : elements.find((e) => e.id === (s.of ?? k));
+      if (el === undefined || (s.context && s.h === 0)) return [];
       const xs = s.poly.map((p) => p[0]), ys = s.poly.map((p) => p[1]);
       const x = Math.min(...xs), y = Math.min(...ys);
-      return { el, body: { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y, h: s.h, floors: s.floors ?? 0, gable: s.roof === "gable" } as Body };
+      return [{ el, part: !!s.of, body: { x, y, w: Math.max(...xs) - x, d: Math.max(...ys) - y, h: s.h, floors: s.floors ?? 0, gable: s.roof === "gable" } as Body }];
     });
     return { items, w: bounds.w, d: bounds.d };
   }
@@ -72,7 +74,7 @@ function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>
   const span = Math.max(maxX - minX, maxY - minY, 40);
   const bw = span / 5, bd = span / 8;
   const items = xy.map(({ el, x, y }) => ({ el, body: { x: x - minX + bw / 2, y: y - minY + bd / 2, w: bw, d: bd, h: el.type === "zone" ? 0 : span / 9, floors: el.type === "zone" ? 0 : 3, gable: false } as Body }));
-  return { items, w: maxX - minX + bw * 2, d: maxY - minY + bd * 2 };
+  return { items: items.map((i) => ({ ...i, part: false })), w: maxX - minX + bw * 2, d: maxY - minY + bd * 2 };
 }
 
 /**
@@ -80,7 +82,7 @@ function place(elements: ArealElement[], shapes?: Record<string, SchematicShape>
  * Reines SVG auf Tiefgrün, mit Tastatur bedienbar. Punkte bleiben in jeder Grösse gleich gross.
  */
 export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labels = false, marks = false, className }: {
-  elements: ArealElement[]; shapes?: Record<string, SchematicShape>; bounds?: { w: number; d: number };
+  elements: ArealElement[]; shapes?: Record<string, SchematicShape>; bounds?: { w: number; d: number; north?: number; breaks?: PlanBreak[] };
   selectedId?: string | null; onSelect?(id: string): void; labels?: boolean;
   /** Planzeichen wie auf der Anmeldeseite (Benchmark 01.12.): Codes an Führungslinien, Nordpfeil, Massstab, dezente Hilfslinien. */
   marks?: boolean; className?: string;
@@ -103,7 +105,7 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
     const m = Math.max(w, d) * 0.04;
     const vb = { x: -(d + m) * COS, y: -maxH - m - (labels || marks ? m * 1.5 : 0) - (marks ? m * 1.2 : 0), w: (w + d + 2 * m) * COS, h: 0 };
     vb.h = (w + d) / 2 + m - vb.y;
-    const sorted = [...items].sort((a, b) => a.body.x + a.body.w / 2 + a.body.y + a.body.d / 2 - (b.body.x + b.body.w / 2 + b.body.y + b.body.d / 2));
+    const sorted = [...items].sort((a, b) => Number(a.body.h > 0) - Number(b.body.h > 0) || a.body.x + a.body.w / 2 + a.body.y + a.body.d / 2 - (b.body.x + b.body.w / 2 + b.body.y + b.body.d / 2));
     return { sorted, w, d, m, vb };
   }, [elements, shapes, bounds, labels, marks]);
   if (!scene) return null;
@@ -140,7 +142,7 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
   // Hilfslinien: Kanten der Grundfläche, über die Ecken hinaus verlängert, gestrichelt.
   const guide = (a: P3, b: P3) => { const [x1, y1] = pr(a), [x2, y2] = pr(b); return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={SOFT} strokeWidth={k} strokeDasharray={`${3 * k} ${4 * k}`} />; };
   // Nordpfeil: Richtung «−y» in der Projektion. Massstab entlang der Ostachse (axonometrisch, nicht horizontal).
-  const north = (() => { const [ax, ay] = pr([0, -1, 0]), [ox, oy] = pr([0, 0, 0]); return (Math.atan2(ay - oy, ax - ox) * 180) / Math.PI + 90; })();
+  const north = (() => { const [nx, ny] = planDir(0, bounds?.north ?? 0); const [ax, ay] = pr([nx, ny, 0]), [ox, oy] = pr([0, 0, 0]); return (Math.atan2(ay - oy, ax - ox) * 180) / Math.PI + 90; })();
   const step = Math.max(5, Math.round(Math.max(w, d) / 5 / 5) * 5);
   // Massstab waagrecht in der freien Ecke unten links: ein Meter entlang einer Grundachse ist in dieser Projektion genau eine Einheit lang.
   const sy = vb.y + vb.h - 16 * k, sx = vb.x + 14 * k;
@@ -154,7 +156,24 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
           {guide([w + m, -m * 1.6, 0], [w + m, d + m * 0.4, 0])}
         </g>}
         {draw(quad([-m, -m, 0], [1, 0, 0], w + 2 * m, [0, 1, 0], d + 2 * m, "ground", "quiet"))}
-        {sorted.map(({ el, body }) => {
+        {shapes && bounds?.breaks?.map((br, i) => {
+          // Planbruch: doppelte Linie mit Zacke und echter Distanz
+          const [ax, ay] = br.a, [bx, by] = br.b, L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L, ny = (bx - ax) / L;
+          const at = (f: number, o: number): P2 => pr([ax + (bx - ax) * f + nx * o, ay + (by - ay) * f + ny * o, 0]);
+          const line = (o: number) => [at(0, o), at(0.44, o), at(0.48, o + 1.4), at(0.52, o - 1.4), at(0.56, o), at(1, o)].map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" ");
+          const [mx, my] = at(0.5, 0);
+          const tw = (`${br.meters} m`.length * 7 + 12) * k;
+          return (
+            <g key={`br-${i}`} aria-hidden style={mono}>
+              <polyline points={line(-1.1)} fill="none" stroke={LINE} strokeWidth={k} />
+              <polyline points={line(1.1)} fill="none" stroke={LINE} strokeWidth={k} />
+              <rect x={mx - tw / 2} y={my - 9 * k} width={tw} height={18 * k} rx={3 * k} fill="rgba(10,39,36,0.92)" />
+              <text x={mx} y={my + 0.5 * k} textAnchor="middle" dominantBaseline="central" fontSize={11 * k} fill={INK}>{br.meters} m</text>
+            </g>
+          );
+        })}
+        {sorted.map(({ el, body, part }, bi) => {
+          if (!el) return <g key={`ctx-${bi}`} aria-hidden opacity={0.55}>{faces(body, "quiet").map(draw)}</g>;
           const sel = el.id === selectedId;
           const tone: Tone = sel ? "on" : el.status.open > 0 ? "work" : "quiet";
           const label = `${el.name}, ${el.code}: ${el.status.open ? `${el.status.open} offen` : "nichts offen"}`;
@@ -163,10 +182,10 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
           const [lx, ly] = pr([body.x + body.w / 2, body.y + body.d / 2, body.h]);
           const cw = (el.code.length * 8.2 + 18) * k;
           return (
-            <g key={el.id} {...act} aria-label={label} className={cx(onSelect && "cursor-pointer outline-none [&:focus-visible_.s]:stroke-lime [&:focus-visible_.s]:[stroke-width:2]")}>
-              <title>{label}</title>
+            <g key={`${el.id}-${bi}`} {...(part ? { "aria-hidden": true, onClick: act.onClick } : { ...act, "aria-label": label })} className={cx(onSelect && "cursor-pointer outline-none [&:focus-visible_.s]:stroke-lime [&:focus-visible_.s]:[stroke-width:2]")}>
+              {!part && <title>{label}</title>}
               {faces(body, tone).map(draw)}
-              {marks && !labels && (() => {
+              {!part && marks && !labels && (() => {
                 const top = pr([body.x + body.w / 2, body.y + body.d / 2, body.h + Math.max(w, d) * 0.09]);
                 const tw = (el.code.length * 7.4 + 12) * k;
                 return (
@@ -177,7 +196,7 @@ export function Punktplan({ elements, shapes, bounds, selectedId, onSelect, labe
                   </g>
                 );
               })()}
-              {labels && (
+              {!part && labels && (el.type !== "zone" || el.status.open > 0 || sel) && (
                 <g transform={`translate(${lx} ${ly - 20 * k})`} style={{ fontFamily: "var(--ar-font-mono)" }}>
                   <rect x={-cw / 2} y={-13 * k} width={cw} height={26 * k} rx={4 * k} fill={sel ? "#CFF25A" : "#17413B"} />
                   <text textAnchor="middle" dominantBaseline="central" fontSize={13.5 * k} fill={sel ? "#0A2724" : "#F3F6EE"}>{el.code}</text>

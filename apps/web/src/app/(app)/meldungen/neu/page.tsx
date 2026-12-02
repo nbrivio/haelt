@@ -69,7 +69,7 @@ function Capture() {
         <div className="flex flex-wrap gap-2">
           {saved.order && <LinkButton variant="primary" href={`/auftraege/detail?id=${saved.order.id}`}>Zum Auftrag</LinkButton>}
           <Button variant={saved.order ? "secondary" : "primary"} onClick={() => { setSaved(null); setTried(false); setDescription(""); setKind(null); setFiles([]); }}>Weitere Meldung</Button>
-          <LinkButton href="/" variant="quiet">Zu Offen</LinkButton>
+          <LinkButton href="/offen" variant="quiet">Zu Offen</LinkButton>
         </div>
       </div>
     );
