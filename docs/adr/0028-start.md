@@ -18,7 +18,7 @@ Nach dem Kundentest 1.2 ist «Offen» die Startseite (ADR 0025). Es fehlt ein Ei
 
 **Weit auseinander (Planbruch):** Orte werden nach Abstand gruppiert (unter 15 m eine Gruppe). Liegt eine Gruppe mehr als 25 m von der nächsten entfernt, rückt sie auf 12 m heran; in der Lücke steht ein Planbruch wie im Architekturplan, mit der echten Distanz. Innerhalb einer Gruppe bleibt der Massstab echt. Nachbarbauten und Strassen sind Kulisse und zählen nicht zur Distanz. Gilt für die Demo und für eingerichtete Areale (nach Koordinaten, Nord oben).
 
-**Roggwil nach Luftbild:** Altes Schulhaus, Neues Schulhaus als zwei Kuben mit Zwischentrakt, Kindergarten über der St. Gallerstrasse, Sporthalle über dem Salbach (Planbruch 39 m), neu Pausenplatz, Allwetterplatz (Basketball), Spielplatz mit Sandkasten, Innenhof, Parkplätze. Der lange Bau im Norden steht als Nachbarbau, bis geklärt ist, ob er dazugehört. Adresse St. Gallerstrasse 58, 9325 Roggwil TG. Planachsen entlang der Strasse, Nord 46° rechts von Plan-oben.
+**Roggwil nach Luftbild:** Altes Schulhaus, Neues Schulhaus als zwei Kuben mit Zwischentrakt, Kindergarten über der St. Gallerstrasse, Sporthalle über dem Salbach (Planbruch 39 m), neu Pausenplatz, Allwetterplatz (Basketball), Spielplatz mit Sandkasten, Innenhof, Parkplätze. Bestätigt (02.12.2026): Sporthalle und Kindergarten gehören zum Areal und in die Verantwortung der Hauswartung; der lange Bau im Norden gehört nicht dazu und bleibt Kulisse (Nachbarbau, ohne Code). Adresse St. Gallerstrasse 58, 9325 Roggwil TG. Planachsen entlang der Strasse, Nord 46° rechts von Plan-oben.
 
 **Adresse:** hinterlegt die Leitung unter «Areal verwalten»; die Hauswartung sieht dort, wer es tut.
 

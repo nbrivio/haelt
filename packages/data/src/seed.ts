@@ -96,7 +96,7 @@ export const demoIssues: Issue[] = [
 /**
  * Schematischer Plan der Schulanlage Roggwil für Bühne und Plan: nach Luftbild abgeschätzt, KEINE amtliche Geometrie.
  * Planachsen folgen der St. Gallerstrasse (x Richtung Nordost, y Richtung Südost), Nord liegt 46° rechts von Plan-oben.
- * Die Sporthalle jenseits des Salbachs rückt per Planbruch heran (ADR 0028).
+ * Die Sporthalle jenseits des Salbachs rückt per Planbruch heran (ADR 0028). Der lange Bau im Norden gehört nicht zur Anlage: Kulisse.
  */
 export type { SchematicShape } from "./plan";
 
