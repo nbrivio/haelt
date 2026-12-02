@@ -4,12 +4,15 @@
 
 Technische Schreibweise: `a-real`. Designgrundlage: `_Design/a-real-brand-kit/BRAND-IDENTITY.md` (Tokens, Logos, Icons, Formen). Funktionales Briefing: Master Product Specification v2.0.
 
-## Stand (1.1, 02.12.2026)
+## Stand (1.3, 02.12.2026)
 
 Live unter a-real.ryse-solutions.ch (GitHub Pages, statischer Export), Server Supabase (ADR 0019).
 
+- **Freier Ablauf** (ADR 0025): Startseite «Offen» mit allem, was ansteht, nach Zeit gruppiert; Erledigen in einem Tipp; Checklisten in beliebiger Reihenfolge mit «Alles in Ordnung».
+- **Wiederkehrende Arbeit** (ADR 0026): selbst erfassen mit Rhythmus, Saison, werktags, Aufwand und Person, optional mit Checkliste; Jahresplan mit Einsatz pro Monat; Aussetzen für Ferien.
+- **Export** (ADR 0027): Aufträge, Erledigtes, Jahresplan, Kontrollen, Zählerstände, Inventar als Excel, CSV oder PDF, im Browser.
 - **Teams gleichen ab** (ADR 0020): Befehle aus dem Postausgang gehen an die Server-Funktion `sync`, die sie mit derselben Logik wie das Gerät ausführt (`packages/domain/src/engine.ts`). Offline arbeiten, Konflikte mit Hinweis statt stillem Überschreiben. Die Demo bleibt lokal.
-- **Der ganze Tag** (ADR 0021): Heute mit Uhr (Öffnungsrunde vor Schulbeginn, Schliessrunde am Abend), Aufträge, Kontrollen mit Zahlen (Zählerstände), Winterdienst mit Nachweis, Auftrag anlegen mit Wiederholen, Fachfirmen und «Wartet auf Firma».
+- **Der ganze Tag** (ADR 0021): Öffnungs- und Schliessrunde, Kontrollen mit Zahlen (Zählerstände), Winterdienst mit Nachweis, Fachfirmen und «Wartet auf Firma».
 - **Meldung von aussen** (ADR 0022): QR an der Tür, Formular ohne Konto, Stand per Link.
 - **Leitung** (ADR 0023): Lager mit Nachbestellen, Auswertung pro Monat, Monatsrapport und Winterdienst-Nachweis als PDF, Abwesenheit mit Übergabe.
 - Areal mit amtlichen Gebäuden (EGID), Punktplan mit Planzeichen, Inventar mit Etiketten und «Ersatz nötig», Scannen, Rollen Leitung, Hauswartung, Reinigung.
