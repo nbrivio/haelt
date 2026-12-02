@@ -114,16 +114,16 @@ function TourRow({ item: it, nr, href, current, isNow }: { item: TourItem; nr?: 
   return (
     <li className={cx("border-t border-line", current && "bg-selected")}>
       <Link href={href} scroll={false} aria-current={current || undefined} className="flex min-h-16 items-start gap-4 rounded-sm px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
-        <span className="tnum w-11 shrink-0 font-display text-[32px] font-light leading-none text-muted" aria-hidden>{nr ? two(nr) : "–"}</span>
+        <span className="tnum w-11 shrink-0 font-display text-[29px] font-light leading-none text-muted" aria-hidden>{nr ? two(nr) : "–"}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-semibold leading-snug">{it.title}</span>
-          <span className="mt-1 block text-[14px] text-muted">{it.place ? `${it.place} · ` : ""}<span className="font-mono">{it.code}</span></span>
-          <span className={cx("mt-1 flex items-center gap-2 text-[14px]", it.danger ? "font-semibold text-danger" : "text-muted")}>
+          <span className="block text-[16px] font-semibold leading-snug">{it.title}</span>
+          <span className="mt-1 block text-[13.5px] text-muted">{it.place ? `${it.place} · ` : ""}<span className="font-mono">{it.code}</span></span>
+          <span className={cx("mt-1 flex items-center gap-2 text-[13.5px]", it.danger ? "font-semibold text-danger" : "text-muted")}>
             {it.danger ? <Icon name="alert" size={16} /> : it.bad ? <LateDot /> : null}{it.danger ? "Gefahr · " : ""}{it.meta}
           </span>
         </span>
         {it.order && ["blocked", "review"].includes(it.order.status) && <StatusPill status={it.order.status} />}
-        {isNow && <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[13px] font-semibold text-on-primary">Jetzt</span>}
+        {isNow && <span className="shrink-0 rounded-full bg-primary px-2.5 py-1 text-[12.5px] font-semibold text-on-primary">Jetzt</span>}
       </Link>
     </li>
   );
@@ -141,7 +141,7 @@ export function TourList({ tour, hrefFor, currentKey, skipKey }: { tour: Tour; h
       {tour.team.length > 0 && (
         <section>
           <h2>
-            <button type="button" onClick={() => setTeamOpen(!teamOpen)} aria-expanded={teamOpen} className="flex min-h-12 w-full items-center gap-2 px-3 text-left text-[15px] font-semibold">
+            <button type="button" onClick={() => setTeamOpen(!teamOpen)} aria-expanded={teamOpen} className="flex min-h-12 w-full items-center gap-2 px-3 text-left text-[14.5px] font-semibold">
               Im Team<span className="tnum font-normal text-muted">{tour.team.length} offen</span><Icon name="chevron-right" size={16} className={cx("ml-auto text-muted transition-transform duration-[200ms]", teamOpen && "rotate-90")} />
             </button>
           </h2>
@@ -152,8 +152,8 @@ export function TourList({ tour, hrefFor, currentKey, skipKey }: { tour: Tour; h
   );
 }
 
-const lime = "inline-flex min-h-16 items-center justify-center gap-3 rounded-full bg-lime px-9 text-[19px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover disabled:opacity-60";
-const ghost = "inline-flex min-h-16 items-center justify-center gap-2 rounded-full border border-stage-line px-7 text-[17px] text-stage-text transition-colors duration-[120ms] hover:bg-stage-2";
+const lime = "inline-flex min-h-16 items-center justify-center gap-3 rounded-full bg-lime px-9 text-[18px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover disabled:opacity-60";
+const ghost = "inline-flex min-h-16 items-center justify-center gap-2 rounded-full border border-stage-line px-7 text-[16px] text-stage-text transition-colors duration-[120ms] hover:bg-stage-2";
 
 /**
  * Die Fläche für «Jetzt» (ADR 0016): Ortsnummer, Titel gross, Gebäude kursiv, drei Fakten, eine Aktion.
@@ -188,18 +188,18 @@ export function Stage({ item: it, nr, total, data, detailBelow = false, plan }: 
   const kind = it.kind === "plan" ? "Kontrolle" : it.kind === "issue" ? "Meldung" : it.kind === "stock" ? "Material" : o?.status === "inProgress" ? "In Arbeit" : null;
   return (
     <article className={cx("min-w-0", plan ? "grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:items-end" : "flex flex-col gap-6")}>
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[15px] text-stage-muted xl:col-span-2">
-        <span className="rounded-sm bg-lime px-2.5 py-1.5 font-mono text-[14px] leading-none text-[#0A2724]">{it.code}</span>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14.5px] text-stage-muted xl:col-span-2">
+        <span className="rounded-sm bg-lime px-2.5 py-1.5 font-mono text-[13.5px] leading-none text-[#0A2724]">{it.code}</span>
         <span className="tnum">{nr === 1 ? "Jetzt · " : ""}{two(nr)} / {two(total)}{kind ? ` · ${kind}` : ""}</span>
         {it.danger && <span className="inline-flex items-center gap-1.5 font-semibold text-hazard"><Icon name="alert" size={16} />Gefahr</span>}
       </p>
-      <h1 className="font-display text-[44px] font-normal leading-none tracking-[-0.035em] lg:text-[clamp(44px,5.2vw,76px)] xl:col-span-2">
+      <h1 className="font-display text-[38px] font-normal leading-none tracking-[-0.035em] lg:text-[clamp(38px,4.4vw,64px)] xl:col-span-2">
         {it.title}{it.place && <> <span className="font-light italic text-stage-dim">{it.place}</span></>}
       </h1>
       <div className="flex min-w-0 flex-col gap-6">
-      <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[15px]">
+      <dl className="flex flex-wrap gap-x-10 gap-y-3 text-[14.5px]">
         {facts.map(([k, v]) => (
-          <div key={k}><dt className="text-stage-dim">{k}</dt><dd className="tnum mt-1 flex items-center gap-2 text-[17px]">{k === "Fällig" && (late || it.bad) && <LateDot />}{v}</dd></div>
+          <div key={k}><dt className="text-stage-dim">{k}</dt><dd className="tnum mt-1 flex items-center gap-2 text-[16px]">{k === "Fällig" && (late || it.bad) && <LateDot />}{v}</dd></div>
         ))}
       </dl>
       <div className="flex flex-wrap gap-3">
@@ -211,7 +211,7 @@ export function Stage({ item: it, nr, total, data, detailBelow = false, plan }: 
         {o && !detailBelow && <Link href={it.href} className={quick ? ghost : cx(lime, "flex-1 sm:flex-none")}>{quick ? "Details" : <>Öffnen<Icon name="arrow-right" size={20} /></>}</Link>}
         {!o && <Link href={it.href} className={cx(lime, "flex-1 sm:flex-none")}>{it.kind === "plan" ? "Kontrolle starten" : it.kind === "stock" ? "Zum Lager" : "Sichten"}<Icon name="arrow-right" size={20} /></Link>}
       </div>
-      {error && <p role="alert" className="text-[15px] font-semibold text-hazard">{error}</p>}
+      {error && <p role="alert" className="text-[14.5px] font-semibold text-hazard">{error}</p>}
       </div>
       {plan && <div className="order-first max-w-[440px] xl:order-none">{plan}</div>}
     </article>
@@ -237,7 +237,7 @@ export function Hint({ alert: a, more = [], data }: { alert: WeatherAlert; more?
   };
   const danger = a.severity === "danger";
   return (
-    <div className="text-[15px] text-stage-muted">
+    <div className="text-[14.5px] text-stage-muted">
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-3 text-left">
         <span className={cx("h-2 w-2 shrink-0 rounded-full", danger ? "bg-hazard" : "bg-mint")} aria-hidden />
         <span className="min-w-0 flex-1 truncate"><span className="text-stage-text">{a.title}</span> · {existing ? "Auftrag angelegt" : a.suggestion}{more.length ? ` · +${more.length}` : ""}</span>

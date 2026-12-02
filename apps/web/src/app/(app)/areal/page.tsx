@@ -65,15 +65,15 @@ function Areal() {
 
   return (
     <>
-      <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[13px]">{roots[0]!.code}</span></span> : undefined}>
+      <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></span> : undefined}>
         {mayConfigure && <LinkButton href="/areal/einrichten" variant={roots.length ? "secondary" : "primary"}><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
       </PageHeader>
       <nav aria-label="Betrieb" className="-mt-2 mb-6 flex flex-wrap gap-2">
-        <LinkButton href="/inventar" variant="secondary" className="min-h-11 text-[14px]"><Icon name="inventory" size={20} />Inventar</LinkButton>
-        <LinkButton href="/lager" variant="secondary" className="min-h-11 text-[14px]"><Icon name="equipment" size={20} />Lager</LinkButton>
-        <LinkButton href="/firmen" variant="secondary" className="min-h-11 text-[14px]"><Icon name="user" size={20} />Firmen</LinkButton>
-        {mayConfigure && <LinkButton href="/areal/qr" variant="secondary" className="min-h-11 text-[14px]"><Icon name="qr" size={20} />QR für Meldungen</LinkButton>}
-        {can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="secondary" className="min-h-11 text-[14px]"><Icon name="edit" size={20} />Verwalten</LinkButton>}
+        <LinkButton href="/inventar" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />Inventar</LinkButton>
+        <LinkButton href="/lager" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="equipment" size={20} />Lager</LinkButton>
+        <LinkButton href="/firmen" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="user" size={20} />Firmen</LinkButton>
+        {mayConfigure && <LinkButton href="/areal/qr" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="qr" size={20} />QR für Meldungen</LinkButton>}
+        {can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="secondary" className="min-h-11 text-[13.5px]"><Icon name="edit" size={20} />Verwalten</LinkButton>}
       </nav>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
@@ -90,7 +90,7 @@ function Areal() {
       })()}
       {roots.map((site) => (
         <section key={site.id} className="mb-10" aria-label={site.name}>
-          {roots.length > 1 && <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[14px] font-normal text-muted">{site.code}</span></h2>}
+          {roots.length > 1 && <h2 className="mb-3 text-[20px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[13.5px] font-normal text-muted">{site.code}</span></h2>}
           <ul className="grid items-start gap-4 lg:grid-cols-2">
             {kids(site.id).map((b) => {
               const s0 = stat(b);
@@ -101,17 +101,17 @@ function Areal() {
                   <div className="flex items-start gap-3 py-4 pl-4 pr-2">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-[13px] text-muted">{b.code}</p>
-                      <h3 className="text-[19px] font-semibold leading-tight tracking-[-0.01em]">{b.name}</h3>
-                      {aka(b) && <p className="mt-0.5 truncate text-[14px] font-medium">{aka(b)}</p>}
-                      {detail && <p className="mt-0.5 line-clamp-2 text-[13px] text-muted">{detail}</p>}
+                      <p className="font-mono text-[12.5px] text-muted">{b.code}</p>
+                      <h3 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{b.name}</h3>
+                      {aka(b) && <p className="mt-0.5 truncate text-[13.5px] font-medium">{aka(b)}</p>}
+                      {detail && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{detail}</p>}
                     </div>
-                    <span className={cx("tnum shrink-0 rounded-full px-2.5 py-1 text-[13px] font-semibold", s0.o ? "bg-surface-2 text-ink" : "text-muted")}>{s0.o} offen</span>
+                    <span className={cx("tnum shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-semibold", s0.o ? "bg-surface-2 text-ink" : "text-muted")}>{s0.o} offen</span>
                     {editBtn(b)}
                   </div>
                   <div className="flex flex-wrap gap-2 px-4 pb-4">
-                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[14px] font-semibold hover:bg-selected"><Mark size={20} />Im Plan zeigen</button>
-                    <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-[14px]"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
+                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[13.5px] font-semibold hover:bg-selected"><Mark size={20} />Im Plan zeigen</button>
+                    <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
                   </div>
                   {inner.length > 0 && (
                     <ul className="border-t border-line">
@@ -123,9 +123,9 @@ function Areal() {
                               <span className="w-16 shrink-0 font-mono text-[12px] text-muted">{r.code}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{r.name}</span>
-                                {aka(r) && <span className="block truncate text-[13px] text-muted">{aka(r)}</span>}
+                                {aka(r) && <span className="block truncate text-[12.5px] text-muted">{aka(r)}</span>}
                               </span>
-                              {sr.o > 0 && <span className="tnum shrink-0 text-[13px] font-semibold text-warning">{sr.o} offen</span>}
+                              {sr.o > 0 && <span className="tnum shrink-0 text-[12.5px] font-semibold text-warning">{sr.o} offen</span>}
                             </Link>
                             {editBtn(r)}
                           </li>

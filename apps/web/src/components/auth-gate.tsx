@@ -30,7 +30,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (state === "locked") {
     return (
       <main className="grid min-h-dvh place-items-center bg-stage px-6 text-center text-stage-text">
-        <p className="max-w-sm text-[17px]">Zugang nicht eingerichtet.</p>
+        <p className="max-w-sm text-[16px]">Zugang nicht eingerichtet.</p>
       </main>
     );
   }

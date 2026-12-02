@@ -23,7 +23,7 @@ export default function WinterPage() {
       <div className="print:hidden">
         <BackLink href="/kontrollen">Kontrollen</BackLink>
         <div className="mb-6 flex flex-wrap items-center gap-3">
-          <p className="min-w-0 flex-1 text-[15px] text-muted">Alle Einsätze dieser Saison, so wie sie vor Ort festgehalten wurden.</p>
+          <p className="min-w-0 flex-1 text-[14.5px] text-muted">Alle Einsätze dieser Saison, so wie sie vor Ort festgehalten wurden.</p>
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
@@ -31,17 +31,17 @@ export default function WinterPage() {
         <header className="flex items-start justify-between border-b-2 border-[#0A2724] pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Winterdienst-Nachweis</p>
-            <h1 className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em]">Saison {startYear}/{String(startYear + 1).slice(2)}</h1>
-            <p className="mt-2 text-[13px]">{org.name} · {runs.length} {runs.length === 1 ? "Einsatz" : "Einsätze"}</p>
+            <h1 className="mt-2 font-display text-[30px] font-normal leading-none tracking-[-0.03em]">Saison {startYear}/{String(startYear + 1).slice(2)}</h1>
+            <p className="mt-2 text-[12.5px]">{org.name} · {runs.length} {runs.length === 1 ? "Einsatz" : "Einsätze"}</p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={84} height={24} className="mt-1" />
         </header>
-        {runs.length === 0 ? <p className="mt-6 text-[13px]">Noch kein Einsatz in dieser Saison festgehalten.</p> : runs.map((r) => {
+        {runs.length === 0 ? <p className="mt-6 text-[12.5px]">Noch kein Einsatz in dieser Saison festgehalten.</p> : runs.map((r) => {
           const plan = winter.find((p) => p.id === r.planId)!;
           return (
             <section key={r.id} className="mt-5 break-inside-avoid border-b border-[#0A272433] pb-4">
-              <p className="flex flex-wrap items-baseline gap-x-4 text-[13px]"><span className="tnum text-[16px] font-semibold">{fmtDateTime(r.finishedAt)}</span><span>{members.find((m) => m.id === r.actorId)?.displayName ?? "–"}</span><span>{locationCode(r.locationId, data.locations)} {locationPath(r.locationId, data.locations)}</span></p>
+              <p className="flex flex-wrap items-baseline gap-x-4 text-[12.5px]"><span className="tnum text-[15px] font-semibold">{fmtDateTime(r.finishedAt)}</span><span>{members.find((m) => m.id === r.actorId)?.displayName ?? "–"}</span><span>{locationCode(r.locationId, data.locations)} {locationPath(r.locationId, data.locations)}</span></p>
               <ul className="mt-2 grid gap-0.5 text-[12px]">
                 {plan.items.map((it) => {
                   const x = r.results.find((y) => y.itemId === it.id);

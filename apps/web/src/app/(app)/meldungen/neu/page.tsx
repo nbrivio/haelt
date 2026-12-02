@@ -99,7 +99,7 @@ function Capture() {
   return (
     <form className="max-w-xl" noValidate onSubmit={(e) => { e.preventDefault(); void save(); }}>
       <BackLink href={data.asset ? `/inventar/objekt?id=${data.asset.id}` : "/"}>{data.asset ? data.asset.name : "Heute"}</BackLink>
-      <PageHeader title="Neue Meldung" eyebrow={data.asset ? <span className="font-mono text-[13px]">{data.asset.assetTag}</span> : undefined} />
+      <PageHeader title="Neue Meldung" eyebrow={data.asset ? <span className="font-mono text-[12.5px]">{data.asset.assetTag}</span> : undefined} />
       {error && <Notice tone="danger">{error}</Notice>}
 
       <LocationPicker locations={data.locations} value={locationId} onChange={setLocationId}
@@ -108,20 +108,20 @@ function Capture() {
         <div className="-mt-3 mb-5 flex flex-wrap items-center gap-1.5" aria-label="Vorschläge für den Ort">
           {suggestions.map((l) => (
             <button key={l!.id} type="button" onClick={() => setLocationId(l!.id)} title={locationPath(l!.id, data.locations)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-surface px-3.5 text-[14px] font-semibold hover:bg-selected">
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control bg-surface px-3.5 text-[13.5px] font-semibold hover:bg-selected">
               <span className="font-mono text-[12px] text-muted">{l!.code}</span>{l!.name}{l!.id === fromScan && <span className="text-[12px] font-normal text-muted">· zuletzt gescannt</span>}
             </button>
           ))}
         </div>
       )}
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[14px] font-medium">Art</legend>
+        <legend className="mb-1.5 text-[13.5px] font-medium">Art</legend>
         <div role="radiogroup" aria-label="Art der Meldung" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {KINDS.map((k) => (
             <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
               className={cx("flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] transition-opacity duration-[120ms]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id && "ring-[3px] ring-inset ring-[#0A2724]")}>
               <Icon name={k.icon} />
-              <span className="font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">{issueKindLabel[k.id]}</span>
+              <span className="font-display text-[19px] font-medium leading-tight tracking-[-0.02em]">{issueKindLabel[k.id]}</span>
             </button>
           ))}
         </div>

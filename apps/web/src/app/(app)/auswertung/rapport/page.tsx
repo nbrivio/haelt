@@ -27,7 +27,7 @@ function Rapport() {
       <div className="print:hidden">
         <BackLink href={`/auswertung?m=${month}`}>Auswertung</BackLink>
         <div className="mb-6 flex flex-wrap items-center gap-3">
-          <p className="min-w-0 flex-1 text-[15px] text-muted">Vorschau. «Drucken» öffnet den Druckdialog; dort «Als PDF sichern» wählen.</p>
+          <p className="min-w-0 flex-1 text-[14.5px] text-muted">Vorschau. «Drucken» öffnet den Druckdialog; dort «Als PDF sichern» wählen.</p>
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
@@ -35,8 +35,8 @@ function Rapport() {
         <header className="flex items-start justify-between border-b-2 border-[#0A2724] pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Monatsrapport Hauswartung</p>
-            <h1 className="mt-2 font-display text-[34px] font-normal leading-none tracking-[-0.03em]">{r.label}</h1>
-            <p className="mt-2 text-[13px]">{org.name}{r.current ? ` · Stand ${fmtDate(new Date().toISOString())}` : ""}</p>
+            <h1 className="mt-2 font-display text-[30px] font-normal leading-none tracking-[-0.03em]">{r.label}</h1>
+            <p className="mt-2 text-[12.5px]">{org.name}{r.current ? ` · Stand ${fmtDate(new Date().toISOString())}` : ""}</p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={84} height={24} className="mt-1" />
@@ -47,7 +47,7 @@ function Rapport() {
             [r.orders.openAtEnd, r.current ? "offen" : "offen am Monatsende", r.orders.overdueAtEnd ? `${r.orders.overdueAtEnd} überfällig` : "keine überfällig"],
             [r.controls.runs, "Kontrollen", `${r.controls.defects} Mängel`],
             [r.issues.total, "Meldungen", `${r.issues.hazards} Gefahr · ${r.issues.external} von aussen`]].map(([n, l, s]) => (
-            <div key={String(l)} className="pr-3"><p className="tnum font-display text-[36px] font-light leading-none">{n}</p><p className="mt-1.5 text-[12px] font-semibold">{l}</p><p className="text-[11px]">{s}</p></div>
+            <div key={String(l)} className="pr-3"><p className="tnum font-display text-[32px] font-light leading-none">{n}</p><p className="mt-1.5 text-[12px] font-semibold">{l}</p><p className="text-[11px]">{s}</p></div>
           ))}
         </section>
 
@@ -71,7 +71,7 @@ function Rapport() {
 function Block({ title, rows, head, empty }: { title: string; rows: ReactNode[][]; head: string[]; empty: string }) {
   return (
     <section className="mt-6 break-inside-avoid">
-      <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.08em]">{title}</h2>
+      <h2 className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.08em]">{title}</h2>
       {rows.length === 0 ? <p className="text-[12px]">{empty}</p> : (
         <table className="w-full border-collapse text-left text-[12px]">
           <thead><tr>{head.map((h) => <th key={h} className="border-b border-[#0A2724] py-1 pr-3 font-semibold">{h}</th>)}</tr></thead>

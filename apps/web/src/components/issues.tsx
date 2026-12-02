@@ -21,26 +21,26 @@ export function IssueCard({ issue: i, locations, triage, open = false, onDone }:
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         {i.hazard && <Pill tone="danger" icon="alert">Gefahr</Pill>}
         <Pill tone={tone} icon={icon}>{issueStatusLabel[i.status]}</Pill>
-        {i.kind && i.kind !== "hazard" && <span className="text-[13px] font-medium">{issueKindLabel[i.kind]}</span>}
-        <span className="ml-auto text-[13px] text-muted">{reporter} · {fmtWhen(i.createdAt)}</span>
+        {i.kind && i.kind !== "hazard" && <span className="text-[12.5px] font-medium">{issueKindLabel[i.kind]}</span>}
+        <span className="ml-auto text-[12.5px] text-muted">{reporter} · {fmtWhen(i.createdAt)}</span>
       </div>
-      <p className="text-[18px] font-semibold leading-snug">{i.description}</p>
-      <Link href={`/areal?ort=${i.locationId}`} title="Auf dem Areal zeigen" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-[14px] text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
-        <Icon name="pin" size={16} /><span className="font-mono text-[13px]">{locationCode(i.locationId, locations)}</span> · {locationPath(i.locationId, locations)}
+      <p className="text-[17px] font-semibold leading-snug">{i.description}</p>
+      <Link href={`/areal?ort=${i.locationId}`} title="Auf dem Areal zeigen" className="mt-1 inline-flex min-h-9 items-center gap-1.5 text-[13.5px] text-muted underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+        <Icon name="pin" size={16} /><span className="font-mono text-[12.5px]">{locationCode(i.locationId, locations)}</span> · {locationPath(i.locationId, locations)}
       </Link>
       {i.photoIds.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{i.photoIds.map((p) => <Photo key={p} id={p} alt="Foto zur Meldung" />)}</div>}
-      {i.status === "dismissed" && i.dismissReason && <p className="mt-3 text-[15px]"><span className="font-semibold">Geschlossen:</span> {i.dismissReason}</p>}
+      {i.status === "dismissed" && i.dismissReason && <p className="mt-3 text-[14.5px]"><span className="font-semibold">Geschlossen:</span> {i.dismissReason}</p>}
       {i.relatedOrderId && (
-        <Link href={`/auftraege/detail?id=${i.relatedOrderId}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">
+        <Link href={`/auftraege/detail?id=${i.relatedOrderId}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] font-semibold underline decoration-line underline-offset-4 hover:decoration-ink">
           Zum Auftrag<Icon name="arrow-right" size={16} />
         </Link>
       )}
-      {triage ? <Triage issue={i} startOpen={open} onDone={onDone} /> : i.status === "new" && <p className="mt-3 text-[14px] text-muted">Wartet auf die Leitung.</p>}
+      {triage ? <Triage issue={i} startOpen={open} onDone={onDone} /> : i.status === "new" && <p className="mt-3 text-[13.5px] text-muted">Wartet auf die Leitung.</p>}
     </li>
   );
 }
 
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 
 
 /** Sichten: Auftrag daraus machen (wer, wie dringend, bis wann) oder begründet schliessen. Alles mit Tippen. */
@@ -75,7 +75,7 @@ function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?
   if (mode === "dismiss") {
     return (
       <form className="mt-4 border-t border-line pt-4 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) void save(); }}>
-        <p className="mb-2 text-[15px] font-semibold">Warum ohne Auftrag?</p>
+        <p className="mb-2 text-[14.5px] font-semibold">Warum ohne Auftrag?</p>
         <div className="mb-3 flex flex-wrap gap-1.5">
           {["Doppelt gemeldet", "Kein Mangel", "Bereits erledigt"].map((r) => <button key={r} type="button" aria-pressed={reason === r} className={chip(reason === r)} onClick={() => setReason(r)}>{r}</button>)}
         </div>
@@ -94,7 +94,7 @@ function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?
     <form className="mt-4 border-t border-line pt-4 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (title.trim()) void save(); }}>
       <Field label="Titel des Auftrags" error={error}><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} required /></Field>
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[14px] font-medium">Wer?</legend>
+        <legend className="mb-1.5 text-[13.5px] font-medium">Wer?</legend>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" aria-pressed={!ownerId} className={chip(!ownerId)} onClick={() => setOwnerId("")}>Noch offen</button>
           {members.filter((m) => m.active).map((m) => (
@@ -103,17 +103,17 @@ function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?
         </div>
       </fieldset>
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[14px] font-medium">Wie dringend?</legend>
+        <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
         <div className="flex flex-wrap gap-1.5">
           {(["low", "normal", "high", "critical"] as const).map((p) => (
             <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
               className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#0A2724]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
           ))}
         </div>
-        {priority === "critical" && <p className="mt-1.5 text-[13px] text-muted">Kritisch: Abschluss mit Foto und Prüfung durch eine zweite Person.</p>}
+        {priority === "critical" && <p className="mt-1.5 text-[12.5px] text-muted">Kritisch: Abschluss mit Foto und Prüfung durch eine zweite Person.</p>}
       </fieldset>
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[14px] font-medium">Bis wann? <span className="font-normal text-muted">· jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
+        <legend className="mb-1.5 text-[13.5px] font-medium">Bis wann? <span className="font-normal text-muted">· jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
         <div className="flex flex-wrap gap-1.5">
           {([["none", "Ohne Termin"], ["today", "Heute"], ["tomorrow", "Morgen"], ["week", "Bis Freitag"]] as const).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={due === k} className={chip(due === k)} onClick={() => setDue(k)}>{l}</button>

@@ -143,8 +143,8 @@ function IssueList({ issues, locations, current }: { issues: Issue[]; locations:
             {i.hazard && isInbox(i) ? <Icon name="alert" size={20} className="mt-0.5 text-danger" label="Gefahr" /> : <Icon name="message" size={20} className="mt-0.5 text-muted" />}
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 font-semibold leading-snug">{i.description}</span>
-              <span className="block truncate text-[13px] text-muted"><span className="font-mono">{locationCode(i.locationId, locations)}</span> · {locationPath(i.locationId, locations)}</span>
-              <span className="block truncate text-[13px] text-muted">{members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt"} · {fmtWhen(i.createdAt)}</span>
+              <span className="block truncate text-[12.5px] text-muted"><span className="font-mono">{locationCode(i.locationId, locations)}</span> · {locationPath(i.locationId, locations)}</span>
+              <span className="block truncate text-[12.5px] text-muted">{members.find((m) => m.id === i.reporterId)?.displayName ?? "Unbekannt"} · {fmtWhen(i.createdAt)}</span>
             </span>
           </Link>
         </li>

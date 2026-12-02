@@ -13,7 +13,7 @@ import type { MapTapUnregistered } from "@/components/onboarding/building-map";
 
 const BuildingMap = dynamic(() => import("@/components/onboarding/building-map"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 text-[15px] text-muted" aria-busy="true">Karte lädt …</div>,
+  loading: () => <div className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 text-[14.5px] text-muted" aria-busy="true">Karte lädt …</div>,
 });
 
 const ZONE_SUGGESTIONS = ["Pausenplatz", "Sportplatz", "Parkplatz", "Grünanlage", "Wege und Zufahrt"];
@@ -130,7 +130,7 @@ export default function NewSitePage() {
           return (
             <li key={String(label)} aria-current={current ? "step" : undefined} className="min-w-0">
               <span className={cx("block h-1 rounded-full", done ? "bg-ground" : current ? "bg-growth" : "bg-line")} />
-              <span className={cx("mt-2 block truncate text-[13px]", current ? "font-semibold text-ink" : "text-muted")}><span className="tnum">{n + 1}</span> {String(label)}</span>
+              <span className={cx("mt-2 block truncate text-[12.5px]", current ? "font-semibold text-ink" : "text-muted")}><span className="tnum">{n + 1}</span> {String(label)}</span>
             </li>
           );
         })}
@@ -154,11 +154,11 @@ export default function NewSitePage() {
               <Segmented<"map" | "list"> label="Ansicht" value={view} options={[["map", "Karte"], ["list", "Liste"]]} onChange={setView} />
               {view === "map" && (
                 <button type="button" aria-pressed={threeD} onClick={() => setThreeD((v) => !v)}
-                  className={cx("inline-flex min-h-12 items-center gap-1.5 rounded-md border px-3 text-[14px] font-semibold transition-colors duration-[120ms]", threeD ? "border-ground bg-selected text-ink" : "border-control bg-surface text-ink hover:bg-selected")}>
+                  className={cx("inline-flex min-h-12 items-center gap-1.5 rounded-md border px-3 text-[13.5px] font-semibold transition-colors duration-[120ms]", threeD ? "border-ground bg-selected text-ink" : "border-control bg-surface text-ink hover:bg-selected")}>
                   <Icon name="building" size={20} />3D-Vorschau
                 </button>
               )}
-              <span className="ml-auto text-[13px] text-muted" aria-live="polite">
+              <span className="ml-auto text-[12.5px] text-muted" aria-live="polite">
                 {loading ? "Gebäuderegister wird abgefragt …" : `${listed.length} Gebäude im Register`}
               </span>
             </div>
@@ -178,11 +178,11 @@ export default function NewSitePage() {
                 <div className="absolute inset-x-0 top-3 flex justify-center">
                   {areaQuery?.bounds ? (
                     <button type="button" onClick={() => void load(areaQuery.bounds!, areaQuery.center)} disabled={loading}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ground px-4 text-[14px] font-semibold text-concrete shadow-[0_4px_16px_rgb(22_27_25/0.25)]">
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ground px-4 text-[13.5px] font-semibold text-concrete shadow-[0_4px_16px_rgb(22_27_25/0.25)]">
                       <Icon name="search" size={20} />In diesem Ausschnitt suchen
                     </button>
                   ) : (
-                    <span className="rounded-full bg-surface px-4 py-2 text-[13px] font-semibold shadow-[0_4px_16px_rgb(22_27_25/0.15)]">Für weitere Gebäude näher heranzoomen</span>
+                    <span className="rounded-full bg-surface px-4 py-2 text-[12.5px] font-semibold shadow-[0_4px_16px_rgb(22_27_25/0.15)]">Für weitere Gebäude näher heranzoomen</span>
                   )}
                 </div>
               )}
@@ -191,7 +191,7 @@ export default function NewSitePage() {
 
             {view === "list" && (
               <ul className="max-h-[60dvh] divide-y divide-line overflow-auto rounded-lg border border-line bg-surface" aria-label="Gebäude im Register, nach Distanz zur Adresse">
-                {listed.length === 0 && <li className="px-4 py-6 text-center text-[14px] text-muted">{loading ? "Lädt …" : "Keine Gebäude im Register gefunden."}</li>}
+                {listed.length === 0 && <li className="px-4 py-6 text-center text-[13.5px] text-muted">{loading ? "Lädt …" : "Keine Gebäude im Register gefunden."}</li>}
                 {listed.map((b) => {
                   const on = pickedByEgid.has(b.egid);
                   return (
@@ -200,8 +200,8 @@ export default function NewSitePage() {
                         <input type="checkbox" className="h-5 w-5 accent-[var(--ar-ground)]" checked={on}
                           onChange={() => (on ? ob.removeBuilding(pickedByEgid.get(b.egid)!.key) : pickGwr(b))} />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold">{b.addresses[0]?.split(",")[0] ?? `EGID ${b.egid}`}{b.officialName && <span className="font-normal text-muted"> · {b.officialName}</span>}</span>
-                          <span className="block truncate text-[13px] text-muted">{[b.category, fmtArea(b.area), b.addresses.length > 1 ? `${b.addresses.length} Eingänge` : null, origin ? `${Math.round(distanceMeters(b.point, origin))} m` : null].filter(Boolean).join(" · ")}</span>
+                          <span className="block truncate text-[14.5px] font-semibold">{b.addresses[0]?.split(",")[0] ?? `EGID ${b.egid}`}{b.officialName && <span className="font-normal text-muted"> · {b.officialName}</span>}</span>
+                          <span className="block truncate text-[12.5px] text-muted">{[b.category, fmtArea(b.area), b.addresses.length > 1 ? `${b.addresses.length} Eingänge` : null, origin ? `${Math.round(distanceMeters(b.point, origin))} m` : null].filter(Boolean).join(" · ")}</span>
                         </span>
                       </label>
                     </li>
@@ -209,7 +209,7 @@ export default function NewSitePage() {
                 })}
               </ul>
             )}
-            <p className="mt-2 min-h-5 text-[15px] font-semibold lg:hidden" aria-live="polite">
+            <p className="mt-2 min-h-5 text-[14.5px] font-semibold lg:hidden" aria-live="polite">
               {lastPicked ? `${lastPicked.code} · ${lastPicked.name || "ohne Namen"} ist gewählt` : ""}
             </p>
             <p className="mt-2 text-[12px] text-muted">{GEO_ATTRIBUTION}. Amtliche Angaben, abgerufen {new Date().toLocaleDateString("de-CH")}.</p>
@@ -219,8 +219,8 @@ export default function NewSitePage() {
           <aside className="flex min-w-0 flex-col gap-6" aria-label="Auswahl">
             {pending && (
               <div role="status" className="rounded-lg border border-l-4 border-line border-l-warning bg-surface p-4">
-                <p className="text-[15px] font-semibold">Kein Eintrag im Gebäuderegister</p>
-                <p className="mt-1 text-[14px] text-muted">Kleinbauten fehlen im Register oft. Übernahme ohne EGID möglich.</p>
+                <p className="text-[14.5px] font-semibold">Kein Eintrag im Gebäuderegister</p>
+                <p className="mt-1 text-[13.5px] text-muted">Kleinbauten fehlen im Register oft. Übernahme ohne EGID möglich.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="primary" onClick={() => { ob.addManual(pending.point, pending.footprint, pending.height); setPending(null); }}><Icon name="plus" size={20} />Ohne EGID übernehmen</Button>
                   <Button variant="quiet" onClick={() => setPending(null)}>Verwerfen</Button>
@@ -229,10 +229,10 @@ export default function NewSitePage() {
             )}
 
             <section>
-              <h2 className="mb-3 flex items-center gap-2 text-[18px] font-semibold"><Icon name="building" size={20} />Gebäude <span className="tnum font-normal text-muted">{nB}</span></h2>
-              {problemFor("site", "list") && <p role="alert" className="mb-2 px-1 text-[13px] font-semibold text-danger">{problemFor("site", "list")}</p>}
+              <h2 className="mb-3 flex items-center gap-2 text-[17px] font-semibold"><Icon name="building" size={20} />Gebäude <span className="tnum font-normal text-muted">{nB}</span></h2>
+              {problemFor("site", "list") && <p role="alert" className="mb-2 px-1 text-[12.5px] font-semibold text-danger">{problemFor("site", "list")}</p>}
               {nB === 0 ? (
-                <p className="rounded-lg border border-dashed border-control px-4 py-5 text-[15px] text-muted">Gebäude auf der Karte antippen, dann Name und Code vergeben.</p>
+                <p className="rounded-lg border border-dashed border-control px-4 py-5 text-[14.5px] text-muted">Gebäude auf der Karte antippen, dann Name und Code vergeben.</p>
               ) : (
                 <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                   {state.buildings.map((b) => (
@@ -245,7 +245,7 @@ export default function NewSitePage() {
             </section>
 
             <section>
-              <h2 className="mb-3 flex items-center gap-2 text-[18px] font-semibold"><Icon name="grounds" size={20} />Aussenzonen <span className="tnum font-normal text-muted">{nZ}</span></h2>
+              <h2 className="mb-3 flex items-center gap-2 text-[17px] font-semibold"><Icon name="grounds" size={20} />Aussenzonen <span className="tnum font-normal text-muted">{nZ}</span></h2>
               {nZ > 0 && (
                 <ul className="mb-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                   {state.zones.map((z) => (
@@ -253,7 +253,7 @@ export default function NewSitePage() {
                       <CodeInput value={z.code} onChange={(code) => ob.updateZone(z.key, { code })} error={problemFor(z.key, "code")} label={`Code für ${z.name || "Aussenzone"}`} />
                       <div className="min-w-0 flex-1">
                         <input className={inputCls} value={z.name} onChange={(e) => ob.updateZone(z.key, { name: e.target.value })} placeholder="z. B. Pausenplatz" aria-label="Name der Aussenzone" aria-invalid={!!problemFor(z.key, "name")} />
-                        {problemFor(z.key, "name") && <p role="alert" className="mt-1 text-[13px] font-semibold text-danger">{problemFor(z.key, "name")}</p>}
+                        {problemFor(z.key, "name") && <p role="alert" className="mt-1 text-[12.5px] font-semibold text-danger">{problemFor(z.key, "name")}</p>}
                       </div>
                       <IconRemove label={`${z.name || "Aussenzone"} entfernen`} onClick={() => ob.removeZone(z.key)} />
                     </li>
@@ -262,25 +262,25 @@ export default function NewSitePage() {
               )}
               <div className="flex flex-wrap gap-2">
                 {ZONE_SUGGESTIONS.filter((s) => !state.zones.some((z) => z.name === s)).map((s) => (
-                  <button key={s} type="button" onClick={() => ob.addZone(s)} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control bg-surface pl-2 pr-3 text-[14px] font-medium hover:bg-selected">
+                  <button key={s} type="button" onClick={() => ob.addZone(s)} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control bg-surface pl-2 pr-3 text-[13.5px] font-medium hover:bg-selected">
                     <Icon name="plus" size={16} />{s}
                   </button>
                 ))}
-                <button type="button" onClick={() => ob.addZone("")} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-control pl-2 pr-3 text-[14px] font-medium text-muted hover:text-ink">
+                <button type="button" onClick={() => ob.addZone("")} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-control pl-2 pr-3 text-[13.5px] font-medium text-muted hover:text-ink">
                   <Icon name="plus" size={16} />Eigene Zone
                 </button>
               </div>
             </section>
 
             <section className="rounded-lg border border-line bg-surface p-4 md:p-5">
-              <h2 className="mb-4 flex items-center gap-2 text-[18px] font-semibold"><Icon name="areal" size={20} />Areal</h2>
+              <h2 className="mb-4 flex items-center gap-2 text-[17px] font-semibold"><Icon name="areal" size={20} />Areal</h2>
               <Field label="Name" error={problemFor("site", "name")}>
                 <input className={inputCls} value={state.siteName} onChange={(e) => ob.setSite({ siteName: e.target.value })} placeholder="z. B. Schulanlage Seefeld" />
               </Field>
               <Field label="Code" hint="Kurz und eindeutig, erscheint auf Etiketten." error={problemFor("site", "code")}>
                 <input className={`${inputCls} font-mono uppercase`} value={state.siteCode} onChange={(e) => ob.setSite({ siteCode: e.target.value.toUpperCase() })} maxLength={16} />
               </Field>
-              <p className="mb-4 text-[13px] text-muted">{state.address.label}</p>
+              <p className="mb-4 text-[12.5px] text-muted">{state.address.label}</p>
               {saveError && <Notice tone="danger">{saveError}</Notice>}
               <Button variant="primary" className="w-full" onClick={() => void save()} disabled={saving}>
                 <Icon name="check" size={20} />{saving ? "Wird angelegt …" : `Areal anlegen${nB + nZ ? ` · ${[nB && `${nB} Gebäude`, nZ && `${nZ} ${nZ === 1 ? "Zone" : "Zonen"}`].filter(Boolean).join(", ")}` : ""}`}
@@ -308,11 +308,11 @@ function BuildingRow({ b, focus, rowRef, nameError, codeError, onChange, onRemov
         <div className="min-w-0 flex-1">
           <input className={inputCls} value={b.name} onChange={(e) => onChange({ name: e.target.value })} placeholder="z. B. Altes Schulhaus"
             aria-label={`Name für ${b.addresses[0] ?? "Gebäude"}`} aria-invalid={!!nameError} />
-          {nameError && <p role="alert" className="mt-1 text-[13px] font-semibold text-danger">{nameError}</p>}
+          {nameError && <p role="alert" className="mt-1 text-[12.5px] font-semibold text-danger">{nameError}</p>}
         </div>
         <IconRemove label={`${b.name || "Gebäude"} entfernen`} onClick={onRemove} />
       </div>
-      <p className="mt-1.5 pl-[84px] text-[13px] leading-snug text-muted">
+      <p className="mt-1.5 pl-[84px] text-[12.5px] leading-snug text-muted">
         {b.addresses.length > 0 && <span className="block truncate" title={b.addresses.join(" · ")}>{b.addresses.length > 1 ? `${b.addresses[0]} + ${b.addresses.length - 1} ${b.addresses.length === 2 ? "weiterer Eingang" : "weitere Eingänge"}` : b.addresses[0]}</span>}
         <span className="block">{meta}</span>
       </p>
@@ -323,7 +323,7 @@ function BuildingRow({ b, focus, rowRef, nameError, codeError, onChange, onRemov
 function CodeInput({ value, onChange, error, label }: { value: string; onChange(v: string): void; error: string | null; label: string }) {
   return (
     <div className="w-[76px] shrink-0">
-      <input className={`${inputCls} px-2 text-center font-mono text-[14px] uppercase`} value={value} maxLength={16} aria-label={label}
+      <input className={`${inputCls} px-2 text-center font-mono text-[13.5px] uppercase`} value={value} maxLength={16} aria-label={label}
         aria-invalid={!!error} title={error ?? undefined} onChange={(e) => onChange(e.target.value.toUpperCase())} />
       {error && <p role="alert" className="mt-1 text-[11px] font-semibold leading-tight text-danger">{error}</p>}
     </div>

@@ -6,7 +6,7 @@ import { useApp, useData } from "@/lib/app";
 import { LocationPicker } from "@/components/location-select";
 import { BackLink, Button, cx, Empty, Field, Icon, inputCls, Loading, Notice, PageHeader } from "@/components/ui";
 
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 type When = "none" | "today" | "tomorrow" | "week" | "at";
 const REPEATS: [string, Repeat | null][] = [["Einmalig", null], ["Täglich", { unit: "day", every: 1 }], ["Wöchentlich", { unit: "week", every: 1 }], ["Alle 2 Wochen", { unit: "week", every: 2 }], ["Monatlich", { unit: "month", every: 1 }]];
 
@@ -49,7 +49,7 @@ export default function NewOrderPage() {
       <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (ready) void save(); }}>
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Was ist zu tun?">
-          <input className={cx(inputCls, "text-[17px]")} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Aula bestuhlen, 80 Plätze" autoFocus />
+          <input className={cx(inputCls, "text-[16px]")} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Aula bestuhlen, 80 Plätze" autoFocus />
         </Field>
         <div className="-mt-3 mb-5 flex flex-wrap gap-1.5" aria-label="Vorschläge">
           {["Rasen mähen", "Abfall bereitstellen", "Aula bestuhlen", "Turnhalle für Verein öffnen", "Pflanzen giessen"].map((q) => (
@@ -58,7 +58,7 @@ export default function NewOrderPage() {
         </div>
         <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo?" />
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[14px] font-medium">Wer?</legend>
+          <legend className="mb-1.5 text-[13.5px] font-medium">Wer?</legend>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!ownerId} className={chip(!ownerId)} onClick={() => setOwnerId("")}>Noch offen</button>
             {members.filter((m) => m.active).map((m) => (
@@ -67,7 +67,7 @@ export default function NewOrderPage() {
           </div>
         </fieldset>
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[14px] font-medium">Wann? <span className="font-normal text-muted">· Tage jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
+          <legend className="mb-1.5 text-[13.5px] font-medium">Wann? <span className="font-normal text-muted">· Tage jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
           <div className="flex flex-wrap gap-1.5">
             {([["none", "Ohne Termin"], ["today", "Heute"], ["tomorrow", "Morgen"], ["week", "Bis Freitag"], ["at", "Datum und Zeit"]] as const).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={when === k} className={chip(when === k)} onClick={() => setWhen(k)}>{l}</button>
@@ -76,14 +76,14 @@ export default function NewOrderPage() {
           {when === "at" && <input type="datetime-local" className={cx(inputCls, "mt-2 max-w-xs")} value={at} onChange={(e) => setAt(e.target.value)} aria-label="Datum und Zeit" />}
         </fieldset>
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[14px] font-medium">Wiederholen</legend>
+          <legend className="mb-1.5 text-[13.5px] font-medium">Wiederholen</legend>
           <div className="flex flex-wrap gap-1.5">
             {REPEATS.map(([l, r]) => <button key={l} type="button" aria-pressed={same(repeat, r)} className={chip(same(repeat, r))} onClick={() => setRepeat(r)}>{l}</button>)}
           </div>
-          {repeat && <p className="mt-1.5 text-[13px] text-muted">{repeatLabel(repeat)[0]!.toUpperCase() + repeatLabel(repeat).slice(1)}: Beim Abschluss entsteht der nächste Auftrag, gleicher Ort, gleiche Person{dueAt ? ", gleiche Uhrzeit" : ""}.</p>}
+          {repeat && <p className="mt-1.5 text-[12.5px] text-muted">{repeatLabel(repeat)[0]!.toUpperCase() + repeatLabel(repeat).slice(1)}: Beim Abschluss entsteht der nächste Auftrag, gleicher Ort, gleiche Person{dueAt ? ", gleiche Uhrzeit" : ""}.</p>}
         </fieldset>
         <fieldset className="mb-6">
-          <legend className="mb-1.5 text-[14px] font-medium">Wie dringend?</legend>
+          <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
           <div className="flex flex-wrap gap-1.5">
             {(["low", "normal", "high", "critical"] as const).map((p) => (
               <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
@@ -91,7 +91,7 @@ export default function NewOrderPage() {
             ))}
           </div>
         </fieldset>
-        <Button type="submit" variant="primary" disabled={!ready || busy} className="min-h-14 w-full text-[17px] sm:w-auto sm:min-w-64">{busy ? "Speichert …" : "Auftrag anlegen"}</Button>
+        <Button type="submit" variant="primary" disabled={!ready || busy} className="min-h-14 w-full text-[16px] sm:w-auto sm:min-w-64">{busy ? "Speichert …" : "Auftrag anlegen"}</Button>
       </form>
     </>
   );

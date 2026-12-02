@@ -69,7 +69,7 @@ function Heute() {
     </Link>
   );
   const counts = (
-    <p className="tnum text-[14px] text-muted">
+    <p className="tnum text-[13.5px] text-muted">
       <Link href={ordersHref} className="underline-offset-4 hover:text-ink hover:underline">{tour.open} offen</Link>
       {tour.overdue > 0 && <> · <Link href={ordersHref} className="underline-offset-4 hover:text-ink hover:underline">{tour.overdue} überfällig</Link></>}
       {tour.inbox > 0 && <> · <Link href="/auftraege?f=eingang" className="underline-offset-4 hover:text-ink hover:underline">{tour.inbox} gemeldet</Link></>}
@@ -79,7 +79,7 @@ function Heute() {
   const covering = data.absences.filter((a) => isAbsent(a, now) && a.deputyId === me.id);
   const away = data.absences.find((a) => isAbsent(a, now) && a.memberId === me.id);
   const cover = covering.length || away ? (
-    <p className="mt-2 flex items-center gap-2 text-[14px] text-stage-muted"><Icon name="users" size={16} />
+    <p className="mt-2 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
       {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
         : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
     </p>
@@ -87,18 +87,18 @@ function Heute() {
   const hint = hints[0] ? <Hint alert={hints[0]} more={hints.slice(1)} data={all} /> : null;
   const calm = (
     <div className="py-10">
-      <p className="font-display text-[44px] font-normal leading-none tracking-[-0.035em]">Nichts offen</p>
-      {tour.upcoming && <p className="mt-4 text-[15px] text-stage-muted">Nächste Kontrolle: {tour.upcoming.name}, {new Date(tour.upcoming.nextDueAt).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })}</p>}
+      <p className="font-display text-[38px] font-normal leading-none tracking-[-0.035em]">Nichts offen</p>
+      {tour.upcoming && <p className="mt-4 text-[14.5px] text-stage-muted">Nächste Kontrolle: {tour.upcoming.name}, {new Date(tour.upcoming.nextDueAt).toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long" })}</p>}
     </div>
   );
-  const allOrders = <Link href={ordersHref} className="mt-2 inline-flex min-h-12 items-center gap-2 px-3 text-[15px] font-semibold">Alle Aufträge<Icon name="arrow-right" size={20} /></Link>;
+  const allOrders = <Link href={ordersHref} className="mt-2 inline-flex min-h-12 items-center gap-2 px-3 text-[14.5px] font-semibold">Alle Aufträge<Icon name="arrow-right" size={20} /></Link>;
 
   if (!split) {
     const now = tour.now;
     return (
       <>
         <section className="bg-stage px-5 pb-8 pt-2 text-stage-text">
-          <p className="text-[14px] capitalize text-stage-dim">{date}</p>
+          <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
           {cover}
           {hint}
           {now ? (
@@ -110,7 +110,7 @@ function Heute() {
         </section>
         <section className="px-2 pb-28 pt-6">
           <div className="mb-2 flex items-baseline justify-between gap-3 px-3">
-            <h2 className="font-display text-[22px] font-medium tracking-[-0.02em]">Danach</h2>
+            <h2 className="font-display text-[20px] font-medium tracking-[-0.02em]">Danach</h2>
             {counts}
           </div>
           {(tour.items.length > 1 || tour.team.length > 0) && <TourList tour={tour} hrefFor={(it) => it.href} skipKey={now?.key} />}
@@ -123,7 +123,7 @@ function Heute() {
   return (
     <div className="grid min-h-[calc(100dvh-64px)] grid-cols-[minmax(0,1fr)_340px] lg:grid-cols-[minmax(0,1fr)_400px]">
       <section aria-label="Gewählter Eintrag" className="min-w-0 bg-stage px-8 pb-12 pt-4 text-stage-text lg:px-12">
-        <p className="text-[14px] capitalize text-stage-dim">{date}</p>
+        <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
         {cover}
         {hint}
         {picked ? (
@@ -137,7 +137,7 @@ function Heute() {
       </section>
       <aside className="min-w-0 bg-canvas px-4 py-8 lg:px-6">
         <div className="mb-4 flex items-baseline justify-between gap-3 px-3">
-          <h2 className="font-display text-[28px] font-medium tracking-[-0.02em]">Heute</h2>
+          <h2 className="font-display text-[25px] font-medium tracking-[-0.02em]">Heute</h2>
           {counts}
         </div>
         {(tour.items.length > 0 || tour.team.length > 0) && <TourList tour={tour} hrefFor={(it) => `/?w=${it.key}`} currentKey={picked?.key} />}

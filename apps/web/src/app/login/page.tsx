@@ -13,8 +13,8 @@ const errors: Record<SignInError, string> = {
 };
 
 /** Feld als feine Linie, Beschriftung darüber. */
-const field = "block w-full border-0 border-b border-line bg-transparent px-0 pb-3 pt-1 text-[18px] text-ink placeholder:text-muted/60 transition-colors duration-[120ms] focus:border-ink focus:outline-none focus-visible:outline-none";
-const label = "block text-[14px] font-medium text-muted";
+const field = "block w-full border-0 border-b border-line bg-transparent px-0 pb-3 pt-1 text-[17px] text-ink placeholder:text-muted/60 transition-colors duration-[120ms] focus:border-ink focus:outline-none focus-visible:outline-none";
+const label = "block text-[13.5px] font-medium text-muted";
 
 /** Anmeldung pro Person mit E-Mail und Passwort (ADR 0019). Konten legt die Leitung an; es gibt keine Selbstregistrierung. */
 function Form() {
@@ -51,13 +51,13 @@ function Form() {
         <span className={label}>Passwort</span>
         <input className={field} name="passwort" type="password" autoComplete="current-password" required />
       </label>
-      {error && <p role="alert" className="-mt-3 text-[15px] font-semibold text-hazard">{errors[error]}</p>}
+      {error && <p role="alert" className="-mt-3 text-[14.5px] font-semibold text-hazard">{errors[error]}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-ground px-7 text-[17px] font-semibold text-concrete transition-[background-color,transform] duration-[120ms] hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-[#0A2724] dark:hover:bg-lime-hover">
+        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-ground px-7 text-[16px] font-semibold text-concrete transition-[background-color,transform] duration-[120ms] hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-[#0A2724] dark:hover:bg-lime-hover">
           {busy ? "Einen Moment" : <>Anmelden<Icon name="arrow-right" size={20} /></>}
         </button>
       </div>
-      <p className="flex items-start gap-2 text-[14px] leading-snug text-muted">
+      <p className="flex items-start gap-2 text-[13.5px] leading-snug text-muted">
         <span aria-hidden className="font-mono">↳</span>
         <span>Kein Konto? Die Leitung deines Teams richtet es ein.</span>
       </p>
@@ -89,9 +89,9 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-10 px-6 lg:my-auto lg:px-12">
-          <p className="flex items-center gap-2 font-mono text-[13px] text-muted"><span aria-hidden className="h-2 w-2 bg-ground dark:bg-lime" />Zugang</p>
-          <h1 className="mt-4 font-display text-[48px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[72px]">Anmelden</h1>
-          <p className="mt-5 max-w-sm text-[17px] leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
+          <p className="flex items-center gap-2 font-mono text-[12.5px] text-muted"><span aria-hidden className="h-2 w-2 bg-ground dark:bg-lime" />Zugang</p>
+          <h1 className="mt-4 font-display text-[42px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[62px]">Anmelden</h1>
+          <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
           <Suspense fallback={null}><Form /></Suspense>
         </div>
 

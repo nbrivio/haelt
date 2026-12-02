@@ -100,7 +100,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
           <Icon name="search" className="text-muted" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Ort, Auftrag, Objekt …" enterKeyHint="go"
             role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={flat[active] ? `${listId}-${flat[active]!.id}` : undefined}
-            className="h-16 min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-muted focus-visible:outline-none"
+            className="h-16 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted focus-visible:outline-none"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, flat.length - 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
@@ -110,7 +110,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
           <kbd className="hidden rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-muted sm:block">esc</kbd>
         </div>
         <div id={listId} role="listbox" className="max-h-[60vh] overflow-auto py-2">
-          {flat.length === 0 && <p className="px-5 py-6 text-[15px] text-muted">Nichts gefunden für «{q.trim()}».</p>}
+          {flat.length === 0 && <p className="px-5 py-6 text-[14.5px] text-muted">Nichts gefunden für «{q.trim()}».</p>}
           {groups.map(({ g, list }) => (
             <div key={g} role="group" aria-label={g}>
               <p className="px-5 pb-1 pt-3 text-[12px] font-semibold text-muted">{g}</p>
@@ -123,7 +123,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
                     <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-ground text-growth" : "bg-concrete text-ground dark:bg-surface-2 dark:text-ink")}><Icon name={i.icon} size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{i.label}</span>
-                      {i.meta && <span className="block truncate text-[13px] text-muted">{i.meta}</span>}
+                      {i.meta && <span className="block truncate text-[12.5px] text-muted">{i.meta}</span>}
                     </span>
                     {n === active && <Icon name="arrow-right" size={20} className="text-muted" />}
                   </div>

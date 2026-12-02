@@ -16,7 +16,7 @@ const startAt = (k: (typeof START)[number][0]) => {
   d.setHours(7, 0, 0, 0);
   return d.toISOString();
 };
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 let seq = 0;
 const newId = () => `p${Date.now().toString(36)}${(seq++).toString(36)}`;
 
@@ -60,17 +60,17 @@ export default function NewControlPage() {
       {error && <Notice tone="danger">{error}</Notice>}
 
       <fieldset className="mb-6">
-        <legend className="mb-2 text-[14px] font-medium">Mit einer Vorlage beginnen</legend>
+        <legend className="mb-2 text-[13.5px] font-medium">Mit einer Vorlage beginnen</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {controlTemplates.map((t) => (
             <button key={t.key} type="button" aria-pressed={tpl === t.key} onClick={() => pick(t.key)}
               className={cx("flex min-h-16 items-center gap-3 rounded-lg border-2 px-4 py-3 text-left transition-colors duration-[120ms]", tpl === t.key ? "border-ground bg-selected" : "border-transparent bg-surface hover:border-line")}>
               <span className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-full", tpl === t.key ? "bg-ground text-growth" : "bg-surface-2")}><Icon name={kindIcon[t.kind]} size={20} /></span>
-              <span className="min-w-0"><span className="block font-semibold">{t.name}</span><span className="block text-[13px] text-muted">{intervalLabel(t.intervalDays)} · {t.items.length} Punkte</span></span>
+              <span className="min-w-0"><span className="block font-semibold">{t.name}</span><span className="block text-[12.5px] text-muted">{intervalLabel(t.intervalDays)} · {t.items.length} Punkte</span></span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[13px] text-muted">Vorlage an Anlage, Herstellerangaben und Vorgaben der Gemeinde anpassen.</p>
+        <p className="mt-2 text-[12.5px] text-muted">Vorlage an Anlage, Herstellerangaben und Vorgaben der Gemeinde anpassen.</p>
       </fieldset>
 
       {(tpl || items.length > 0) && (
@@ -81,20 +81,20 @@ export default function NewControlPage() {
           <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo wird kontrolliert?"
             error={tried && !locationId ? "Ort wählen, z. B. Pausenplatz." : null} />
           <fieldset className="mb-5">
-            <legend className="mb-1.5 text-[14px] font-medium">Wie oft?</legend>
+            <legend className="mb-1.5 text-[13.5px] font-medium">Wie oft?</legend>
             <div className="flex flex-wrap gap-1.5">{INTERVALS.map((d) => <button key={d} type="button" aria-pressed={interval === d} className={chip(interval === d)} onClick={() => setEvery(d)}>{intervalLabel(d)}</button>)}</div>
           </fieldset>
           <fieldset className="mb-5">
-            <legend className="mb-1.5 text-[14px] font-medium">Erstmals fällig</legend>
+            <legend className="mb-1.5 text-[13.5px] font-medium">Erstmals fällig</legend>
             <div className="flex flex-wrap gap-1.5">{START.map(([k, l]) => <button key={k} type="button" aria-pressed={start === k} className={chip(start === k)} onClick={() => setStart(k)}>{l}</button>)}</div>
           </fieldset>
           <fieldset className="mb-5">
-            <legend className="mb-1.5 text-[14px] font-medium">Prüfpunkte <span className="font-normal text-muted">· {controlKindLabel[kind]}</span></legend>
+            <legend className="mb-1.5 text-[13.5px] font-medium">Prüfpunkte <span className="font-normal text-muted">· {controlKindLabel[kind]}</span></legend>
             <ul className="overflow-hidden rounded-lg bg-surface">
               {items.map((it, n) => (
                 <li key={it.id} className="flex items-center gap-2 border-t border-line px-3 py-2 first:border-t-0">
-                  <span className="w-6 shrink-0 text-center font-mono text-[13px] text-muted">{n + 1}</span>
-                  <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:underline" value={it.text} aria-label={`Prüfpunkt ${n + 1}`}
+                  <span className="w-6 shrink-0 text-center font-mono text-[12.5px] text-muted">{n + 1}</span>
+                  <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none focus-visible:underline" value={it.text} aria-label={`Prüfpunkt ${n + 1}`}
                     onChange={(e) => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, text: e.target.value } : y)))} />
                   <button type="button" aria-pressed={it.type === "number"} title="Zahl erfassen (Zählerstand, Menge) statt OK / Mangel"
                     onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, type: y.type === "number" ? "check" : "number" } : y)))}
@@ -112,12 +112,12 @@ export default function NewControlPage() {
               ))}
               <li className="flex items-center gap-2 border-t border-line px-3 py-2">
                 <Icon name="plus" size={20} className="ml-0.5 text-muted" />
-                <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" value={extra} placeholder="Eigenen Prüfpunkt ergänzen"
+                <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-muted" value={extra} placeholder="Eigenen Prüfpunkt ergänzen"
                   onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addItem(); } }} />
-                <Button variant="quiet" onClick={addItem} disabled={extra.trim().length < 3} className="min-h-11 text-[14px]">Hinzufügen</Button>
+                <Button variant="quiet" onClick={addItem} disabled={extra.trim().length < 3} className="min-h-11 text-[13.5px]">Hinzufügen</Button>
               </li>
             </ul>
-            {tried && items.length === 0 && <p role="alert" className="mt-1.5 text-[14px] font-medium text-danger">Mindestens ein Prüfpunkt.</p>}
+            {tried && items.length === 0 && <p role="alert" className="mt-1.5 text-[13.5px] font-medium text-danger">Mindestens ein Prüfpunkt.</p>}
           </fieldset>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" type="submit" className="w-full sm:w-auto">Kontrolle anlegen</Button>

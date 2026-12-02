@@ -20,7 +20,7 @@ export function ConditionPicker({ value, onChange, withUnknown = false, label = 
   const options: Condition[] = withUnknown ? ["good", "fair", "poor", "unsafe", "unknown"] : ["good", "fair", "poor", "unsafe"];
   return (
     <fieldset className="mb-5" disabled={disabled}>
-      <legend className="mb-1.5 text-[14px] font-medium">{label}</legend>
+      <legend className="mb-1.5 text-[13.5px] font-medium">{label}</legend>
       <div className={cx("grid gap-2", withUnknown ? "grid-cols-2 sm:grid-cols-5" : "grid-cols-2 sm:grid-cols-4")}>
         {options.map((c) => {
           const m = meta[c];
@@ -31,8 +31,8 @@ export function ConditionPicker({ value, onChange, withUnknown = false, label = 
               <input type="radio" name={name} value={c} checked={on} onChange={() => onChange(c)} className="sr-only" />
               <Icon name={m.icon} />
               <span>
-                <span className="block font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">{conditionLabel[c]}</span>
-                <span className="mt-0.5 block text-[13px]">{m.hint}</span>
+                <span className="block font-display text-[19px] font-medium leading-tight tracking-[-0.02em]">{conditionLabel[c]}</span>
+                <span className="mt-0.5 block text-[12.5px]">{m.hint}</span>
               </span>
             </label>
           );

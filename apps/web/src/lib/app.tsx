@@ -197,7 +197,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   if (failed) {
     return (
       <div role="alert" className="m-6 max-w-xl rounded-lg border border-line bg-surface p-6">
-        <h1 className="text-[22px] font-semibold">Der Browserspeicher ist gesperrt</h1>
+        <h1 className="text-[20px] font-semibold">Der Browserspeicher ist gesperrt</h1>
         <p className="mt-2 text-muted">a—real legt die Demo-Daten auf diesem Gerät ab. Im privaten Modus oder bei gesperrtem Speicher geht das nicht. Öffne die App in einem normalen Fenster. Details: {failed}</p>
       </div>
     );
@@ -257,8 +257,8 @@ function BootScreen({ state, onRetry }: { state: "first" | "firstOffline" | "noT
       <div className="max-w-md">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={120} height={34} className={state === "first" ? "animate-pulse" : undefined} />
-        <h1 className="mt-10 font-display text-[34px] font-normal leading-tight tracking-[-0.02em]">{text[0]}</h1>
-        <p className="mt-3 text-[17px] text-stage-muted">{text[1]}</p>
+        <h1 className="mt-10 font-display text-[30px] font-normal leading-tight tracking-[-0.02em]">{text[0]}</h1>
+        <p className="mt-3 text-[16px] text-stage-muted">{text[1]}</p>
         {state !== "first" && (
           <div className="mt-8 flex flex-wrap gap-3">
             {state === "firstOffline" && <button type="button" onClick={onRetry} className="min-h-12 rounded-full bg-lime px-6 font-semibold text-[#0A2724]">Nochmals versuchen</button>}

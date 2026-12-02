@@ -33,7 +33,7 @@ export default function QrPage() {
         <PageHeader title="QR für Meldungen" eyebrow={org.name}>
           {active.length > 0 && <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />{active.length} {active.length === 1 ? "Etikett" : "Etiketten"} drucken</Button>}
         </PageHeader>
-        <p className="mb-6 max-w-2xl text-[17px]">Lehrpersonen und Verwaltung scannen den QR an der Tür und melden ohne Konto: Ort steht fest, Foto freiwillig, Stand per Link. Die Meldung landet im Eingang bei den Aufträgen, mit «Von aussen».</p>
+        <p className="mb-6 max-w-2xl text-[16px]">Lehrpersonen und Verwaltung scannen den QR an der Tür und melden ohne Konto: Ort steht fest, Foto freiwillig, Stand per Link. Die Meldung landet im Eingang bei den Aufträgen, mit «Von aussen».</p>
         {!team && <Notice tone="warning">Demo: Die Etiketten lassen sich ansehen, Meldungen darüber kommen aber erst mit einem echten Team an.</Notice>}
         {error && <Notice tone="danger">{error}</Notice>}
         <Section title="Orte" aside={`${active.length} aktiv`}>
@@ -43,7 +43,7 @@ export default function QrPage() {
                 <span className="w-16 shrink-0 font-mono text-[12px] text-muted">{loc.code}</span>
                 <span className={cx("min-w-0 flex-1 truncate", depth === 0 ? "font-semibold" : "font-medium")}>{loc.name}</span>
                 <button type="button" role="switch" aria-checked={!!loc.reportToken} disabled={busy === loc.id} onClick={() => void toggle(loc)}
-                  className={cx("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-semibold", loc.reportToken ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected")}>
+                  className={cx("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold", loc.reportToken ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected")}>
                   {loc.reportToken ? <><Icon name="check" size={16} />QR aktiv</> : "QR einschalten"}
                 </button>
               </li>
@@ -77,16 +77,16 @@ function Labels({ places, all, orgName }: { places: Location[]; all: Location[];
   const parent = (l: Location) => all.find((x) => x.id === l.parentId && x.type !== "site")?.name;
   return (
     <section aria-label="Etiketten" className="print-area mt-10">
-      <h2 className="mb-4 text-[22px] font-semibold print:hidden">Vorschau</h2>
+      <h2 className="mb-4 text-[20px] font-semibold print:hidden">Vorschau</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-0">
         {places.map((p) => (
           <article key={p.id} className="flex h-[66mm] break-inside-avoid items-center gap-5 rounded-lg border border-line bg-white p-5 text-[#0A2724] print:h-[70mm] print:rounded-none print:border-dashed">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {codes[p.id] ? <img src={codes[p.id]} alt="" width={150} height={150} className="h-[38mm] w-[38mm] shrink-0" /> : <span className="h-[38mm] w-[38mm] shrink-0 bg-[#F1F2EC]" />}
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.08em]">Etwas kaputt?</p>
-              <p className="mt-1 font-display text-[26px] leading-[1.05] tracking-[-0.02em]">Hier scannen und melden</p>
-              <p className="mt-3 text-[14px]"><span className="rounded-sm bg-[#0A2724] px-1.5 py-0.5 font-mono text-[12px] text-[#D9F26B]">{p.code}</span> {p.name}{parent(p) ? ` · ${parent(p)}` : ""}</p>
+              <p className="text-[12.5px] font-semibold uppercase tracking-[0.08em]">Etwas kaputt?</p>
+              <p className="mt-1 font-display text-[24px] leading-[1.05] tracking-[-0.02em]">Hier scannen und melden</p>
+              <p className="mt-3 text-[13.5px]"><span className="rounded-sm bg-[#0A2724] px-1.5 py-0.5 font-mono text-[12px] text-[#D9F26B]">{p.code}</span> {p.name}{parent(p) ? ` · ${parent(p)}` : ""}</p>
               <p className="mt-2 text-[11px] text-[#4A5A55]">{orgName} · Ohne App, ohne Konto. Bei Gefahr: Hauswart anrufen.</p>
             </div>
           </article>

@@ -24,7 +24,7 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
   const pick = (lid: string) => { remember(lid); onChange(lid); setOpen(false); };
   return (
     <div className="mb-5">
-      <p id={`${id}-l`} className="mb-1.5 text-[14px] font-medium">{label}</p>
+      <p id={`${id}-l`} className="mb-1.5 text-[13.5px] font-medium">{label}</p>
       <button type="button" onClick={() => setOpen(true)} aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" aria-describedby={error ? `${id}-e` : undefined}
         className={cx("flex min-h-14 w-full items-center gap-3 rounded-md border bg-surface px-3 text-left transition-colors duration-[120ms] hover:bg-selected", error ? "border-danger" : "border-control")}>
         {current ? (
@@ -32,9 +32,9 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={iconOf(current)} size={20} /></span>
             <span id={`${id}-v`} className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{current.name}</span>
-              <span className="block truncate text-[13px] text-muted"><span className="font-mono">{current.code}</span> · {locationPath(current.id, locations)}</span>
+              <span className="block truncate text-[12.5px] text-muted"><span className="font-mono">{current.code}</span> · {locationPath(current.id, locations)}</span>
             </span>
-            <span className="text-[14px] font-semibold underline decoration-line underline-offset-4">Ändern</span>
+            <span className="text-[13.5px] font-semibold underline decoration-line underline-offset-4">Ändern</span>
           </>
         ) : (
           <>
@@ -44,7 +44,7 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
           </>
         )}
       </button>
-      {error && <p id={`${id}-e`} role="alert" className="mt-1.5 text-[14px] font-medium text-danger">{error}</p>}
+      {error && <p id={`${id}-e`} role="alert" className="mt-1.5 text-[13.5px] font-medium text-danger">{error}</p>}
       {open && <Sheet locations={locations} value={value} onPick={pick} onClose={() => setOpen(false)} />}
     </div>
   );
@@ -80,8 +80,8 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
         <Icon name={iconOf(l)} size={20} className="text-muted" />
         <span className="min-w-0 flex-1">
           <span className={cx("block truncate", l.type === "building" || l.type === "zone" ? "font-semibold" : "font-medium")}>{l.name}</span>
-          {!indent && <span className="block truncate text-[13px] text-muted">{locationPath(l.id, locations)}{l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}</span>}
-          {indent && !!l.aliases?.length && <span className="block truncate text-[13px] text-muted">auch «{l.aliases.join("», «")}»</span>}
+          {!indent && <span className="block truncate text-[12.5px] text-muted">{locationPath(l.id, locations)}{l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}</span>}
+          {indent && !!l.aliases?.length && <span className="block truncate text-[12.5px] text-muted">auch «{l.aliases.join("», «")}»</span>}
         </span>
         <span className="font-mono text-[12px] text-muted">{l.code}</span>
         {l.id === value && <Icon name="check" size={20} />}
@@ -97,13 +97,13 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
           <Icon name="search" className="text-muted" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Raum oder Rufname" enterKeyHint="go"
             onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { e.preventDefault(); onPick(hits[0].id); } }}
-            aria-label="Ort suchen" className="h-16 min-w-0 flex-1 bg-transparent text-[18px] outline-none placeholder:text-muted focus-visible:outline-none" />
+            aria-label="Ort suchen" className="h-16 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted focus-visible:outline-none" />
           <button type="button" onClick={onClose} aria-label="Schliessen" className="grid h-11 w-11 place-items-center rounded-md text-muted hover:bg-selected hover:text-ink"><Icon name="close" size={20} /></button>
         </div>
         <div className="overflow-auto overscroll-contain p-2 pb-[max(env(safe-area-inset-bottom),8px)]">
           {needle ? (
             hits.length ? <ul>{hits.slice(0, 40).map((l) => row(l))}</ul>
-              : <p className="px-3 py-6 text-[15px] text-muted">Kein Ort passt zu «{q.trim()}». Versuch es mit der Nummer, z. B. «104». Fehlt ein Rufname, kann ihn die Hauswartung unter «Gebäude und Räume» ergänzen.</p>
+              : <p className="px-3 py-6 text-[14.5px] text-muted">Kein Ort passt zu «{q.trim()}». Versuch es mit der Nummer, z. B. «104». Fehlt ein Rufname, kann ihn die Hauswartung unter «Gebäude und Räume» ergänzen.</p>
           ) : (
             <>
               {recents.length > 0 && (

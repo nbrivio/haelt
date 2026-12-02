@@ -62,7 +62,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
     <>
       {!embedded && <BackLink href="/auftraege">Aufträge</BackLink>}
       {!bare && <PageHeader title={order.title}
-        eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[13px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
+        eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[12.5px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
         <PriorityPill priority={order.priority} /><StatusPill status={order.status} />
       </PageHeader>}
 
@@ -81,8 +81,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
       {nextUp && (
         <Link href={nextUp.href} className="mb-8 flex min-h-16 items-center gap-3 rounded-lg bg-ground px-4 py-3 text-concrete">
           <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-semibold text-growth">Weiter{nextUp.same ? " im selben Gebäude" : ""}</span>
-            <span className="block truncate text-[16px] font-semibold"><span className="font-mono text-[13px] font-normal text-sky">{nextUp.code}</span> {nextUp.title}</span>
+            <span className="block text-[12.5px] font-semibold text-growth">Weiter{nextUp.same ? " im selben Gebäude" : ""}</span>
+            <span className="block truncate text-[15px] font-semibold"><span className="font-mono text-[12.5px] font-normal text-sky">{nextUp.code}</span> {nextUp.title}</span>
           </span>
           <Icon name="arrow-right" />
         </Link>
@@ -94,10 +94,10 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
           ["Fällig", <span key="d" className="tnum inline-flex items-center gap-2">{late && <LateDot />}{order.dueAt ? `${late ? "seit " : ""}${fmtDateTime(order.dueAt)}` : "Kein Termin"}</span>],
           ...(asset ? [["Objekt", <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link>] as [string, React.ReactNode]] : []),
         ]} />
-        {order.blockedReason && <p className="mt-5 text-[15px]"><span className="font-semibold text-danger">Blockiert:</span> {order.blockedReason}{order.waitUntil ? <span className="text-muted"> · zugesagt bis {fmtDateTime(order.waitUntil)}</span> : null}</p>}
+        {order.blockedReason && <p className="mt-5 text-[14.5px]"><span className="font-semibold text-danger">Blockiert:</span> {order.blockedReason}{order.waitUntil ? <span className="text-muted"> · zugesagt bis {fmtDateTime(order.waitUntil)}</span> : null}</p>}
         {firm && <FirmLine contact={firm} />}
-        {order.completionSummary && <p className="mt-5 text-[15px]"><span className="font-semibold">Ergebnis:</span> {order.completionSummary}</p>}
-        {order.reviewedById && <p className="mt-1 text-[14px] text-muted">Geprüft von {name(order.reviewedById)}</p>}
+        {order.completionSummary && <p className="mt-5 text-[14.5px]"><span className="font-semibold">Ergebnis:</span> {order.completionSummary}</p>}
+        {order.reviewedById && <p className="mt-1 text-[13.5px] text-muted">Geprüft von {name(order.reviewedById)}</p>}
         {(order.repeat || (can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled")) && (
           <RepeatLine repeat={order.repeat ?? null} editable={can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled"} onChange={(r) => void setRepeat(r)} />
         )}
@@ -129,7 +129,7 @@ export function sortContacts(contacts: Contact[], locationId: string, locations:
 /** Firma mit Anruf in einem Tipp. */
 export function FirmLine({ contact: c }: { contact: Contact }) {
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
       <span><span className="font-semibold">{c.name}</span>{c.trade ? <span className="text-muted"> · {c.trade}</span> : null}</span>
       {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 font-semibold hover:bg-selected"><Icon name="message" size={16} />Anrufen <span className="tnum font-normal text-muted">{c.phone}</span></a>}
       {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{c.email}</a>}
@@ -141,17 +141,17 @@ const REPEATS: [string, Repeat | null][] = [["Einmalig", null], ["Täglich", { u
 /** Wiederholen: der nächste Auftrag entsteht beim Abschluss, mit demselben Ort und derselben Person. */
 function RepeatLine({ repeat, editable, onChange }: { repeat: Repeat | null; editable: boolean; onChange(r: Repeat | null): void }) {
   const same = (a: Repeat | null, b: Repeat | null) => (a?.unit ?? null) === (b?.unit ?? null) && (a?.every ?? 0) === (b?.every ?? 0);
-  if (!editable) return <p className="mt-3 flex items-center gap-2 text-[15px]"><Icon name="sync" size={16} />Wiederholt sich {repeat ? repeatLabel(repeat) : ""}</p>;
+  if (!editable) return <p className="mt-3 flex items-center gap-2 text-[14.5px]"><Icon name="sync" size={16} />Wiederholt sich {repeat ? repeatLabel(repeat) : ""}</p>;
   return (
     <div className="mt-5">
-      <p className="mb-2 text-[15px] font-semibold">Wiederholen</p>
+      <p className="mb-2 text-[14.5px] font-semibold">Wiederholen</p>
       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Wiederholen">
         {REPEATS.map(([l, r]) => (
           <button key={l} type="button" role="radio" aria-checked={same(repeat, r)} onClick={() => onChange(r)}
-            className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold", same(repeat, r) ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{l}</button>
+            className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[13.5px] font-semibold", same(repeat, r) ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{l}</button>
         ))}
       </div>
-      {repeat && <p className="mt-2 text-[13px] text-muted">Nach dem Abschluss entsteht der nächste Auftrag automatisch.</p>}
+      {repeat && <p className="mt-2 text-[12.5px] text-muted">Nach dem Abschluss entsteht der nächste Auftrag automatisch.</p>}
     </div>
   );
 }

@@ -191,7 +191,7 @@ export default function BuildingMap({ center, buildings, picked, threeD, onTap, 
   }, [threeD, loaded]);
 
   if (failed) {
-    return <div role="status" className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 p-6 text-center text-[15px] text-muted">{failed}</div>;
+    return <div role="status" className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 p-6 text-center text-[14.5px] text-muted">{failed}</div>;
   }
   return <div ref={el} className="h-full w-full" role="application" aria-label="Karte: Gebäude antippen, um sie zu wählen. Die Liste daneben bietet dieselbe Auswahl." />;
 }

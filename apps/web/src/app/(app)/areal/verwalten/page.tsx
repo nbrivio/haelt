@@ -44,8 +44,8 @@ export default function ManageArealPage() {
 
       <Section title="Gebäude und Aussenzonen" aside={lead ? (
         <span className="flex gap-3">
-          <button type="button" onClick={() => setEditing({ mode: "new", type: "building", parentId: site.id })} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control px-3 text-[14px] font-semibold text-ink hover:bg-selected"><Icon name="plus" size={16} />Gebäude</button>
-          <button type="button" onClick={() => setEditing({ mode: "new", type: "zone", parentId: site.id })} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control px-3 text-[14px] font-semibold text-ink hover:bg-selected"><Icon name="plus" size={16} />Aussenzone</button>
+          <button type="button" onClick={() => setEditing({ mode: "new", type: "building", parentId: site.id })} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control px-3 text-[13.5px] font-semibold text-ink hover:bg-selected"><Icon name="plus" size={16} />Gebäude</button>
+          <button type="button" onClick={() => setEditing({ mode: "new", type: "zone", parentId: site.id })} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-control px-3 text-[13.5px] font-semibold text-ink hover:bg-selected"><Icon name="plus" size={16} />Aussenzone</button>
         </span>) : undefined}>
         <ol className="grid gap-4">
           {tops.map((t) => (
@@ -54,10 +54,10 @@ export default function ManageArealPage() {
                 <Icon name={typeIcon[t.type]} size={20} className="shrink-0 text-muted" />
                 <span className="rounded-sm bg-ground px-1.5 py-0.5 font-mono text-[12px] text-growth">{t.code}</span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-semibold">{t.name}</span>
-                  <span className="block truncate text-[13px] text-muted">{[t.addresses?.[0], t.egid ? `EGID ${t.egid}` : null, t.aliases?.length ? `Rufnamen: ${t.aliases.join(", ")}` : null].filter(Boolean).join(" · ") || typeLabel[t.type]}</span>
+                  <span className="block truncate text-[16px] font-semibold">{t.name}</span>
+                  <span className="block truncate text-[12.5px] text-muted">{[t.addresses?.[0], t.egid ? `EGID ${t.egid}` : null, t.aliases?.length ? `Rufnamen: ${t.aliases.join(", ")}` : null].filter(Boolean).join(" · ") || typeLabel[t.type]}</span>
                 </span>
-                <button type="button" onClick={() => setAliases(t)} className="hidden min-h-11 rounded-full px-3 text-[14px] font-semibold text-muted hover:bg-selected hover:text-ink sm:block">Rufnamen</button>
+                <button type="button" onClick={() => setAliases(t)} className="hidden min-h-11 rounded-full px-3 text-[13.5px] font-semibold text-muted hover:bg-selected hover:text-ink sm:block">Rufnamen</button>
                 {lead && <button type="button" onClick={() => setEditing({ mode: "edit", loc: t })} aria-label={`${t.name} bearbeiten`} className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink"><Icon name="edit" size={20} /></button>}
               </div>
               <ul className="border-t border-line">
@@ -69,7 +69,7 @@ export default function ManageArealPage() {
                   </li>
                 ))}
                 <li className="border-t border-line first:border-t-0">
-                  <button type="button" onClick={() => setEditing({ mode: "new", type: "room", parentId: t.id })} className="flex min-h-12 w-full items-center gap-2 pl-11 text-left text-[15px] font-semibold text-muted hover:bg-selected hover:text-ink">
+                  <button type="button" onClick={() => setEditing({ mode: "new", type: "room", parentId: t.id })} className="flex min-h-12 w-full items-center gap-2 pl-11 text-left text-[14.5px] font-semibold text-muted hover:bg-selected hover:text-ink">
                     <Icon name="plus" size={16} />{t.type === "zone" ? "Platz hinzufügen" : "Raum hinzufügen"}
                   </button>
                 </li>
@@ -83,7 +83,7 @@ export default function ManageArealPage() {
         <Section title="Archiviert" aside={`${archived.length}`}>
           <ul className="grid gap-1 px-1">
             {archived.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 text-[15px] text-muted">
+              <li key={a.id} className="flex items-center gap-3 text-[14.5px] text-muted">
                 <span className="w-24 font-mono text-[12px]">{a.code}</span><span className="min-w-0 flex-1 truncate">{a.name}</span>
                 {(lead || a.type === "room") && <RestoreButton loc={a} />}
               </li>
@@ -120,26 +120,26 @@ function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
     <section className="mb-10 overflow-hidden rounded-lg bg-stage text-stage-text">
       <div className="grid gap-6 p-5 md:grid-cols-[1fr_auto] md:p-7">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[14px] text-stage-muted"><span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-[#0A2724]">{site.code}</span>Areal</p>
+          <p className="flex items-center gap-2 text-[13.5px] text-stage-muted"><span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-[#0A2724]">{site.code}</span>Areal</p>
           {editable ? (
             <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name des Areals"
-              className="mt-3 w-full border-b border-dashed border-stage-line bg-transparent pb-1 font-display text-[34px] font-normal leading-tight tracking-[-0.02em] outline-none focus:border-lime" />
-          ) : <h2 className="mt-3 font-display text-[34px] leading-tight">{site.name}</h2>}
-          <p className="mt-4 text-[13px] uppercase tracking-[0.08em] text-stage-dim">Adresse</p>
-          <p className="mt-1 text-[17px]">{hit?.label ?? site.addresses?.[0] ?? "Keine Adresse"}</p>
-          {editable && !changing && <button type="button" onClick={() => setChanging(true)} className="mt-2 min-h-11 text-[15px] font-semibold text-lime underline underline-offset-4">Adresse ändern</button>}
+              className="mt-3 w-full border-b border-dashed border-stage-line bg-transparent pb-1 font-display text-[30px] font-normal leading-tight tracking-[-0.02em] outline-none focus:border-lime" />
+          ) : <h2 className="mt-3 font-display text-[30px] leading-tight">{site.name}</h2>}
+          <p className="mt-4 text-[12.5px] uppercase tracking-[0.08em] text-stage-dim">Adresse</p>
+          <p className="mt-1 text-[16px]">{hit?.label ?? site.addresses?.[0] ?? "Keine Adresse"}</p>
+          {editable && !changing && <button type="button" onClick={() => setChanging(true)} className="mt-2 min-h-11 text-[14.5px] font-semibold text-lime underline underline-offset-4">Adresse ändern</button>}
           {changing && (
             <div className="mt-3 rounded-md bg-canvas p-3 text-ink">
               <AddressSearch value={hit} onSelect={setHit} />
-              <p className="mt-2 text-[13px] text-muted">Die Lage des Areals (Wetter, Karte) folgt der Adresse. Gebäude bleiben, wo sie sind.</p>
+              <p className="mt-2 text-[12.5px] text-muted">Die Lage des Areals (Wetter, Karte) folgt der Adresse. Gebäude bleiben, wo sie sind.</p>
             </div>
           )}
         </div>
-        <div className="font-mono text-[13px] text-stage-muted md:text-right">
+        <div className="font-mono text-[12.5px] text-stage-muted md:text-right">
           <p className="uppercase tracking-[0.08em] text-stage-dim">Lage</p>
           {(hit?.point ?? site.point) ? (
             <>
-              <p className="mt-1 text-[15px] text-stage-text">{fmtPoint((hit?.point ?? site.point)!)}</p>
+              <p className="mt-1 text-[14.5px] text-stage-text">{fmtPoint((hit?.point ?? site.point)!)}</p>
               <a href={mapLink((hit?.point ?? site.point)!)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center gap-1 underline underline-offset-4">Auf der Landeskarte<Icon name="arrow-right" size={16} /></a>
             </>
           ) : <p className="mt-1">noch nicht verortet</p>}
@@ -164,9 +164,9 @@ function RestoreButton({ loc }: { loc: Location }) {
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      {error && <span className="text-[13px] text-danger">{error}</span>}
+      {error && <span className="text-[12.5px] text-danger">{error}</span>}
       <button type="button" onClick={async () => { const r = await repo.updateLocation(loc.id, loc.version, { archived: false }, me); if (r.ok) refresh(); else setError(r.message ?? "Nicht möglich"); }}
-        className="min-h-11 rounded-full px-3 text-[14px] font-semibold hover:bg-selected hover:text-ink">Zurückholen</button>
+        className="min-h-11 rounded-full px-3 text-[13.5px] font-semibold hover:bg-selected hover:text-ink">Zurückholen</button>
     </>
   );
 }
@@ -218,7 +218,7 @@ function LocationSheet({ editing, all, onClose }: { editing: NonNullable<Editing
       </div>}>
       <div className="px-2 pt-2">
         {error && <Notice tone="danger">{error}</Notice>}
-        {type === "room" && !loc && parentLoc && <p className="mb-4 text-[15px] text-muted">in <span className="font-mono">{parentLoc.code}</span> {parentLoc.name}</p>}
+        {type === "room" && !loc && parentLoc && <p className="mb-4 text-[14.5px] text-muted">in <span className="font-mono">{parentLoc.code}</span> {parentLoc.name}</p>}
         <Field label="Name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} data-autofocus
           placeholder={type === "building" ? "z. B. Pavillon" : type === "zone" ? "z. B. Pausenplatz" : "z. B. Zimmer 104, Werkraum, Velounterstand"} /></Field>
         <Field label="Code" hint="kurz, eindeutig, steht auf Etiketten und im Plan"><input className={cx(inputCls, "font-mono")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field>
@@ -231,9 +231,9 @@ function LocationSheet({ editing, all, onClose }: { editing: NonNullable<Editing
         )}
         {placed && (
           <div className="mb-5">
-            <p className="mb-1.5 text-[14px] font-medium">Adresse <span className="font-normal text-muted">{loc?.addresses?.[0] ? `jetzt: ${loc.addresses[0]}` : "freiwillig, setzt die Lage"}</span></p>
+            <p className="mb-1.5 text-[13.5px] font-medium">Adresse <span className="font-normal text-muted">{loc?.addresses?.[0] ? `jetzt: ${loc.addresses[0]}` : "freiwillig, setzt die Lage"}</span></p>
             <AddressSearch value={hit} onSelect={setHit} />
-            {hit && <p className="mt-1.5 text-[13px] text-muted">{fmtPoint(hit.point)}{type === "building" && hit.egid ? ` · amtliches Gebäude, EGID ${hit.egid}` : ""}</p>}
+            {hit && <p className="mt-1.5 text-[12.5px] text-muted">{fmtPoint(hit.point)}{type === "building" && hit.egid ? ` · amtliches Gebäude, EGID ${hit.egid}` : ""}</p>}
           </div>
         )}
       </div>

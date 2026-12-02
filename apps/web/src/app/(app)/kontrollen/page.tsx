@@ -48,9 +48,9 @@ export default function ControlsPage() {
                   <Icon name={defects ? "alert" : "check"} size={20} className={defects ? "text-warning" : "text-success"} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{plan?.name ?? "Kontrolle"}</span>
-                    <span className="block text-[14px] text-muted">{fmtDateTime(r.finishedAt)} · {members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, data.locations)}</span>
+                    <span className="block text-[13.5px] text-muted">{fmtDateTime(r.finishedAt)} · {members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, data.locations)}</span>
                   </span>
-                  <span className="shrink-0 text-[14px]">{defects ? `${defects} ${defects === 1 ? "Mangel" : "Mängel"}` : "ohne Mangel"}</span>
+                  <span className="shrink-0 text-[13.5px]">{defects ? `${defects} ${defects === 1 ? "Mangel" : "Mängel"}` : "ohne Mangel"}</span>
                 </li>
               );
             })}
@@ -72,7 +72,7 @@ function WinterProof({ data }: { data: { plans: ControlPlan[]; runs: import("@a-
   const runs = data.runs.filter((r) => winter.some((p) => p.id === r.planId)).slice(0, 10);
   return (
     <Section title="Winterdienst" aside={<Link href="/auswertung/winterdienst" className="font-semibold text-ink underline underline-offset-4">Nachweis</Link>}>
-      {runs.length === 0 ? <p className="px-3 text-[15px] text-muted">Noch kein Einsatz festgehalten. Jeder abgeschlossene Winterdienst steht hier mit Zeit und Person.</p> : (
+      {runs.length === 0 ? <p className="px-3 text-[14.5px] text-muted">Noch kein Einsatz festgehalten. Jeder abgeschlossene Winterdienst steht hier mit Zeit und Person.</p> : (
         <ul className={listCls}>
           {runs.map((r) => {
             const plan = winter.find((p) => p.id === r.planId)!;
@@ -84,9 +84,9 @@ function WinterProof({ data }: { data: { plans: ControlPlan[]; runs: import("@a-
                 <Icon name={open ? "alert" : "check"} size={20} className={open ? "text-danger" : "text-success"} />
                 <span className="min-w-0 flex-1">
                   <span className="tnum block font-semibold">{fmtDateTime(r.finishedAt)}</span>
-                  <span className="block text-[14px] text-muted">{members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, data.locations)}</span>
+                  <span className="block text-[13.5px] text-muted">{members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, data.locations)}</span>
                 </span>
-                <span className="tnum shrink-0 text-[14px]">{open ? `${open} offen` : "geräumt und gestreut"}{salt?.value !== undefined && salt.value !== null ? ` · ${fmtNumber(salt.value)} ${unit ?? ""}` : ""}</span>
+                <span className="tnum shrink-0 text-[13.5px]">{open ? `${open} offen` : "geräumt und gestreut"}{salt?.value !== undefined && salt.value !== null ? ` · ${fmtNumber(salt.value)} ${unit ?? ""}` : ""}</span>
               </li>
             );
           })}

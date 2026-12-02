@@ -120,6 +120,10 @@
 }
 
 html { color-scheme: light; -webkit-text-size-adjust: 100%; }
+/* Touch: Eingabefelder unter 16 px lassen iOS beim Antippen hineinzoomen. Grosse Felder (Zählerstand) bleiben gross. */
+@media (pointer: coarse) {
+  :is(input, textarea, select):is([class*="text-[1"]) { font-size: 16px; }
+}
 html[data-theme="dark"] { color-scheme: dark; }
 body {
   margin: 0;
