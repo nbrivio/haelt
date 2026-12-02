@@ -1,6 +1,6 @@
 import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 import {
-  Command as CommandSchema, execute, fail, idsFor, insertedIds, touchedIds,
+  Command as CommandSchema, execute, fail, idsFor, insertedIds, toSeason, touchedIds,
   type Absence, type AbsenceDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
   type ControlPlan, type ControlPlanDraft, type ControlRun, type EntityKind, type EntityMap, type Issue, type IssueDraft, type Location, type LocationInput, type LocationPatch, type Member, type NewOrderDraft,
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
@@ -418,9 +418,25 @@ async function seedV13(db: IDBPDatabase, now: Date) {
     await tx.objectStore("orders").put({ ...o, repeat: null, version: o.version + 1, updatedAt: now.toISOString() });
   }
   for (const p of demoV13(now)) if (!(await tx.objectStore("controlPlans").get(p.id))) await tx.objectStore("controlPlans").put(p);
+  // Demo: Rhythmus und Einsatz für die Beispiele aus 1.0/1.1, damit der Jahresplan stimmt (nur diese festen Ids).
+  for (const [id, patch] of Object.entries(DEMO_RHYTHM)) {
+    const p = (await tx.objectStore("controlPlans").get(id)) as ControlPlan | undefined;
+    if (!p || p.schedule) continue;
+    await tx.objectStore("controlPlans").put({ ...p, ...patch, nextDueAt: toSeason(patch.schedule, new Date(p.nextDueAt)).toISOString() });
+  }
   await tx.objectStore("meta").put(true, "v13Seeded");
   await tx.done;
 }
+
+const DEMO_RHYTHM: Record<string, { schedule: NonNullable<ControlPlan["schedule"]>; estimateMinutes: number }> = {
+  "k-oeffnung": { schedule: { unit: "day", every: 1, workdays: true }, estimateMinutes: 20 },
+  "k-schliessung": { schedule: { unit: "day", every: 1, workdays: true }, estimateMinutes: 20 },
+  "k-winter": { schedule: { unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 }, estimateMinutes: 45 },
+  "k-spiel": { schedule: { unit: "week", every: 1 }, estimateMinutes: 20 },
+  "k-flucht": { schedule: { unit: "week", every: 1 }, estimateMinutes: 30 },
+  "k-feuer": { schedule: { unit: "month", every: 1 }, estimateMinutes: 30 },
+  "k-zaehler": { schedule: { unit: "month", every: 1 }, estimateMinutes: 15 },
+};
 
 /** Version 1.1: Runden, Winterdienst, Zählerstände, Fachfirmen, Verbrauchsmaterial, ein wiederkehrender Auftrag (alles fiktiv). */
 async function seedExtras(db: IDBPDatabase, now: Date) {

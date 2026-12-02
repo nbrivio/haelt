@@ -1,14 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { can, DEFAULT_DAY_END, dueAtFor, priorityLabel, repeatLabel, type Priority, type Repeat } from "@a-real/domain";
+import Link from "next/link";
+import { can, DEFAULT_DAY_END, dueAtFor, priorityLabel, type Priority } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { LocationPicker } from "@/components/location-select";
 import { BackLink, Button, cx, Empty, Field, Icon, inputCls, Loading, Notice, PageHeader } from "@/components/ui";
 
 const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 type When = "none" | "today" | "tomorrow" | "week" | "at";
-const REPEATS: [string, Repeat | null][] = [["Einmalig", null], ["Täglich", { unit: "day", every: 1 }], ["Wöchentlich", { unit: "week", every: 1 }], ["Alle 2 Wochen", { unit: "week", every: 2 }], ["Monatlich", { unit: "month", every: 1 }]];
 
 /**
  * Auftrag anlegen (Leitung): geplante Arbeit, die nicht aus einer Meldung kommt. Rasen mähen jeden Montag,
@@ -24,18 +24,16 @@ export default function NewOrderPage() {
   const [priority, setPriority] = useState<Priority>("normal");
   const [when, setWhen] = useState<When>("none");
   const [at, setAt] = useState("");
-  const [repeat, setRepeat] = useState<Repeat | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!locations) return <Loading />;
   if (!can(me.role, "issue.triage")) return <Empty title="Aufträge legt die Leitung an" action={<BackLink href="/auftraege">Zu den Aufträgen</BackLink>}>Etwas gesehen? Über «Melden» geht es an die Leitung.</Empty>;
   const dueAt = when === "at" ? (at ? new Date(at).toISOString() : null) : dueAtFor(when, new Date(), org.dayEnd);
-  const ready = title.trim().length > 0 && !!locationId && (when !== "at" || !!at) && !(repeat && !dueAt && when !== "none");
-  const same = (a: Repeat | null, b: Repeat | null) => (a?.unit ?? null) === (b?.unit ?? null) && (a?.every ?? 0) === (b?.every ?? 0);
+  const ready = title.trim().length > 0 && !!locationId && (when !== "at" || !!at);
 
   const save = async () => {
     setBusy(true); setError(null);
-    const res = await repo.createOrder({ title: title.trim(), locationId, assetId: null, priority, ownerId: ownerId || null, dueAt, repeat }, me);
+    const res = await repo.createOrder({ title: title.trim(), locationId, assetId: null, priority, ownerId: ownerId || null, dueAt, repeat: null }, me);
     setBusy(false);
     if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
     refresh();
@@ -75,13 +73,9 @@ export default function NewOrderPage() {
           </div>
           {when === "at" && <input type="datetime-local" className={cx(inputCls, "mt-2 max-w-xs")} value={at} onChange={(e) => setAt(e.target.value)} aria-label="Datum und Zeit" />}
         </fieldset>
-        <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[13.5px] font-medium">Wiederholen</legend>
-          <div className="flex flex-wrap gap-1.5">
-            {REPEATS.map(([l, r]) => <button key={l} type="button" aria-pressed={same(repeat, r)} className={chip(same(repeat, r))} onClick={() => setRepeat(r)}>{l}</button>)}
-          </div>
-          {repeat && <p className="mt-1.5 text-[12.5px] text-muted">{repeatLabel(repeat)[0]!.toUpperCase() + repeatLabel(repeat).slice(1)}: Beim Abschluss entsteht der nächste Auftrag, gleicher Ort, gleiche Person{dueAt ? ", gleiche Uhrzeit" : ""}.</p>}
-        </fieldset>
+        <p className="-mt-2 mb-5 text-[13.5px] text-muted">
+          Wiederholt sich die Arbeit? <Link href="/wiederkehrend/neu" className="font-semibold text-ink underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>
+        </p>
         <fieldset className="mb-6">
           <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
           <div className="flex flex-wrap gap-1.5">

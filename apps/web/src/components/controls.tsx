@@ -33,4 +33,7 @@ export function ControlRow({ plan, locations, canRun, compact }: { plan: Control
   );
 }
 
+/** Wiederkehrende Arbeit öffnen: mit Checkliste zum Abhaken, sonst die Übersicht. */
+export const planHref = (p: Pick<ControlPlan, "id">) => `/wiederkehrend/detail?id=${p.id}`;
+
 export const kindName = (k: ControlPlan["kind"]) => controlKindLabel[k];

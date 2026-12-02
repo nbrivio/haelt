@@ -33,6 +33,8 @@ export const Schedule = z.object({
   monthDay: z.number().int().min(1).max(31).nullable().optional(),
   seasonFrom: z.number().int().min(1).max(12).nullable().optional(),
   seasonTo: z.number().int().min(1).max(12).nullable().optional(),
+  /** Nur Montag bis Freitag (Öffnungs- und Schliessrunde). Gilt für tägliche Arbeit. */
+  workdays: z.boolean().nullable().optional(),
 });
 export type Schedule = z.infer<typeof Schedule>;
 
@@ -151,21 +153,45 @@ export function nextOccurrence(schedule: Schedule, previousDue: string, after: D
   return toSeason(schedule, d).toISOString();
 }
 
-/** Ausserhalb der Saison: auf den ersten passenden Tag im ersten Saisonmonat (gleiche Uhrzeit, bei Wochen gleicher Wochentag). */
-export function toSeason(schedule: Pick<Schedule, "seasonFrom" | "seasonTo" | "unit" | "monthDay">, date: Date): Date {
+/**
+ * Ausserhalb der Saison: auf den ersten passenden Tag im ersten Saisonmonat (gleiche Uhrzeit, bei Wochen gleicher Wochentag).
+ * Tägliche Arbeit «nur werktags» rutscht vom Wochenende auf den Montag.
+ */
+export function toSeason(schedule: Pick<Schedule, "seasonFrom" | "seasonTo" | "unit" | "monthDay" | "workdays">, date: Date): Date {
   const { seasonFrom: f, seasonTo: t } = schedule;
-  if (!f || !t) return date;
-  const m = date.getMonth() + 1;
-  const inside = f <= t ? m >= f && m <= t : m >= f || m <= t;
-  if (inside) return date;
-  const d = new Date(date);
-  const weekday = d.getDay();
-  const yearShift = m > f ? 1 : 0;
-  d.setFullYear(d.getFullYear() + yearShift, f - 1, schedule.monthDay ?? 1);
-  if (schedule.unit === "week" || schedule.unit === "day") {
-    if (schedule.unit === "week") while (d.getDay() !== weekday) d.setDate(d.getDate() + 1);
+  let d = new Date(date);
+  if (f && t) {
+    const m = d.getMonth() + 1;
+    const inside = f <= t ? m >= f && m <= t : m >= f || m <= t;
+    if (!inside) {
+      const weekday = d.getDay();
+      const yearShift = m > f ? 1 : 0;
+      d = new Date(d);
+      d.setFullYear(d.getFullYear() + yearShift, f - 1, schedule.monthDay ?? 1);
+      if (schedule.unit === "week") while (d.getDay() !== weekday) d.setDate(d.getDate() + 1);
+    }
   }
+  if (schedule.workdays && schedule.unit === "day") while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
   return d;
+}
+
+/**
+ * Termine eines Plans in einem Zeitraum, ab der nächsten Fälligkeit (Jahresplan, Export). Ausgesetzte Termine
+ * fallen weg; ohne Rhythmus gilt das Intervall in Tagen. Höchstens 400 Termine.
+ */
+export function occurrences(plan: Pick<ControlPlan, "nextDueAt" | "schedule" | "intervalDays" | "pausedUntil" | "active">, from: Date, to: Date): Date[] {
+  if (!plan.active) return [];
+  const schedule: Schedule = plan.schedule ?? { unit: "day", every: Math.max(1, plan.intervalDays) };
+  const out: Date[] = [];
+  let due = plan.nextDueAt;
+  const paused = plan.pausedUntil ? new Date(plan.pausedUntil) : null;
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(due);
+    if (d > to) break;
+    if (d >= from && !(paused && d < paused)) out.push(d);
+    due = nextOccurrence(schedule, due, d);
+  }
+  return out;
 }
 
 /** Ungefähres Intervall in Tagen (für Anzeige und ältere Geräte). */
@@ -178,7 +204,8 @@ export function scheduleLabel(s: Schedule | null | undefined, intervalDays?: num
   const base = s.every === 1 ? ({ day: "täglich", week: "wöchentlich", month: "monatlich", year: "jährlich" } as const)[s.unit]
     : `alle ${s.every} ${({ day: "Tage", week: "Wochen", month: "Monate", year: "Jahre" } as const)[s.unit]}`;
   const season = s.seasonFrom && s.seasonTo ? ` · ${MONTHS_SHORT[s.seasonFrom - 1]}–${MONTHS_SHORT[s.seasonTo - 1]}` : "";
-  return base + season;
+  const work = s.workdays && s.unit === "day" ? (s.every === 1 ? "" : ", nur werktags") : "";
+  return (s.workdays && s.unit === "day" && s.every === 1 ? "werktags" : base + work) + season;
 }
 export const minutesLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
 

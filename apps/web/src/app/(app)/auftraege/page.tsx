@@ -50,7 +50,7 @@ function Orders() {
   const header = (
     <>
       <PageHeader title="Aufträge">
-        <LinkButton href="/kontrollen" variant="secondary"><Icon name="checklist" size={20} />Kontrollen</LinkButton>
+        <LinkButton href="/wiederkehrend" variant="secondary"><Icon name="sync" size={20} />Wiederkehrend</LinkButton>
         {triage && <LinkButton href="/auswertung" variant="secondary"><Icon name="report" size={20} />Auswertung</LinkButton>}
         {triage && <LinkButton href="/auftraege/neu" variant="primary"><Icon name="plus" size={20} />Auftrag</LinkButton>}
       </PageHeader>

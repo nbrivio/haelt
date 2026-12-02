@@ -34,7 +34,7 @@ function Auswertung() {
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Figure href="/auftraege?f=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
         <Figure href="/auftraege?f=team" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} alert={r.orders.overdueAtEnd > 0} />
-        <Figure href="/kontrollen" n={r.controls.runs} label="Kontrollen durchgeführt" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
+        <Figure href="/wiederkehrend" n={r.controls.runs} label="Kontrollen durchgeführt" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
         <Figure href="/auftraege?f=eingang" n={r.issues.total} label="Meldungen" sub={[r.issues.hazards ? `${r.issues.hazards} Gefahr` : null, r.issues.external ? `${r.issues.external} von aussen` : null].filter(Boolean).join(" · ") || "keine Gefahr"} alert={r.issues.hazards > 0} />
       </dl>
 

@@ -68,7 +68,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
     ];
     if (!data) return out;
     const { locations, orders, assets, plans } = data;
-    if (can(me.role, "control.run")) for (const p of plans.filter((x) => x.active)) out.push({ id: `k-${p.id}`, group: "Wiederkehrend", label: p.items.length ? `${p.name} abhaken` : p.name, meta: locationPath(p.locationId, locations), icon: p.items.length ? "checklist" : "sync", href: p.items.length ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/bearbeiten?id=${p.id}`, keywords: "kontrolle prüfen rundgang wiederkehrend" });
+    if (can(me.role, "control.run")) for (const p of plans.filter((x) => x.active)) out.push({ id: `k-${p.id}`, group: "Wiederkehrend", label: p.items.length ? `${p.name} abhaken` : p.name, meta: locationPath(p.locationId, locations), icon: p.items.length ? "checklist" : "sync", href: p.items.length ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/detail?id=${p.id}`, keywords: "kontrolle prüfen rundgang wiederkehrend" });
     for (const l of locations.filter((x) => x.type !== "site" && !x.archivedAt)) {
       out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}${l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/areal?ort=${l.id}`, code: l.code, aliases: l.aliases, keywords: locationPath(l.id, locations) });
     }

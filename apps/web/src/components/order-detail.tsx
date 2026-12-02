@@ -98,8 +98,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         {firm && <FirmLine contact={firm} />}
         {order.completionSummary && <p className="mt-5 text-[14.5px]"><span className="font-semibold">Ergebnis:</span> {order.completionSummary}</p>}
         {order.reviewedById && <p className="mt-1 text-[13.5px] text-muted">Geprüft von {name(order.reviewedById)}</p>}
-        {(order.repeat || (can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled")) && (
-          <RepeatLine repeat={order.repeat ?? null} editable={can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled"} onChange={(r) => void setRepeat(r)} />
+        {order.repeat && (
+          <RepeatLine repeat={order.repeat} editable={can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled"} onStop={() => void setRepeat(null)} />
         )}
         {order.evidencePhotoIds.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{order.evidencePhotoIds.map((p) => <Photo key={p} id={p} alt="Nachweisfoto" />)}</div>}
       </Card>}
@@ -137,21 +137,16 @@ export function FirmLine({ contact: c }: { contact: Contact }) {
   );
 }
 
-const REPEATS: [string, Repeat | null][] = [["Einmalig", null], ["Täglich", { unit: "day", every: 1 }], ["Wöchentlich", { unit: "week", every: 1 }], ["Alle 2 Wochen", { unit: "week", every: 2 }], ["Monatlich", { unit: "month", every: 1 }]];
-/** Wiederholen: der nächste Auftrag entsteht beim Abschluss, mit demselben Ort und derselben Person. */
-function RepeatLine({ repeat, editable, onChange }: { repeat: Repeat | null; editable: boolean; onChange(r: Repeat | null): void }) {
-  const same = (a: Repeat | null, b: Repeat | null) => (a?.unit ?? null) === (b?.unit ?? null) && (a?.every ?? 0) === (b?.every ?? 0);
-  if (!editable) return <p className="mt-3 flex items-center gap-2 text-[14.5px]"><Icon name="sync" size={16} />Wiederholt sich {repeat ? repeatLabel(repeat) : ""}</p>;
+/**
+ * Ältere Aufträge mit «Wiederholen» (vor 1.3). Neues Wiederkehrendes entsteht unter «Wiederkehrend» (ADR 0026);
+ * hier lässt sich das alte Wiederholen nur noch beenden.
+ */
+function RepeatLine({ repeat, editable, onStop }: { repeat: Repeat; editable: boolean; onStop(): void }) {
   return (
-    <div className="mt-5">
-      <p className="mb-2 text-[14.5px] font-semibold">Wiederholen</p>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Wiederholen">
-        {REPEATS.map(([l, r]) => (
-          <button key={l} type="button" role="radio" aria-checked={same(repeat, r)} onClick={() => onChange(r)}
-            className={cx("inline-flex min-h-11 items-center rounded-full border px-3.5 text-[13.5px] font-semibold", same(repeat, r) ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>{l}</button>
-        ))}
-      </div>
-      {repeat && <p className="mt-2 text-[12.5px] text-muted">Nach dem Abschluss entsteht der nächste Auftrag automatisch.</p>}
-    </div>
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
+      <span className="inline-flex items-center gap-2"><Icon name="sync" size={16} />Wiederholt sich {repeatLabel(repeat)}</span>
+      {editable && <button type="button" onClick={onStop} className="min-h-11 font-semibold underline underline-offset-4">Nicht mehr wiederholen</button>}
+      <Link href="/wiederkehrend/neu" className="min-h-11 content-center text-muted underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>
+    </p>
   );
 }

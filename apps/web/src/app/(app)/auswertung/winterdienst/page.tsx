@@ -21,7 +21,7 @@ export default function WinterPage() {
   return (
     <>
       <div className="print:hidden">
-        <BackLink href="/kontrollen">Kontrollen</BackLink>
+        <BackLink href="/wiederkehrend">Wiederkehrend</BackLink>
         <div className="mb-6 flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[14.5px] text-muted">Alle Einsätze dieser Saison, so wie sie vor Ort festgehalten wurden.</p>
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>

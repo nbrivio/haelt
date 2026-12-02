@@ -16,7 +16,8 @@ alter table public.control_plans
     and (schedule ->> 'every') ~ '^\d{1,2}$' and (schedule ->> 'every')::int between 1 and 52
     and (schedule -> 'monthDay' is null or jsonb_typeof(schedule -> 'monthDay') = 'null' or (schedule ->> 'monthDay')::int between 1 and 31)
     and (schedule -> 'seasonFrom' is null or jsonb_typeof(schedule -> 'seasonFrom') = 'null' or (schedule ->> 'seasonFrom')::int between 1 and 12)
-    and (schedule -> 'seasonTo' is null or jsonb_typeof(schedule -> 'seasonTo') = 'null' or (schedule ->> 'seasonTo')::int between 1 and 12))),
+    and (schedule -> 'seasonTo' is null or jsonb_typeof(schedule -> 'seasonTo') = 'null' or (schedule ->> 'seasonTo')::int between 1 and 12)
+    and (schedule -> 'workdays' is null or jsonb_typeof(schedule -> 'workdays') in ('boolean', 'null')))),
   add column estimate_minutes integer check (estimate_minutes between 1 and 10000),
   add column owner_id public.ident,
   add column asset_id public.ident,

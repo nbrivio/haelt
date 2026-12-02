@@ -38,7 +38,7 @@ describe("Lager und Kennungen", () => {
   });
 });
 
-import { nextOccurrence, scheduleLabel } from "./controls";
+import { nextOccurrence, occurrences, scheduleLabel } from "./controls";
 describe("Rhythmus wiederkehrender Arbeit", () => {
   it("monatlich am 31. rutscht nicht ab; Saison springt in den nächsten Saisonmonat", () => {
     expect(nextOccurrence({ unit: "month", every: 1, monthDay: 31 }, "2027-01-31T08:00:00.000Z", new Date("2027-01-31T09:00:00.000Z")).slice(0, 10)).toBe("2027-02-28");
@@ -49,5 +49,29 @@ describe("Rhythmus wiederkehrender Arbeit", () => {
     expect(nextOccurrence({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 }, "2027-01-10T06:00:00.000Z", new Date("2027-01-10T07:00:00.000Z")).slice(0, 10)).toBe("2027-01-11");
     expect(nextOccurrence({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 }, "2027-03-31T06:00:00.000Z", new Date("2027-03-31T07:00:00.000Z")).slice(0, 10)).toBe("2027-11-01");
     expect(scheduleLabel({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 })).toBe("täglich · Nov.–März");
+  });
+});
+
+describe("Jahresplan", () => {
+  const base = { active: true, intervalDays: 7, pausedUntil: null };
+  it("wöchentlich mit Saison: nur April bis Oktober", () => {
+    const d = occurrences({ ...base, nextDueAt: "2027-04-05T05:00:00.000Z", schedule: { unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 } }, new Date("2027-01-01"), new Date("2027-12-31T23:59:59Z"));
+    expect(d.every((x) => x.getMonth() >= 3 && x.getMonth() <= 9)).toBe(true);
+    expect(d.length).toBeGreaterThanOrEqual(29);
+  });
+  it("ausgesetzt: Termine vor dem Ende fallen weg", () => {
+    const d = occurrences({ ...base, nextDueAt: "2027-01-04T07:00:00.000Z", schedule: { unit: "week", every: 1 }, pausedUntil: "2027-01-20T00:00:00.000Z" }, new Date("2027-01-01"), new Date("2027-01-31"));
+    expect(d.map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-01-25"]);
+  });
+  it("beendet: keine Termine", () => {
+    expect(occurrences({ ...base, active: false, nextDueAt: "2027-01-04T07:00:00.000Z", schedule: null }, new Date("2027-01-01"), new Date("2027-12-31"))).toEqual([]);
+  });
+});
+
+describe("Werktage", () => {
+  it("täglich nur werktags: Freitag → Montag", () => {
+    const fri = "2027-01-08T06:30:00.000Z"; // Freitag
+    expect(new Date(nextOccurrence({ unit: "day", every: 1, workdays: true }, fri, new Date(fri))).getDay()).toBe(1);
+    expect(scheduleLabel({ unit: "day", every: 1, workdays: true })).toBe("werktags");
   });
 });
