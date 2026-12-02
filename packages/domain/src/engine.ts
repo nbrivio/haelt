@@ -2,7 +2,7 @@ import { can } from "./permissions";
 import { AssetDraft, AssetLife, EXTERNAL_MEMBER_ID, IssueDraft, type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderEvent, type Organization, type WorkOrder } from "./schemas";
 import { transitionOrder, type OrderAction, type TransitionError } from "./transitions";
 import { conditionLabel } from "./labels";
-import { checkResults, ControlPlanDraft, nextDue, type ControlPlan, type ControlRun } from "./controls";
+import { checkResults, ControlPlanDraft, nextDue, nextOccurrence, scheduleDays, toSeason, type ControlPlan, type ControlRun } from "./controls";
 import { checkPlacement, LocationInput, LocationPatch, validateSiteDraft, type SiteProblem } from "./site";
 import { cleanAliases } from "./search";
 import { dueAtFor } from "./days";
@@ -94,6 +94,20 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
     return true;
   };
   const location = (id: string) => store.get("location", id);
+  const planProblem = async (d: ControlPlanDraft): Promise<Result<Executed> | null> => {
+    if (!(await location(d.locationId))) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+    if (d.assetId && !(await store.get("asset", d.assetId))) return fail("notFound", "Objekt unbekannt");
+    if (!(await activeOwner(d.ownerId ?? null))) return fail("ownerInactive");
+    if (Number.isNaN(new Date(d.firstDueAt).getTime())) return fail("validation", "Erste Fälligkeit fehlt");
+    if (d.schedule && (!!d.schedule.seasonFrom !== !!d.schedule.seasonTo)) return fail("validation", "Saison braucht Anfang und Ende");
+    return null;
+  };
+  const planFields = (d: ControlPlanDraft) => ({
+    name: d.name.trim(), kind: d.items.length === 0 ? ("work" as const) : d.kind === "work" ? ("technical" as const) : d.kind, locationId: d.locationId,
+    intervalDays: d.schedule ? scheduleDays(d.schedule) : d.intervalDays,
+    items: d.items.map((it) => ({ ...it, text: it.text.trim() })), schedule: d.schedule ?? null,
+    estimateMinutes: d.estimateMinutes ?? null, ownerId: d.ownerId ?? null, assetId: d.assetId ?? null,
+  });
 
   switch (cmd.type) {
     case "site.create": {
@@ -355,12 +369,46 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       const parsed = ControlPlanDraft.safeParse(cmd.draft);
       if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
       const d = parsed.data;
-      if (!(await location(d.locationId))) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      const problem = await planProblem(d);
+      if (problem) return problem;
       const plan = insert("controlPlan", {
-        ...base(), name: d.name.trim(), kind: d.kind, locationId: d.locationId, intervalDays: d.intervalDays,
-        items: d.items.map((it) => ({ ...it, text: it.text.trim() })), active: true, lastRunAt: null, nextDueAt: d.firstDueAt,
+        ...base(), ...planFields(d), active: true, lastRunAt: null,
+        nextDueAt: d.schedule ? toSeason(d.schedule, new Date(d.firstDueAt)).toISOString() : d.firstDueAt, pausedUntil: null,
       });
       return done(plan);
+    }
+
+    case "control.planUpdate": {
+      if (!allowed("control.plan")) return fail("forbidden");
+      const plan = await store.get("controlPlan", cmd.planId);
+      if (!plan) return fail("notFound");
+      if (plan.version !== cmd.expectedVersion) return fail("conflict", "Diese wiederkehrende Arbeit wurde inzwischen geändert.");
+      const parsed = ControlPlanDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      const problem = await planProblem(d);
+      if (problem) return problem;
+      return done(update("controlPlan", plan, {
+        ...planFields(d), nextDueAt: d.schedule ? toSeason(d.schedule, new Date(d.firstDueAt)).toISOString() : d.firstDueAt,
+        ...(cmd.active !== undefined ? { active: cmd.active } : {}),
+      }));
+    }
+
+    case "control.planPause": {
+      if (!allowed("control.plan")) return fail("forbidden");
+      const plan = await store.get("controlPlan", cmd.planId);
+      if (!plan) return fail("notFound");
+      if (plan.version !== cmd.expectedVersion) return fail("conflict", "Diese wiederkehrende Arbeit wurde inzwischen geändert.");
+      if (!cmd.until) return done(update("controlPlan", plan, { pausedUntil: null }));
+      // Aussetzen bis: der nächste Termin liegt am oder nach dem Ende der Pause, im gewohnten Rhythmus.
+      const until = new Date(cmd.until);
+      let next = plan.nextDueAt;
+      if (new Date(next) < until) {
+        next = plan.schedule ? nextOccurrence(plan.schedule, plan.nextDueAt, new Date(until.getTime() - 1)) : (() => {
+          const x = new Date(plan.nextDueAt); while (x < until) x.setDate(x.getDate() + plan.intervalDays); return x.toISOString();
+        })();
+      }
+      return done(update("controlPlan", plan, { pausedUntil: cmd.until, nextDueAt: next }));
     }
 
     case "control.complete": {
@@ -369,7 +417,7 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       if (!plan || !plan.active) return fail("notFound");
       if (plan.version !== cmd.expectedVersion) return fail("conflict", "Diese Kontrolle wurde inzwischen auf einem anderen Gerät abgeschlossen.");
       const check = checkResults(plan, cmd.results);
-      if (!check.ok) return fail("validation", check.error === "defectNote" ? "Beschreibe jeden Mangel kurz." : check.error === "valueMissing" ? "Trag bei jedem Zählerstand eine Zahl ein." : "Beantworte jeden Prüfpunkt.");
+      if (!check.ok) return fail("validation", check.error === "defectNote" ? "Beschreibe jeden Mangel kurz." : check.error === "valueMissing" ? "Trag bei jedem Zählerstand eine Zahl ein." : "Unbekannter Prüfpunkt.");
       if (!(await photosExist(cmd.results.flatMap((r) => r.photoIds)))) return fail("notFound", "Foto fehlt");
       const dayEnd = (await store.get("org", store.orgId))?.dayEnd;
       const finished = new Date(at);
@@ -384,12 +432,17 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
         orders.push(order);
         orderEvent(order, "created", null, `Aus Kontrolle «${plan.name}»: ${item.text}`);
       }
-      const run = insert("controlRun", {
-        ...base(), planId: plan.id, locationId: plan.locationId, actorId: actor.id, finishedAt: at,
-        results: cmd.results.map((r) => ({ itemId: r.itemId, result: r.result, note: r.note?.trim() || null, photoIds: r.photoIds, value: r.value ?? null })),
-        defectOrderIds: orders.map((o) => o.id),
+      // Nicht beantwortete Punkte werden als «offen» festgehalten, nicht weggelassen: der Nachweis zeigt die Lücke.
+      const results = plan.items.map((it) => {
+        const r = cmd.results.find((x) => x.itemId === it.id);
+        return r ? { itemId: r.itemId, result: r.result, note: r.note?.trim() || null, photoIds: r.photoIds, value: r.value ?? null }
+          : { itemId: it.id, result: "open" as const, note: null, photoIds: [], value: null };
       });
-      update("controlPlan", plan, { lastRunAt: at, nextDueAt: nextDue(finished, plan.intervalDays) });
+      const run = insert("controlRun", {
+        ...base(), planId: plan.id, locationId: plan.locationId, actorId: actor.id, finishedAt: at, results,
+        defectOrderIds: orders.map((o) => o.id), note: cmd.note?.trim() || null, minutes: cmd.minutes ?? null,
+      });
+      update("controlPlan", plan, { lastRunAt: at, nextDueAt: plan.schedule ? nextOccurrence(plan.schedule, plan.nextDueAt, finished) : nextDue(finished, plan.intervalDays) });
       return done({ run, orders });
     }
 

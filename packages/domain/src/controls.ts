@@ -5,7 +5,7 @@ import { z } from "zod";
  * Ein Plan legt fest was, wo und wie oft; ein Durchgang hält fest, was vor Ort festgestellt wurde.
  * Mängel werden zu Aufträgen. Abschliessen kann nur ein Mensch; es gibt keine automatische Freigabe.
  */
-export const ControlKind = z.enum(["playground", "safety", "fire", "technical", "grounds", "cleaning", "rounds", "winter", "meter"]);
+export const ControlKind = z.enum(["playground", "safety", "fire", "technical", "grounds", "cleaning", "rounds", "winter", "meter", "work"]);
 export type ControlKind = z.infer<typeof ControlKind>;
 
 export const ControlItem = z.object({
@@ -22,19 +22,47 @@ export type ControlItem = z.infer<typeof ControlItem>;
 
 const Base = z.object({ id: z.string().min(1), orgId: z.string().min(1), createdAt: z.string(), updatedAt: z.string(), version: z.number().int().nonnegative() });
 
+/**
+ * Rhythmus wiederkehrender Arbeit (ADR 0026): alle n Tage, Wochen, Monate oder Jahre, optional nur in einer Saison
+ * (Rasen April–Oktober, Winterdienst November–März). Wochentag und Uhrzeit ergeben sich aus der ersten Fälligkeit;
+ * der Tag im Monat wird festgehalten, damit «am 31.» nicht nach dem Februar auf den 28. rutscht.
+ */
+export const Schedule = z.object({
+  unit: z.enum(["day", "week", "month", "year"]),
+  every: z.number().int().min(1).max(52),
+  monthDay: z.number().int().min(1).max(31).nullable().optional(),
+  seasonFrom: z.number().int().min(1).max(12).nullable().optional(),
+  seasonTo: z.number().int().min(1).max(12).nullable().optional(),
+});
+export type Schedule = z.infer<typeof Schedule>;
+
+/**
+ * Wiederkehrende Arbeit (ADR 0026). Mit Checkliste ist es eine Kontrolle, ohne eine einfache Arbeit
+ * (Rasen mähen, Abfall bereitstellen). Beim Erledigen entsteht ein Durchgang, danach die nächste Fälligkeit.
+ */
 export const ControlPlan = Base.extend({
   name: z.string().trim().min(3),
   kind: ControlKind,
   locationId: z.string().min(1),
   intervalDays: z.number().int().min(1).max(366),
-  items: z.array(ControlItem).min(1),
+  items: z.array(ControlItem),
   active: z.boolean(),
   lastRunAt: z.string().nullable(),
   nextDueAt: z.string(),
+  schedule: Schedule.nullable().optional(),
+  /** Geschätzter Einsatz pro Durchgang in Minuten. */
+  estimateMinutes: z.number().int().min(1).max(10_000).nullable().optional(),
+  /** Zuständig; fehlt: das Team. */
+  ownerId: z.string().nullable().optional(),
+  /** Bezug zu einem Objekt (z. B. Spielplatzgerät), freiwillig. */
+  assetId: z.string().nullable().optional(),
+  /** Ausgesetzt bis (Ferien); bis dahin steht die Arbeit nicht in «Offen». */
+  pausedUntil: z.string().nullable().optional(),
 });
 export type ControlPlan = z.infer<typeof ControlPlan>;
 
-export const ControlResultValue = z.enum(["ok", "defect", "na"]);
+/** «open»: beim Abschliessen nicht beantwortet. Wird ausgewiesen, nie als «in Ordnung» gezählt. */
+export const ControlResultValue = z.enum(["ok", "defect", "na", "open"]);
 export type ControlResultValue = z.infer<typeof ControlResultValue>;
 export const ControlResult = z.object({
   itemId: z.string().min(1),
@@ -53,6 +81,10 @@ export const ControlRun = Base.extend({
   finishedAt: z.string(),
   results: z.array(ControlResult),
   defectOrderIds: z.array(z.string()),
+  /** Notiz zum Durchgang (freiwillig). */
+  note: z.string().nullable().optional(),
+  /** Tatsächlicher Einsatz in Minuten (freiwillig, sonst gilt die Schätzung). */
+  minutes: z.number().int().min(1).max(10_000).nullable().optional(),
 });
 export type ControlRun = z.infer<typeof ControlRun>;
 
@@ -61,8 +93,12 @@ export const ControlPlanDraft = z.object({
   kind: ControlKind,
   locationId: z.string().min(1, "Ort fehlt"),
   intervalDays: z.number().int().min(1).max(366),
-  items: z.array(ControlItem).min(1, "Mindestens ein Prüfpunkt"),
+  items: z.array(ControlItem).max(200),
   firstDueAt: z.string(),
+  schedule: Schedule.nullable().optional(),
+  estimateMinutes: z.number().int().min(1).max(10_000).nullable().optional(),
+  ownerId: z.string().nullable().optional(),
+  assetId: z.string().nullable().optional(),
 });
 export type ControlPlanDraft = z.infer<typeof ControlPlanDraft>;
 
@@ -70,13 +106,16 @@ export interface ResultDraft { itemId: string; result: ControlResultValue; note:
 
 export type ControlCheck = { ok: true } | { ok: false; error: "incomplete" | "defectNote" | "unknownItem" | "valueMissing"; itemId?: string };
 
-/** Ein Durchgang ist vollständig, wenn jeder Punkt beantwortet ist und jeder Mangel beschrieben ist. */
+/**
+ * Abschliessen geht jederzeit (ADR 0025): nicht beantwortete Punkte gelten als «offen» und werden ausgewiesen.
+ * Pflicht bleibt nur, was den Nachweis trägt: jeder Mangel beschrieben, jede Zahl eingetragen, wo «in Ordnung» steht.
+ */
 export function checkResults(plan: Pick<ControlPlan, "items">, results: Pick<ResultDraft, "itemId" | "result" | "note" | "value">[]): ControlCheck {
   const ids = new Set(plan.items.map((i) => i.id));
   for (const r of results) if (!ids.has(r.itemId)) return { ok: false, error: "unknownItem", itemId: r.itemId };
   for (const item of plan.items) {
     const r = results.find((x) => x.itemId === item.id);
-    if (!r) return { ok: false, error: "incomplete", itemId: item.id };
+    if (!r || r.result === "open") continue;
     if (r.result === "defect" && !r.note?.trim()) return { ok: false, error: "defectNote", itemId: item.id };
     if (item.type === "number" && r.result === "ok" && (r.value === null || r.value === undefined || !Number.isFinite(r.value))) return { ok: false, error: "valueMissing", itemId: item.id };
   }
@@ -90,6 +129,58 @@ export function nextDue(finishedAt: Date, intervalDays: number): string {
   d.setHours(7, 0, 0, 0);
   return d.toISOString();
 }
+
+/**
+ * Nächste Fälligkeit nach einem Durchgang: vom bisherigen Termin aus im Rhythmus weiter (Wochentag und Uhrzeit bleiben),
+ * bis sie nach dem Abschluss liegt; ausserhalb der Saison auf den ersten Termin der nächsten Saison.
+ */
+export function nextOccurrence(schedule: Schedule, previousDue: string, after: Date): string {
+  const d = new Date(previousDue);
+  const step = () => {
+    if (schedule.unit === "day") d.setDate(d.getDate() + schedule.every);
+    else if (schedule.unit === "week") d.setDate(d.getDate() + 7 * schedule.every);
+    else {
+      const day = schedule.monthDay ?? d.getDate();
+      d.setDate(1);
+      if (schedule.unit === "month") d.setMonth(d.getMonth() + schedule.every); else d.setFullYear(d.getFullYear() + schedule.every);
+      d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    }
+  };
+  let guard = 0;
+  do { step(); } while (d <= after && ++guard < 2000);
+  return toSeason(schedule, d).toISOString();
+}
+
+/** Ausserhalb der Saison: auf den ersten passenden Tag im ersten Saisonmonat (gleiche Uhrzeit, bei Wochen gleicher Wochentag). */
+export function toSeason(schedule: Pick<Schedule, "seasonFrom" | "seasonTo" | "unit" | "monthDay">, date: Date): Date {
+  const { seasonFrom: f, seasonTo: t } = schedule;
+  if (!f || !t) return date;
+  const m = date.getMonth() + 1;
+  const inside = f <= t ? m >= f && m <= t : m >= f || m <= t;
+  if (inside) return date;
+  const d = new Date(date);
+  const weekday = d.getDay();
+  const yearShift = m > f ? 1 : 0;
+  d.setFullYear(d.getFullYear() + yearShift, f - 1, schedule.monthDay ?? 1);
+  if (schedule.unit === "week" || schedule.unit === "day") {
+    if (schedule.unit === "week") while (d.getDay() !== weekday) d.setDate(d.getDate() + 1);
+  }
+  return d;
+}
+
+/** Ungefähres Intervall in Tagen (für Anzeige und ältere Geräte). */
+export const scheduleDays = (s: Pick<Schedule, "unit" | "every">) => Math.min(366, s.every * ({ day: 1, week: 7, month: 30, year: 365 } as const)[s.unit]);
+
+const MONTHS_SHORT = ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
+/** «wöchentlich», «alle 3 Monate», «jährlich · April–Oktober». */
+export function scheduleLabel(s: Schedule | null | undefined, intervalDays?: number): string {
+  if (!s) return intervalLabel(intervalDays ?? 7);
+  const base = s.every === 1 ? ({ day: "täglich", week: "wöchentlich", month: "monatlich", year: "jährlich" } as const)[s.unit]
+    : `alle ${s.every} ${({ day: "Tage", week: "Wochen", month: "Monate", year: "Jahre" } as const)[s.unit]}`;
+  const season = s.seasonFrom && s.seasonTo ? ` · ${MONTHS_SHORT[s.seasonFrom - 1]}–${MONTHS_SHORT[s.seasonTo - 1]}` : "";
+  return base + season;
+}
+export const minutesLabel = (m: number) => (m < 60 ? `${m} min` : m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${m % 60} min`);
 
 export type DueState = "overdue" | "today" | "soon" | "later";
 /** «bald» heisst: innerhalb der nächsten 3 Tage. */
@@ -109,7 +200,7 @@ export const intervalLabel = (days: number) =>
 
 export const controlKindLabel: Record<ControlKind, string> = {
   playground: "Spielplatz", safety: "Sicherheit", fire: "Brandschutz", technical: "Technik", grounds: "Aussenanlage", cleaning: "Reinigung",
-  rounds: "Runde", winter: "Winterdienst", meter: "Zählerstände",
+  rounds: "Runde", winter: "Winterdienst", meter: "Zählerstände", work: "Arbeit",
 };
 
 /**

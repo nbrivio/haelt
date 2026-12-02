@@ -173,3 +173,20 @@ export function demoExtras(now: Date): { plans: ControlPlan[]; contacts: Contact
   const orders = [order("w-abfall", { title: "Abfall bereitstellen", locationId: "z01", status: "assigned", ownerId: "m-care", dueAt: nextTuesday, repeat: { unit: "week", every: 1 } })];
   return { plans, contacts, stock, movements, orders };
 }
+
+/** Version 1.3: zwei wiederkehrende Arbeiten, wie sie ein Hauswart selbst erfasst (fiktiv). */
+export function demoV13(now: Date): ControlPlan[] {
+  const at = (dayOffset: number, h: number) => { const d = new Date(now); d.setDate(d.getDate() + dayOffset); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+  const tpl = controlTemplates.find((x) => x.key === "spielplatz")!;
+  return [
+    {
+      ...base, id: "w-rasen", name: "Rasen mähen", kind: "work", locationId: "z01", intervalDays: 7, items: [], active: true, lastRunAt: null,
+      nextDueAt: at(3, 13), schedule: { unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 }, estimateMinutes: 90, ownerId: "m-care", assetId: null, pausedUntil: null,
+    },
+    {
+      ...base, id: "w-spielplatz-wartung", name: "Wartung Spielplatz", kind: "playground", locationId: "z01", intervalDays: 91,
+      items: [...tpl.items, { text: "Schrauben und Verbindungen nachgezogen" }, { text: "Holzteile geschliffen, wo nötig" }].map((it, i) => ({ ...it, id: `w-spw-${i + 1}` })),
+      active: true, lastRunAt: null, nextDueAt: at(9, 8), schedule: { unit: "month", every: 3 }, estimateMinutes: 180, ownerId: null, assetId: null, pausedUntil: null,
+    },
+  ];
+}

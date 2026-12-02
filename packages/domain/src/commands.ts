@@ -68,7 +68,12 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("order.transition"), orderId: id, expectedVersion: version, action: OrderActionSchema, photoIds: z.array(id).max(10) }),
   z.object({ type: z.literal("order.repeat"), orderId: id, expectedVersion: version, repeat: Repeat.nullable() }),
   z.object({ type: z.literal("control.planCreate"), draft: ControlPlanDraft }),
-  z.object({ type: z.literal("control.complete"), planId: id, expectedVersion: version, results: z.array(ResultCommand).max(200) }),
+  z.object({ type: z.literal("control.planUpdate"), planId: id, expectedVersion: version, draft: ControlPlanDraft, active: z.boolean().optional() }),
+  z.object({ type: z.literal("control.planPause"), planId: id, expectedVersion: version, until: iso.nullable() }),
+  z.object({
+    type: z.literal("control.complete"), planId: id, expectedVersion: version, results: z.array(ResultCommand).max(200),
+    note: z.string().trim().max(2000).nullable().optional(), minutes: z.number().int().min(1).max(10_000).nullable().optional(),
+  }),
   z.object({ type: z.literal("contact.create"), draft: ContactDraft }),
   z.object({ type: z.literal("contact.update"), contactId: id, expectedVersion: version, draft: ContactDraft, archived: z.boolean().optional() }),
   z.object({ type: z.literal("stock.create"), draft: StockItemDraft }),

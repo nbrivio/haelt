@@ -13,7 +13,7 @@ export const TABLES: Record<EntityKind, string> = {
 /** Reihenfolge beim Lesen: was andere braucht, zuerst. */
 export const PULL_ORDER: EntityKind[] = ["org", "member", "location", "contact", "asset", "attachment", "issue", "order", "orderEvent", "assetEvent", "controlPlan", "controlRun", "stockItem", "stockMovement", "absence"];
 
-const NUMERIC = new Set(["quantity", "minQuantity", "delta", "quantityAfter", "size", "version", "intervalDays", "acquiredYear", "lifespanYears"]);
+const NUMERIC = new Set(["quantity", "minQuantity", "delta", "quantityAfter", "size", "version", "intervalDays", "acquiredYear", "lifespanYears", "estimateMinutes", "minutes"]);
 const TIMES = new Set(["waitUntil"]);
 
 const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);

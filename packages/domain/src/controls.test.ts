@@ -4,8 +4,9 @@ import { checkResults, controlTemplates, dueState, intervalLabel, nextDue } from
 const plan = { items: [{ id: "a", text: "Punkt A" }, { id: "b", text: "Punkt B" }] };
 
 describe("Kontrolle prüfen", () => {
-  it("verlangt eine Antwort pro Punkt", () => {
-    expect(checkResults(plan, [{ itemId: "a", result: "ok", note: null }])).toEqual({ ok: false, error: "incomplete", itemId: "b" });
+  it("Abschliessen geht jederzeit: Unbeantwortetes bleibt offen (ADR 0025)", () => {
+    expect(checkResults(plan, [{ itemId: "a", result: "ok", note: null }])).toEqual({ ok: true });
+    expect(checkResults(plan, [])).toEqual({ ok: true });
   });
   it("verlangt eine Beschreibung bei Mangel", () => {
     expect(checkResults(plan, [{ itemId: "a", result: "defect", note: " " }, { itemId: "b", result: "na", note: null }])).toEqual({ ok: false, error: "defectNote", itemId: "a" });

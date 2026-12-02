@@ -184,6 +184,22 @@ describe("sync", () => {
     expect(Number(s2!.lat)).toBeCloseTo(47.5002);
   });
 
+  it("Wiederkehrende Arbeit: anlegen mit Rhythmus, Einsatz, Person; erledigen ohne Checkliste; aussetzen", async () => {
+    const draft = { name: "Wartung Spielplatz", kind: "work", locationId: "b01", intervalDays: 90, items: [], firstDueAt: "2026-12-10T07:00:00.000Z",
+      schedule: { unit: "month", every: 3 }, estimateMinutes: 180, ownerId: "m-care", assetId: null };
+    const c = await call("lead", [op({ type: "control.planCreate", draft }, "ffffffff-0000-4000-8000-000000000000")]);
+    expect(c.body.results[0]?.status).toBe("applied");
+    const planId = "ffffffff-0000-4000-8000-000000000001";
+    const [p] = await sql`select kind, schedule, estimate_minutes, owner_id, items from public.control_plans where org_id = 'org-a' and id = ${planId}`;
+    expect(p).toMatchObject({ kind: "work", schedule: { unit: "month", every: 3 }, estimate_minutes: 180, owner_id: "m-care", items: [] });
+    const done = await call("care", [op({ type: "control.complete", planId, expectedVersion: 0, results: [], note: "Alles nachgezogen", minutes: 150 })]);
+    expect(done.body.results[0]?.status).toBe("applied");
+    const [run] = await sql`select note, minutes, results from public.control_runs where org_id = 'org-a' and plan_id = ${planId}`;
+    expect(run).toMatchObject({ note: "Alles nachgezogen", minutes: 150, results: [] });
+    const pause = await call("lead", [op({ type: "control.planPause", planId, expectedVersion: 1, until: "2027-06-01T00:00:00.000Z" })]);
+    expect(pause.body.results[0]?.status).toBe("applied");
+  });
+
   it("lehnt unbekannte Befehle und kaputte Eingaben ab, ohne abzustürzen", async () => {
     const r = await call("lead", [op({ type: "drop.table" }), { clientOperationId: "kaputt", at, command: {} }]);
     expect(r.body.results.map((x) => x.error)).toEqual(["validation", "validation"]);

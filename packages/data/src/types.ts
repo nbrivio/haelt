@@ -83,7 +83,14 @@ export interface Repository {
   controlPlan(id: string): Promise<ControlPlan | undefined>;
   controlRuns(planId?: string): Promise<ControlRun[]>;
   createControlPlan(draft: ControlPlanDraft, actor: Member): Promise<Result<ControlPlan>>;
-  completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member): Promise<Result<{ run: ControlRun; orders: WorkOrder[] }>>;
+  /** Erledigen: Checkliste in beliebiger Reihenfolge; nicht Beantwortetes bleibt «offen». Ohne Checkliste: results leer. */
+  completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member, extra?: { note?: string | null; minutes?: number | null }): Promise<Result<{ run: ControlRun; orders: WorkOrder[] }>>;
+  /** Wiederkehrende Arbeit ändern oder beenden (active = false). Nur Leitung. */
+  updateControlPlan(planId: string, expectedVersion: number, draft: ControlPlanDraft, active: boolean, actor: Member): Promise<Result<ControlPlan>>;
+  /** Aussetzen bis (Ferien) oder fortsetzen (null). Nur Leitung. */
+  pauseControlPlan(planId: string, expectedVersion: number, until: string | null, actor: Member): Promise<Result<ControlPlan>>;
+  /** Alle, auch beendete (für «Wiederkehrend» und Export). */
+  allControlPlans(): Promise<ControlPlan[]>;
   /** Fachfirmen und Ansprechpersonen. */
   contacts(): Promise<Contact[]>;
   createContact(draft: ContactDraft, actor: Member): Promise<Result<Contact>>;

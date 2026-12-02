@@ -216,12 +216,14 @@ describe("Kontrollen", () => {
     const stale = await repo.completeControl(plan.id, plan.version, results, care);
     expect(stale.ok ? null : stale.error).toBe("conflict");
   });
-  it("verlangt vollständige Antworten und Rechte", async () => {
-    const plan = (await repo.controlPlans())[0]!;
-    expect((await repo.completeControl(plan.id, plan.version, [], care)).ok).toBe(false);
+  it("Rechte und Mängel mit Notiz; Unbeantwortetes wird als «offen» festgehalten", async () => {
+    const plan = (await repo.controlPlans()).find((p) => p.items.length > 1 && p.items.every((i) => i.type !== "number"))!;
     const all = plan.items.map((it) => ({ itemId: it.id, result: "ok" as const, note: null, photos: [] }));
     expect((await repo.completeControl(plan.id, plan.version, all, clean)).ok).toBe(false);
     expect((await repo.completeControl(plan.id, plan.version, all.map((r, i) => (i ? r : { ...r, result: "defect" as const })), care)).ok).toBe(false);
+    const { run } = val(await repo.completeControl(plan.id, plan.version, all.slice(0, 1), care, { note: "Rest morgen", minutes: 20 }));
+    expect(run.results.filter((r) => r.result === "open")).toHaveLength(plan.items.length - 1);
+    expect(run).toMatchObject({ note: "Rest morgen", minutes: 20 });
   });
   it("nur die Leitung legt Pläne an", async () => {
     const draft = { name: "Werkraum Maschinen", kind: "technical" as const, locationId: "b01-werk", intervalDays: 30, items: [{ id: "x1", text: "Not-Aus funktioniert" }], firstDueAt: new Date().toISOString() };
@@ -259,7 +261,9 @@ describe("Version 1.1: Der ganze Tag", () => {
     expect(plans.map((p) => p.kind)).toEqual(expect.arrayContaining(["rounds", "meter"]));
     expect((await repo.contacts()).length).toBe(3);
     expect((await repo.stockItems()).length).toBe(4);
-    expect((await repo.order("w-abfall"))?.repeat).toEqual({ unit: "week", every: 1 });
+    // 1.3: Aufträge mit «Wiederholen» sind wiederkehrende Arbeit geworden (ADR 0026)
+    expect((await repo.order("w-abfall"))?.repeat).toBeNull();
+    expect((await repo.controlPlan("r-w-abfall"))).toMatchObject({ kind: "work", items: [], schedule: { unit: "week", every: 1 }, ownerId: "m-care" });
   });
   it("Wiederholen: Abschluss legt genau einen Nachfolger an, gleiche Person, späterer Termin", async () => {
     const o = val(await repo.createOrder({ title: "Rasen mähen", locationId: "z01", assetId: null, priority: "normal", ownerId: care.id, dueAt: "2026-12-07T16:00:00.000Z", repeat: { unit: "week", every: 1 } }, lead));
@@ -331,5 +335,38 @@ describe("Areal verwalten", () => {
     const s = val(await repo.updateLocation(site.id, site.version, { addresses: ["St. Gallerstrasse 58, 9325 Roggwil"], point: { lat: 47.5002, lon: 9.3972 } }, lead));
     expect(s).toMatchObject({ addresses: ["St. Gallerstrasse 58, 9325 Roggwil"], point: { lat: 47.5002, lon: 9.3972 } });
     expect(await repo.updateLocation(site.id, s.version, { name: "Neu" }, care)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+});
+
+describe("Wiederkehrende Arbeit (1.3)", () => {
+  const draft = (over: Partial<import("@a-real/domain").ControlPlanDraft> = {}) => ({
+    name: "Hecke schneiden", kind: "work" as const, locationId: "z01", intervalDays: 30, items: [], firstDueAt: "2026-12-14T08:00:00.000Z",
+    schedule: { unit: "month" as const, every: 2, seasonFrom: 4, seasonTo: 10 }, estimateMinutes: 120, ownerId: null, assetId: null, ...over,
+  });
+  it("ohne Checkliste anlegen; Saison verschiebt die erste Fälligkeit in den April", async () => {
+    const p = val(await repo.createControlPlan(draft(), lead));
+    expect(p).toMatchObject({ kind: "work", intervalDays: 60, estimateMinutes: 120 });
+    expect(new Date(p.nextDueAt).getMonth()).toBe(3);
+  });
+  it("Erledigen ohne Checkliste legt einen Durchgang an und rückt im Rhythmus weiter", async () => {
+    const p = val(await repo.createControlPlan(draft({ schedule: { unit: "week", every: 1 }, firstDueAt: "2026-12-01T07:00:00.000Z" }), lead));
+    const { run } = val(await repo.completeControl(p.id, p.version, [], care));
+    expect(run.results).toEqual([]);
+    const next = (await repo.controlPlan(p.id))!;
+    expect(new Date(next.nextDueAt) > new Date()).toBe(true);
+    expect(new Date(next.nextDueAt).getDay()).toBe(new Date("2026-12-01T07:00:00.000Z").getDay());
+  });
+  it("Aussetzen bis: nächster Termin nach der Pause; nur die Leitung", async () => {
+    const p = val(await repo.createControlPlan(draft({ schedule: { unit: "week", every: 1 }, firstDueAt: "2026-12-22T07:00:00.000Z" }), lead));
+    expect((await repo.pauseControlPlan(p.id, p.version, "2027-01-05T00:00:00.000Z", care)).ok).toBe(false);
+    const q = val(await repo.pauseControlPlan(p.id, p.version, "2027-01-05T00:00:00.000Z", lead));
+    expect(q.pausedUntil).toBe("2027-01-05T00:00:00.000Z");
+    expect(new Date(q.nextDueAt) >= new Date("2027-01-05T00:00:00.000Z")).toBe(true);
+  });
+  it("ändern und beenden", async () => {
+    const p = val(await repo.createControlPlan(draft(), lead));
+    const u = val(await repo.updateControlPlan(p.id, p.version, draft({ name: "Hecke und Sträucher", ownerId: "m-care" }), false, lead));
+    expect(u).toMatchObject({ name: "Hecke und Sträucher", ownerId: "m-care", active: false });
+    expect((await repo.controlPlans()).some((x) => x.id === p.id)).toBe(false);
   });
 });

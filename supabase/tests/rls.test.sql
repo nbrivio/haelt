@@ -188,4 +188,12 @@ set role anon;
 select t.fails('select count(*) from public.contacts', '42501', 'anonym: keine Firmen');
 reset role;
 
+\echo '— Wiederkehrende Arbeit (Migration 3)'
+insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule, estimate_minutes, owner_id)
+values ('org-a', 'rw1', 'Rasen mähen', 'work', 'b01', 7, '[]', now(), '{"unit":"week","every":1,"seasonFrom":4,"seasonTo":10}', 90, 'm-lead');
+select t.eq((select count(*) from public.control_plans where id = 'rw1'), 1, 'Arbeit ohne Checkliste möglich');
+select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, schedule) values ('org-a', 'rw2', 'X Y', 'work', 'b01', 7, '[]', now(), '{"unit":"fortnight","every":1}')$q$, '23514', 'Rhythmus nur Tag, Woche, Monat, Jahr');
+select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, owner_id) values ('org-b', 'rw3', 'X Y', 'work', 'site', 7, '[]', now(), 'm-clean')$q$, '23503', 'Zuständige Person aus fremdem Mandanten unmöglich');
+select t.fails($q$insert into public.control_plans (org_id, id, name, kind, location_id, interval_days, items, next_due_at, estimate_minutes) values ('org-a', 'rw4', 'X Y', 'work', 'b01', 7, '[]', now(), 0)$q$, '23514', 'Einsatz mindestens eine Minute');
+
 \echo 'Alle Prüfungen bestanden.'

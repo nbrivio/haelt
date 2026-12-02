@@ -6,7 +6,7 @@ import {
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
-import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras } from "./seed";
+import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13 } from "./seed";
 import type { Repository, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
 const DB_VERSION = 4;
@@ -83,6 +83,7 @@ export class LocalRepository implements Repository {
         await tx.done;
       }
       if (!(await db.get("meta", "v11Seeded"))) await seedExtras(db, now());
+      if (!(await db.get("meta", "v13Seeded"))) await seedV13(db, now());
       return db;
     });
   }
@@ -267,12 +268,19 @@ export class LocalRepository implements Repository {
     return (await this.all<ControlRun>("controlRuns")).filter((r) => !planId || r.planId === planId).sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
   }
   createControlPlan(draft: ControlPlanDraft, actor: Member) { return this.run<ControlPlan>(() => ({ type: "control.planCreate", draft }), actor); }
-  completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member) {
+  completeControl(planId: string, expectedVersion: number, results: ResultInput[], actor: Member, extra: { note?: string | null; minutes?: number | null } = {}) {
     return this.run<{ run: ControlRun; orders: WorkOrder[] }>((ids) => ({
-      type: "control.complete", planId, expectedVersion,
+      type: "control.complete", planId, expectedVersion, note: extra.note ?? null, minutes: extra.minutes ?? null,
       results: results.map((r, i) => ({ itemId: r.itemId, result: r.result, note: r.note, value: r.value ?? null, photoIds: ids[i] ?? [] })),
     }), actor, results.map((r) => r.photos));
   }
+  updateControlPlan(planId: string, expectedVersion: number, draft: ControlPlanDraft, active: boolean, actor: Member) {
+    return this.run<ControlPlan>(() => ({ type: "control.planUpdate", planId, expectedVersion, draft, active }), actor);
+  }
+  pauseControlPlan(planId: string, expectedVersion: number, until: string | null, actor: Member) {
+    return this.run<ControlPlan>(() => ({ type: "control.planPause", planId, expectedVersion, until }), actor);
+  }
+  async allControlPlans() { return (await this.all<ControlPlan>("controlPlans")).sort((a, b) => a.name.localeCompare(b.name, "de")); }
 
   async contacts() { return (await this.all<Contact>("contacts")).filter((c) => !c.archivedAt).sort((a, b) => a.name.localeCompare(b.name, "de")); }
   createContact(draft: ContactDraft, actor: Member) { return this.run<Contact>(() => ({ type: "contact.create", draft }), actor); }
@@ -383,6 +391,35 @@ async function seed(db: IDBPDatabase, now: Date) {
   await tx.objectStore("meta").put(true, "seeded");
   await tx.done;
   await seedExtras(db, now);
+  await seedV13(db, now);
+}
+
+/**
+ * Version 1.3 (ADR 0026): Aufträge mit «Wiederholen» werden zu wiederkehrender Arbeit (wie Migration 3 auf dem Server),
+ * dazu zwei Beispiele, wie sie ein Hauswart selbst erfasst: Rasen mähen mit Saison, Wartung Spielplatz mit Einsatz.
+ */
+async function seedV13(db: IDBPDatabase, now: Date) {
+  const tx = db.transaction(["orders", "controlPlans", "meta"], "readwrite");
+  for (const o of (await tx.objectStore("orders").getAll()) as WorkOrder[]) {
+    if (!o.repeat || o.status === "completed" || o.status === "cancelled") continue;
+    const id = `r-${o.id}`;
+    if (!(await tx.objectStore("controlPlans").get(id))) {
+      const due = new Date(o.dueAt ?? now);
+      if (o.repeat.unit === "day") due.setDate(due.getDate() + o.repeat.every);
+      else if (o.repeat.unit === "week") due.setDate(due.getDate() + 7 * o.repeat.every);
+      else due.setMonth(due.getMonth() + o.repeat.every);
+      await tx.objectStore("controlPlans").put({
+        id, orgId: o.orgId, createdAt: now.toISOString(), updatedAt: now.toISOString(), version: 0, name: o.title.length >= 3 ? o.title : `${o.title} …`, kind: "work",
+        locationId: o.locationId, intervalDays: o.repeat.unit === "day" ? o.repeat.every : o.repeat.unit === "week" ? 7 * o.repeat.every : 30 * o.repeat.every,
+        items: [], active: true, lastRunAt: null, nextDueAt: due.toISOString(), schedule: { unit: o.repeat.unit, every: o.repeat.every },
+        estimateMinutes: null, ownerId: o.ownerId, assetId: o.assetId, pausedUntil: null,
+      } satisfies ControlPlan);
+    }
+    await tx.objectStore("orders").put({ ...o, repeat: null, version: o.version + 1, updatedAt: now.toISOString() });
+  }
+  for (const p of demoV13(now)) if (!(await tx.objectStore("controlPlans").get(p.id))) await tx.objectStore("controlPlans").put(p);
+  await tx.objectStore("meta").put(true, "v13Seeded");
+  await tx.done;
 }
 
 /** Version 1.1: Runden, Winterdienst, Zählerstände, Fachfirmen, Verbrauchsmaterial, ein wiederkehrender Auftrag (alles fiktiv). */

@@ -37,3 +37,17 @@ describe("Lager und Kennungen", () => {
     expect(a()).toBe("12345678-1234-4234-8234-000000000003");
   });
 });
+
+import { nextOccurrence, scheduleLabel } from "./controls";
+describe("Rhythmus wiederkehrender Arbeit", () => {
+  it("monatlich am 31. rutscht nicht ab; Saison springt in den nächsten Saisonmonat", () => {
+    expect(nextOccurrence({ unit: "month", every: 1, monthDay: 31 }, "2027-01-31T08:00:00.000Z", new Date("2027-01-31T09:00:00.000Z")).slice(0, 10)).toBe("2027-02-28");
+    expect(nextOccurrence({ unit: "month", every: 1, monthDay: 31 }, "2027-02-28T08:00:00.000Z", new Date("2027-02-28T09:00:00.000Z")).slice(0, 10)).toBe("2027-03-31");
+    expect(nextOccurrence({ unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 }, "2026-10-26T07:00:00.000Z", new Date("2026-10-26T09:00:00.000Z")).slice(0, 7)).toBe("2027-04");
+  });
+  it("Saison über den Jahreswechsel (Winterdienst November–März)", () => {
+    expect(nextOccurrence({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 }, "2027-01-10T06:00:00.000Z", new Date("2027-01-10T07:00:00.000Z")).slice(0, 10)).toBe("2027-01-11");
+    expect(nextOccurrence({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 }, "2027-03-31T06:00:00.000Z", new Date("2027-03-31T07:00:00.000Z")).slice(0, 10)).toBe("2027-11-01");
+    expect(scheduleLabel({ unit: "day", every: 1, seasonFrom: 11, seasonTo: 3 })).toBe("täglich · Nov.–März");
+  });
+});
