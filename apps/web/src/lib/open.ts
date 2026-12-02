@@ -54,7 +54,7 @@ export function buildOpen(data: OpenData, me: Member, now = new Date()): OpenEnt
   const when = (due: string | null) => {
     if (!due) return null;
     const d = new Date(due);
-    if (d < today) return `seit ${fmtWhen(due)}`;
+    if (d < today) return `seit ${d.toLocaleDateString("de-CH", { day: "numeric", month: "numeric" })}`;
     if (d < tomorrow) return d.getHours() === 0 && d.getMinutes() === 0 ? "heute" : `heute ${fmtTime(due)}`;
     return d < weekEnd ? `${fmtDay(due)} ${fmtTime(due)}` : fmtDay(due);
   };

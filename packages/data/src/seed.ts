@@ -1,4 +1,4 @@
-import { controlTemplates, type ControlPlan } from "@a-real/domain";
+import { controlTemplates, toSeason, type ControlPlan } from "@a-real/domain";
 import type { Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
 
 /**
@@ -181,7 +181,7 @@ export function demoV13(now: Date): ControlPlan[] {
   return [
     {
       ...base, id: "w-rasen", name: "Rasen mähen", kind: "work", locationId: "z01", intervalDays: 7, items: [], active: true, lastRunAt: null,
-      nextDueAt: at(3, 13), schedule: { unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 }, estimateMinutes: 90, ownerId: "m-care", assetId: null, pausedUntil: null,
+      nextDueAt: toSeason({ unit: "week", seasonFrom: 4, seasonTo: 10 }, new Date(at(3, 7))).toISOString(), schedule: { unit: "week", every: 1, seasonFrom: 4, seasonTo: 10 }, estimateMinutes: 90, ownerId: "m-care", assetId: null, pausedUntil: null,
     },
     {
       ...base, id: "w-spielplatz-wartung", name: "Wartung Spielplatz", kind: "playground", locationId: "z01", intervalDays: 91,

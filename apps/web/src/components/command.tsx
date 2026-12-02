@@ -49,24 +49,26 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       { id: "a-melden", group: "Handeln", label: "Meldung erfassen", icon: "plus", href: "/meldungen/neu", keywords: "schaden problem melden foto" },
       { id: "a-scan", group: "Handeln", label: "Etikett scannen", icon: "qr", href: "/scan", keywords: "qr code inventar id" },
       ...(can(me.role, "asset.create") ? [{ id: "a-objekt", group: "Handeln", label: "Objekt erfassen", icon: "inventory" as const, href: "/inventar/neu", keywords: "inventar neu gerät" }] : []),
-      ...(can(me.role, "issue.triage") ? [{ id: "a-auftrag", group: "Handeln", label: "Auftrag anlegen", icon: "work-order" as const, href: "/auftraege/neu", keywords: "planen wiederkehrend aufgabe termin" }] : []),
+      ...(can(me.role, "issue.triage") ? [{ id: "a-auftrag", group: "Handeln", label: "Auftrag anlegen", icon: "work-order" as const, href: "/auftraege/neu", keywords: "planen aufgabe termin" }] : []),
+      ...(can(me.role, "control.plan") ? [{ id: "a-wiederkehrend", group: "Handeln", label: "Wiederkehrende Arbeit erfassen", icon: "sync" as const, href: "/wiederkehrend/neu", keywords: "rasen mähen wartung jährlich monatlich wöchentlich plan checkliste kontrolle" }] : []),
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
-      { id: "n-heute", group: "Springen", label: "Heute", meta: "Dein Tag nach Gebäude", icon: "calendar", href: "/", keywords: "start übersicht home rundgang" },
+      { id: "n-heute", group: "Springen", label: "Offen", meta: "Was ansteht", icon: "calendar", href: "/", keywords: "heute start übersicht home liste" },
       { id: "n-auftraege", group: "Springen", label: "Aufträge", icon: "work-order", href: "/auftraege", keywords: "pendenzen aufgaben" },
       { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },
-      { id: "n-kontrollen", group: "Springen", label: "Kontrollen", meta: "Spielplatz, Fluchtwege, Rundgänge", icon: "checklist", href: "/kontrollen", keywords: "prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg" },
+      { id: "n-wiederkehrend", group: "Springen", label: "Wiederkehrend", meta: "Arbeiten, Kontrollen, Jahresplan", icon: "sync", href: "/wiederkehrend", keywords: "kontrollen prüfung rundgang checkliste spielplatz feuerlöscher fluchtweg jahresplan wartung" },
       { id: "n-inventar", group: "Springen", label: "Inventar", icon: "inventory", href: "/inventar", keywords: "objekte geräte" },
       { id: "n-liste", group: "Springen", label: "Areal", meta: "Lageplan, Gebäude und Räume", icon: "areal", href: "/areal", keywords: "räume liste standorte plan 3d karte gebäude" },
       { id: "n-firmen", group: "Springen", label: "Firmen", meta: "Fachfirmen, Anruf in einem Tipp", icon: "user", href: "/firmen", keywords: "kontakte handwerker heizung elektriker lift telefon" },
       { id: "n-lager", group: "Springen", label: "Lager", meta: "Verbrauchsmaterial, Nachbestellen", icon: "equipment", href: "/lager", keywords: "material bestand nachbestellen wc papier salz" },
       ...(can(me.role, "report.view") ? [{ id: "n-auswertung", group: "Springen", label: "Auswertung", meta: "Monat, Rapport als PDF", icon: "report" as const, href: "/auswertung", keywords: "rapport monat statistik pdf gemeinde schulleitung" }] : []),
+      ...(can(me.role, "report.view") ? [{ id: "n-export", group: "Springen", label: "Export", meta: "Excel, CSV, PDF", icon: "export" as const, href: "/export", keywords: "excel csv pdf herunterladen liste jahresplan nachweis zähler inventar" }] : []),
       ...(can(me.role, "location.qr") ? [{ id: "n-qr", group: "Springen", label: "QR für Meldungen", meta: "Lehrpersonen melden ohne Konto", icon: "qr" as const, href: "/areal/qr", keywords: "lehrer melden tür etikett aussen" }] : []),
       ...(can(me.role, "location.edit") ? [{ id: "n-verwalten", group: "Springen", label: "Areal verwalten", meta: "Adresse, Gebäude, Räume", icon: "areal" as const, href: "/areal/verwalten", keywords: "raum gebäude adresse lage ort anlegen umbenennen archivieren" }] : []),
       { id: "n-team", group: "Springen", label: "Team", icon: "users", href: "/team", keywords: "personen rolle wechseln" },
     ];
     if (!data) return out;
     const { locations, orders, assets, plans } = data;
-    if (can(me.role, "control.run")) for (const p of plans) out.push({ id: `k-${p.id}`, group: "Kontrollen", label: `${p.name} durchführen`, meta: locationPath(p.locationId, locations), icon: "checklist", href: `/kontrollen/durchfuehren?id=${p.id}`, keywords: "kontrolle prüfen rundgang" });
+    if (can(me.role, "control.run")) for (const p of plans.filter((x) => x.active)) out.push({ id: `k-${p.id}`, group: "Wiederkehrend", label: p.items.length ? `${p.name} abhaken` : p.name, meta: locationPath(p.locationId, locations), icon: p.items.length ? "checklist" : "sync", href: p.items.length ? `/kontrollen/durchfuehren?id=${p.id}` : `/wiederkehrend/bearbeiten?id=${p.id}`, keywords: "kontrolle prüfen rundgang wiederkehrend" });
     for (const l of locations.filter((x) => x.type !== "site" && !x.archivedAt)) {
       out.push({ id: `l-${l.id}`, group: "Orte", label: l.name, meta: `${l.code} · ${locationPath(l.id, locations)}${l.aliases?.length ? ` · auch «${l.aliases.join("», «")}»` : ""}`, icon: l.type === "zone" ? "grounds" : l.type === "building" ? "building" : "room", href: `/areal?ort=${l.id}`, code: l.code, aliases: l.aliases, keywords: locationPath(l.id, locations) });
     }
