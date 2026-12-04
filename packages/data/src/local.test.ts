@@ -392,3 +392,28 @@ describe("Start 1.4 (ADR 0028)", () => {
     expect(await repo.updateLocation("b01", b01.version, { links }, lead)).toMatchObject({ ok: false, error: "validation" });
   });
 });
+
+describe("Anlässe und Löschen per Wischen (ADR 0033)", () => {
+  const draft = { title: "Training", kind: "rental" as const, locationId: "b04", startsAt: "2026-12-08T18:00:00.000Z", endsAt: "2026-12-08T20:00:00.000Z", organizer: "STV", note: null };
+  it("Hauswartung erfasst, ändert und löscht einen Anlass", async () => {
+    const ev = val(await repo.createEvent(draft, care));
+    expect((await repo.events()).some((e) => e.id === ev.id)).toBe(true);
+    const ch = val(await repo.updateEvent(ev.id, ev.version, { ...draft, title: "Training Unihockey" }, care));
+    expect(ch.title).toBe("Training Unihockey");
+    val(await repo.deleteEvent(ch.id, ch.version, care));
+    expect((await repo.events()).some((e) => e.id === ev.id)).toBe(false);
+  });
+  it("Ende vor Beginn wird abgelehnt", async () => {
+    expect(await repo.createEvent({ ...draft, endsAt: "2026-12-08T17:00:00.000Z" }, care)).toMatchObject({ ok: false, error: "validation" });
+  });
+  it("Demo zeigt Anlässe der nächsten Tage", async () => {
+    expect((await repo.events()).length).toBeGreaterThanOrEqual(4);
+  });
+  it("Hauswartung bricht offene Aufträge ab, fremde zugewiesene nicht", async () => {
+    const orders = await repo.orders();
+    const open = orders.find((o) => o.status === "open")!;
+    expect(await repo.transition(open.id, open.version, { type: "cancel", reason: "Gelöscht" }, [], care)).toMatchObject({ ok: true });
+    const foreign = orders.find((o) => o.status === "assigned" && o.ownerId && o.ownerId !== care.id);
+    if (foreign) expect(await repo.transition(foreign.id, foreign.version, { type: "cancel", reason: "Gelöscht" }, [], care)).toMatchObject({ ok: false });
+  });
+});

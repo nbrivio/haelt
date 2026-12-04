@@ -96,6 +96,33 @@ export const AbsenceDraft = z.object({
   .refine((d) => new Date(d.endsAt) > new Date(d.startsAt), { message: "Das Ende liegt vor dem Beginn", path: ["endsAt"] });
 export type AbsenceDraft = z.infer<typeof AbsenceDraft>;
 
+/** Anlass auf dem Areal (ADR 0033): Vermietung, Schulanlass, Sonstiges. Leicht: Zeit, Ort, Veranstalter, Notiz. */
+export const EVENT_KINDS = ["rental", "school", "other"] as const;
+export const AreaEvent = Base.extend({
+  title: z.string().trim().min(1).max(80),
+  kind: z.enum(EVENT_KINDS),
+  locationId: z.string().min(1),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  /** Verein, Klasse, Firma. Keine Telefonnummern: die gehören nicht in einen Kalender, den alle sehen. */
+  organizer: text(80).nullable(),
+  note: text(500).nullable(),
+  /** Gelöscht: bleibt für den Prüfpfad, erscheint nirgends mehr. */
+  cancelledAt: z.string().nullable(),
+});
+export type AreaEvent = z.infer<typeof AreaEvent>;
+
+export const AreaEventDraft = z.object({
+  title: z.string().trim().min(1, "Titel fehlt").max(80, "Titel ist zu lang (höchstens 80 Zeichen)"),
+  kind: z.enum(EVENT_KINDS),
+  locationId: z.string().min(1, "Ort fehlt"),
+  startsAt: z.string().min(1, "Beginn fehlt"),
+  endsAt: z.string().min(1, "Ende fehlt"),
+  organizer: text(80).nullable(),
+  note: text(500).nullable(),
+}).refine((d) => new Date(d.endsAt) > new Date(d.startsAt), { message: "Das Ende liegt vor dem Beginn", path: ["endsAt"] });
+export type AreaEventDraft = z.infer<typeof AreaEventDraft>;
+
 export const isAbsent = (a: Pick<Absence, "startsAt" | "endsAt" | "endedAt">, now = new Date()) =>
   !a.endedAt && new Date(a.startsAt) <= now && now < new Date(a.endsAt);
 

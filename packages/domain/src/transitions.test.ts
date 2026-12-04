@@ -63,8 +63,11 @@ describe("Auftrag: Rechte", () => {
   it("inaktive Personen können nichts auslösen", () => {
     expect(transitionOrder(order(), { type: "assign", ownerId: "x" }, member("x", "lead", false)).ok).toBe(false);
   });
-  it("Abbruch und Wiedereröffnung nur durch Leitung und mit Begründung", () => {
-    expect(transitionOrder(order(), { type: "cancel", reason: "Doppelt" }, anna).ok).toBe(false);
+  it("Abbruch: Leitung immer, Hauswartung nur offene oder eigene (ADR 0033); Wiedereröffnung nur Leitung", () => {
+    expect(transitionOrder(order(), { type: "cancel", reason: "Doppelt" }, anna).ok).toBe(true);
+    expect(transitionOrder(order({ status: "assigned", ownerId: "jemand" }), { type: "cancel", reason: "Doppelt" }, anna).ok).toBe(false);
+    expect(transitionOrder(order({ status: "assigned", ownerId: anna.id }), { type: "cancel", reason: "Doppelt" }, anna).ok).toBe(true);
+    expect(transitionOrder(order(), { type: "cancel", reason: "Doppelt" }, clean).ok).toBe(false);
     expect(transitionOrder(order(), { type: "cancel", reason: "" }, lead)).toEqual({ ok: false, error: "reasonRequired" });
     expect(must(transitionOrder(order(), { type: "cancel", reason: "Doppelt" }, lead)).status).toBe("cancelled");
     const re = must(transitionOrder(order({ status: "completed", ownerId: anna.id }), { type: "reopen", reason: "Wieder defekt" }, lead));
@@ -97,7 +100,7 @@ describe("Ungültige Übergänge und UI-Aktionen", () => {
     expect(transitionOrder(order({ status: "cancelled" }), { type: "assign", ownerId: anna.id }, lead).ok).toBe(false);
   });
   it("listet nur mögliche Aktionen", () => {
-    expect(availableActions(order(), anna)).toEqual(["assign"]);
+    expect(availableActions(order(), anna)).toEqual(["assign", "cancel"]);
     expect(availableActions(order(), clean)).toEqual([]);
     expect(availableActions(order({ status: "review", ownerId: anna.id }), lead)).toEqual(["approve", "reject", "cancel"]);
   });

@@ -54,7 +54,7 @@ function useWhere(home: boolean) {
     // «Offen» ist die einzige Arbeitsliste (ADR 0029): Aufträge, Meldungen, Kontrollen und wiederkehrende Arbeit gehören dazu
     open: path === "/offen" || path.startsWith("/auftraege") || path.startsWith("/meldungen/detail") || path.startsWith("/kontrollen") || path.startsWith("/wiederkehrend"),
     scan: path.startsWith("/scan"),
-    areal: (path.startsWith("/areal") && !path.startsWith("/areal/verwalten") && !path.startsWith("/areal/qr")) || path.startsWith("/inventar") || path.startsWith("/lager"),
+    areal: (path.startsWith("/areal") && !path.startsWith("/areal/verwalten") && !path.startsWith("/areal/qr")) || path.startsWith("/inventar") || path.startsWith("/lager") || path.startsWith("/anlaesse"),
     report2: path.startsWith("/auswertung") || path.startsWith("/export"),
     report: path === "/meldungen/neu",
   };

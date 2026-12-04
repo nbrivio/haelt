@@ -7,11 +7,11 @@ import type { EntityKind, EntityMap } from "./engine";
 export const TABLES: Record<EntityKind, string> = {
   org: "organizations", member: "members", location: "locations", asset: "assets", assetEvent: "asset_events", issue: "issues",
   order: "work_orders", orderEvent: "order_events", attachment: "attachments", controlPlan: "control_plans", controlRun: "control_runs",
-  contact: "contacts", stockItem: "stock_items", stockMovement: "stock_movements", absence: "absences",
+  contact: "contacts", stockItem: "stock_items", stockMovement: "stock_movements", absence: "absences", event: "events",
 };
 
 /** Reihenfolge beim Lesen: was andere braucht, zuerst. */
-export const PULL_ORDER: EntityKind[] = ["org", "member", "location", "contact", "asset", "attachment", "issue", "order", "orderEvent", "assetEvent", "controlPlan", "controlRun", "stockItem", "stockMovement", "absence"];
+export const PULL_ORDER: EntityKind[] = ["org", "member", "location", "contact", "asset", "attachment", "issue", "order", "orderEvent", "assetEvent", "controlPlan", "controlRun", "stockItem", "stockMovement", "absence", "event"];
 
 const NUMERIC = new Set(["quantity", "minQuantity", "delta", "quantityAfter", "size", "version", "intervalDays", "acquiredYear", "lifespanYears", "estimateMinutes", "minutes"]);
 const TIMES = new Set(["waitUntil"]);

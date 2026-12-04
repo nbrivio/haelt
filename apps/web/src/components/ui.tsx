@@ -12,7 +12,7 @@ export type IconName =
   | "overview" | "areal" | "building" | "room" | "calendar" | "clock" | "work-order" | "checklist" | "maintenance"
   | "inspection" | "playground" | "inventory" | "equipment" | "key" | "grounds" | "cleaning" | "rounds" | "message"
   | "alert" | "notification" | "users" | "user" | "report" | "export" | "camera" | "qr" | "pin" | "search" | "settings"
-  | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync";
+  | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync" | "trash";
 
 export function Icon({ name, size = 24, className, label }: { name: IconName; size?: 16 | 20 | 22 | 24; className?: string; label?: string }) {
   return (

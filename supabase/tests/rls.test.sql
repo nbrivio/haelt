@@ -238,4 +238,17 @@ update audit.log set actor = 'gefälscht' where id = (select min(id) from audit.
 alter table audit.log enable trigger audit_log_no_update;
 select t.eq((select count(*) from audit.verify('org-a') v where not v.ok and v.first_broken is not null), 1, 'Manipulation wird erkannt');
 
+\echo '— Anlässe (Migration 6)'
+reset role;
+select set_config('request.jwt.claims', '', false);
+insert into public.events (org_id, id, title, kind, location_id, starts_at, ends_at) values ('org-a', 'ev1', 'Training', 'rental', 'b01', now(), now() + interval '2 hours');
+select t.fails($q$insert into public.events (org_id, id, title, kind, location_id, starts_at, ends_at) values ('org-a', 'ev2', 'X', 'rental', 'b01', now(), now() - interval '1 hour')$q$, '23514', 'Ende nach Beginn');
+select t.fails($q$insert into public.events (org_id, id, title, kind, location_id, starts_at, ends_at) values ('org-b', 'ev3', 'X', 'rental', 'b01', now(), now() + interval '1 hour')$q$, '23503', 'Ort aus fremdem Mandanten unmöglich');
+select t.eq((select count(*) from audit.log where org_id = 'org-a' and tbl = 'events' and row_id = 'ev1'), 1, 'Anlass im Prüfpfad');
+select t.as_user('00000000-0000-0000-0000-00000000b001');
+set role authenticated;
+select t.eq((select count(*) from public.events), 0, 'Leitung B sieht keine Anlässe von A');
+select t.fails($q$insert into public.events (org_id, id, title, kind, location_id, starts_at, ends_at) values ('org-b', 'ev4', 'X', 'rental', 'site', now(), now() + interval '1 hour')$q$, '42501', 'Geräte schreiben nicht direkt');
+reset role;
+
 \echo 'Alle Prüfungen bestanden.'

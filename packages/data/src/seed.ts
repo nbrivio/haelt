@@ -1,6 +1,6 @@
 import { composePlan, rect, type SchematicPlan, type SchematicShape } from "./plan";
 import { controlTemplates, toSeason, type ControlPlan } from "@a-real/domain";
-import type { ControlRun, OrderEvent, Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
+import type { AreaEvent, ControlRun, OrderEvent, Asset, AssetEvent, Contact, Issue, Location, Member, Organization, StockItem, StockMovement, WorkOrder } from "@a-real/domain";
 
 /**
  * Demo-Mandant. Die fünf Bereiche entsprechen der öffentlichen Infrastruktur-Seite der Schule;
@@ -238,4 +238,20 @@ export function demoHistory(now: Date): { orders: WorkOrder[]; runs: ControlRun[
       run("h-r2", "k-schliessung", "site", "m-care2", at(-1, 17, 10), 15),
     ],
   };
+}
+
+/**
+ * Version 1.7 (ADR 0033): Anlässe der nächsten Tage, fiktiv. Training, Elternabend, Turnier, Weihnachtssingen.
+ */
+export function demoEvents(now: Date): AreaEvent[] {
+  const at = (dayOffset: number, h: number, m = 0) => { const d = new Date(now); d.setDate(d.getDate() + dayOffset); d.setHours(h, m, 0, 0); return d.toISOString(); };
+  const ev = (id: string, title: string, kind: AreaEvent["kind"], locationId: string, start: string, end: string, organizer: string | null, note: string | null): AreaEvent => ({
+    ...base, id, createdAt: now.toISOString(), updatedAt: now.toISOString(), title, kind, locationId, startsAt: start, endsAt: end, organizer, note, cancelledAt: null,
+  });
+  return [
+    ev("a-training", "Training Unihockey", "rental", "b04", at(0, 19), at(0, 21), "STV Roggwil", "Halle 1 und 2, Garderoben Ost"),
+    ev("a-eltern", "Elternabend 3. Klasse", "school", "b02", at(1, 19, 30), at(1, 21), "Klasse 3b", "30 Stühle, Beamer"),
+    ev("a-turnier", "Unihockey-Turnier", "rental", "b04", at(2, 8), at(2, 17), "UHC Roggwil", "Schlüssel am Freitag übergeben, Kontrolle danach"),
+    ev("a-singen", "Weihnachtssingen", "school", "z02", at(6, 17), at(6, 18), "Schule Roggwil", "Licht auf dem Pausenplatz, Weg streuen"),
+  ];
 }

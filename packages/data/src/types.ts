@@ -1,5 +1,5 @@
 import type {
-  Absence, AbsenceDraft, Asset, AssetDraft, AssetEvent, AssetLife, Command, Condition, Contact, ContactDraft, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun,
+  Absence, AbsenceDraft, AreaEvent, AreaEventDraft, Asset, AssetDraft, AssetEvent, AssetLife, Command, Condition, Contact, ContactDraft, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun,
   EntityKind, Issue, LocationInput, LocationPatch, IssueDraft, Location, Member, NewOrderDraft, OrderAction, OrderDraft, OrderEvent, Organization, Repeat, Result, SiteDraft, StockItem, StockItemDraft,
   StockMovement, WorkOrder,
 } from "@a-real/domain";
@@ -103,6 +103,10 @@ export interface Repository {
   moveStock(itemId: string, reason: "take" | "add", amount: number, orderId: string | null, actor: Member): Promise<Result<StockItem>>;
   countStock(itemId: string, expectedVersion: number, quantity: number, actor: Member): Promise<Result<StockItem>>;
   /** Abwesenheiten mit Stellvertretung. */
+  events(): Promise<AreaEvent[]>;
+  createEvent(draft: AreaEventDraft, actor: Member): Promise<Result<AreaEvent>>;
+  updateEvent(eventId: string, expectedVersion: number, draft: AreaEventDraft, actor: Member): Promise<Result<AreaEvent>>;
+  deleteEvent(eventId: string, expectedVersion: number, actor: Member): Promise<Result<AreaEvent>>;
   absences(): Promise<Absence[]>;
   createAbsence(draft: AbsenceDraft, actor: Member): Promise<Result<Absence>>;
   endAbsence(absenceId: string, expectedVersion: number, actor: Member): Promise<Result<Absence>>;

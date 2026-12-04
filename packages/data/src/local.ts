@@ -1,23 +1,23 @@
 import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 import {
   Command as CommandSchema, execute, fail, idsFor, insertedIds, toSeason, touchedIds,
-  type Absence, type AbsenceDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
+  type Absence, type AbsenceDraft, type AreaEvent, type AreaEventDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
   type ControlPlan, type ControlPlanDraft, type ControlRun, type EntityKind, type EntityMap, type Issue, type IssueDraft, type Location, type LocationInput, type LocationPatch, type Member, type NewOrderDraft,
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
-import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT, demoHistory } from "./seed";
+import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT, demoHistory, demoEvents } from "./seed";
 import type { Repository, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
-const DB_VERSION = 4;
+const DB_VERSION = 5; // v5: Anlässe (ADR 0033)
 const STORES = ["org", "members", "locations", "assets", "assetEvents", "issues", "orders", "orderEvents", "photos", "outbox", "meta", "controlPlans", "controlRuns",
-  "contacts", "stockItems", "stockMovements", "absences"] as const;
+  "contacts", "stockItems", "stockMovements", "absences", "events"] as const;
 type StoreName = (typeof STORES)[number];
 
 /** Ablage pro Art von Eintrag. Fotos: Angaben und (sobald vorhanden) die Datei im selben Eintrag. */
 export const STORE_OF: Record<EntityKind, StoreName> = {
   org: "org", member: "members", location: "locations", asset: "assets", assetEvent: "assetEvents", issue: "issues", order: "orders", orderEvent: "orderEvents",
-  attachment: "photos", controlPlan: "controlPlans", controlRun: "controlRuns", contact: "contacts", stockItem: "stockItems", stockMovement: "stockMovements", absence: "absences",
+  attachment: "photos", controlPlan: "controlPlans", controlRun: "controlRuns", contact: "contacts", stockItem: "stockItems", stockMovement: "stockMovements", absence: "absences", event: "events",
 };
 
 const uuid = () => crypto.randomUUID();
@@ -86,6 +86,7 @@ export class LocalRepository implements Repository {
       if (!(await db.get("meta", "v13Seeded"))) await seedV13(db, now());
       if (!(await db.get("meta", "v14Seeded"))) await seedV14(db, now());
       if (!(await db.get("meta", "v14History"))) await seedHistory(db, now());
+      if (!(await db.get("meta", "v17Events"))) await seedEvents(db, now());
       return db;
     });
   }
@@ -305,6 +306,10 @@ export class LocalRepository implements Repository {
     return this.run<StockItem>(() => ({ type: "stock.count", itemId, expectedVersion, quantity }), actor);
   }
 
+  async events() { return (await this.all<AreaEvent>("events")).filter((e) => !e.cancelledAt).sort((a, b) => a.startsAt.localeCompare(b.startsAt)); }
+  createEvent(draft: AreaEventDraft, actor: Member) { return this.run<AreaEvent>(() => ({ type: "event.create", draft }), actor); }
+  updateEvent(eventId: string, expectedVersion: number, draft: AreaEventDraft, actor: Member) { return this.run<AreaEvent>(() => ({ type: "event.update", eventId, expectedVersion, draft }), actor); }
+  deleteEvent(eventId: string, expectedVersion: number, actor: Member) { return this.run<AreaEvent>(() => ({ type: "event.delete", eventId, expectedVersion }), actor); }
   async absences() { return (await this.all<Absence>("absences")).sort((a, b) => b.startsAt.localeCompare(a.startsAt)); }
   createAbsence(draft: AbsenceDraft, actor: Member) { return this.run<Absence>(() => ({ type: "absence.create", draft }), actor); }
   endAbsence(absenceId: string, expectedVersion: number, actor: Member) { return this.run<Absence>(() => ({ type: "absence.end", absenceId, expectedVersion }), actor); }
@@ -396,6 +401,7 @@ async function seed(db: IDBPDatabase, now: Date) {
   await seedV13(db, now);
   await seedV14(db, now);
   await seedHistory(db, now);
+  await seedEvents(db, now);
 }
 
 /**
@@ -452,6 +458,16 @@ async function seedV14(db: IDBPDatabase, now: Date) {
     }
   }
   await tx.objectStore("meta").put(true, "v14Seeded");
+  await tx.done;
+}
+
+/** Version 1.7: ein paar Anlässe für die Demo (ADR 0033). */
+async function seedEvents(db: IDBPDatabase, now: Date) {
+  const tx = db.transaction(["events", "locations", "meta"], "readwrite");
+  if (((await tx.objectStore("locations").get("site")) as Location | undefined)?.orgId === DEMO_ORG_ID) {
+    for (const e of demoEvents(now)) if (!(await tx.objectStore("events").get(e.id))) await tx.objectStore("events").put(e);
+  }
+  await tx.objectStore("meta").put(true, "v17Events");
   await tx.done;
 }
 

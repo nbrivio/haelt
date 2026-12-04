@@ -6,7 +6,7 @@ import { checkResults, ControlPlanDraft, nextDue, nextOccurrence, scheduleDays, 
 import { checkPlacement, LocationInput, LocationPatch, validateSiteDraft, type SiteProblem } from "./site";
 import { cleanAliases } from "./search";
 import { dueAtFor } from "./days";
-import { AbsenceDraft, ContactDraft, nextRepeatDue, StockItemDraft, type Absence, type Contact, type StockItem, type StockMovement } from "./operations";
+import { AbsenceDraft, AreaEventDraft, ContactDraft, nextRepeatDue, StockItemDraft, type Absence, type AreaEvent, type Contact, type StockItem, type StockMovement } from "./operations";
 import type { Command, NewOrderDraft } from "./commands";
 
 /** Foto, wie es Gerät und Server kennen (die Datei selbst liegt im Speicher, nicht hier). */
@@ -14,10 +14,10 @@ export interface Attachment { id: string; orgId: string; mime: string; size: num
 
 export interface EntityMap {
   org: Organization; member: Member; location: Location; asset: Asset; assetEvent: AssetEvent; issue: Issue; order: WorkOrder; orderEvent: OrderEvent;
-  attachment: Attachment; controlPlan: ControlPlan; controlRun: ControlRun; contact: Contact; stockItem: StockItem; stockMovement: StockMovement; absence: Absence;
+  attachment: Attachment; controlPlan: ControlPlan; controlRun: ControlRun; contact: Contact; stockItem: StockItem; stockMovement: StockMovement; absence: Absence; event: AreaEvent;
 }
 export type EntityKind = keyof EntityMap;
-export const ENTITY_KINDS = ["org", "member", "location", "asset", "assetEvent", "issue", "order", "orderEvent", "attachment", "controlPlan", "controlRun", "contact", "stockItem", "stockMovement", "absence"] as const satisfies readonly EntityKind[];
+export const ENTITY_KINDS = ["org", "member", "location", "asset", "assetEvent", "issue", "order", "orderEvent", "attachment", "controlPlan", "controlRun", "contact", "stockItem", "stockMovement", "absence", "event"] as const satisfies readonly EntityKind[];
 
 /** Lesender Zugriff auf den Stand eines Mandanten: auf dem Gerät IndexedDB, auf dem Server Postgres in einer Transaktion. */
 export interface Store {
@@ -538,6 +538,31 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       if (a.version !== cmd.expectedVersion) return fail("conflict");
       if (a.endedAt) return done(a);
       return done(update("absence", a, { endedAt: at }));
+    }
+
+    case "event.create":
+    case "event.update": {
+      if (!allowed("event.manage")) return fail("forbidden");
+      const parsed = AreaEventDraft.safeParse(cmd.draft);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const d = parsed.data;
+      const loc = await store.get("location", d.locationId);
+      if (!loc || loc.archivedAt) return fail("notFound", "Ort unbekannt");
+      const fields = { title: d.title, kind: d.kind, locationId: d.locationId, startsAt: d.startsAt, endsAt: d.endsAt, organizer: d.organizer || null, note: d.note || null };
+      if (cmd.type === "event.create") return done(insert("event", { ...base(), ...fields, cancelledAt: null }));
+      const ev = await store.get("event", cmd.eventId);
+      if (!ev || ev.cancelledAt) return fail("notFound");
+      if (ev.version !== cmd.expectedVersion) return fail("conflict", "Dieser Anlass wurde inzwischen geändert.");
+      return done(update("event", ev, fields));
+    }
+
+    case "event.delete": {
+      if (!allowed("event.manage")) return fail("forbidden");
+      const ev = await store.get("event", cmd.eventId);
+      if (!ev) return fail("notFound");
+      if (ev.cancelledAt) return done(ev);
+      if (ev.version !== cmd.expectedVersion) return fail("conflict", "Dieser Anlass wurde inzwischen geändert.");
+      return done(update("event", ev, { cancelledAt: at }));
     }
   }
 }

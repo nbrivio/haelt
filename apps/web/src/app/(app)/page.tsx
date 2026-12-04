@@ -13,7 +13,8 @@ import { Hint } from "@/components/home/weather-hint";
 import { Buehne, type StageSky } from "@/components/home/buehne";
 import { SkyGlyph, Wetter } from "@/components/home/wetter";
 import { Absprunge } from "@/components/home/absprunge";
-import { DoneToast, OpenRow, useQuickDone } from "@/components/open-list";
+import { EventsPeek } from "@/components/anlaesse";
+import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
 import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 
 /**
@@ -23,8 +24,8 @@ import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 function Start() {
   const { org, me, members } = useApp();
   const data = useData(async (r) => {
-    const [locations, orders, issues, assets, plans, contacts, stock, runs] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.controlRuns()]);
-    return { locations, orders, issues, assets, plans, contacts, stock, runs };
+    const [locations, orders, issues, assets, plans, contacts, stock, runs, events] = await Promise.all([r.locations(), r.orders(), r.issues(), r.assets(), r.controlPlans(), r.contacts(), r.stockItems(), r.controlRuns(), r.events()]);
+    return { locations, orders, issues, assets, plans, contacts, stock, runs, events };
   });
   const sites = useMemo(() => (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt), [data]);
   const site = sites.find((s) => s.geoSource === "gwr") ?? sites[0];
@@ -46,6 +47,7 @@ function Start() {
   const staged = useMemo(() => arealPlan(elements), [elements]);
   const [selected, setSelected] = useState<string | null>(null);
   const quick = useQuickDone(data);
+  const wipe = useDeleteEntry(data);
   const split = useSplit();
   const phone = !useMedia("(min-width: 640px)");
   const router = useRouter();
@@ -62,7 +64,7 @@ function Start() {
   const lead = can(me.role, "issue.triage");
   const byRank = (a: OpenEntry, b: OpenEntry) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.sort - b.sort;
   // Für mich: was mir gehört, was niemandem gehört und heute fällig ist, Sofortiges; Leitung zusätzlich neue Meldungen
-  const forMe = entries.filter((e) => e.key !== quick.done?.key && (e.mine || e.free || e.group === "now" || (lead && e.kind === "issue")) && ["now", "new", "overdue", "today"].includes(e.group))
+  const forMe = entries.filter((e) => e.key !== quick.done?.key && e.key !== wipe.hidden && (e.mine || e.free || e.group === "now" || (lead && e.kind === "issue")) && ["now", "new", "overdue", "today"].includes(e.group))
     .sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || Number(b.mine) - Number(a.mine) || a.sort - b.sort);
   const total = entries.filter((e) => e.kind !== "issue").length;
   // Was heute geschafft ist: macht den Tag sichtbar (eigene Aufträge und Durchgänge)
@@ -130,7 +132,7 @@ function Start() {
           {forMe.length ? (
             <ul className="mt-1 border-t border-line">
               {forMe.slice(0, 6).map((e, i) => <OpenRow key={e.key} e={e} i={i} busy={quick.busy === e.key} failed={quick.failed === e.key} leaving={quick.leaving === e.key} onDone={() => void quick.quickDone(e)}
-                onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} />)}
+                onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} onDelete={wipe.deletable(e) ? () => wipe.del(e) : undefined} />)}
             </ul>
           ) : (
             <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Offen».</Empty></div>
@@ -168,10 +170,13 @@ function Start() {
 
       <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         {!phone && forMeEl}
-        <Wetter weather={weather} error={error} now={now} />
+        <div className="grid min-w-0 content-start gap-10">
+          <EventsPeek events={data.events} locations={data.locations} canAdd={can(me.role, "event.manage")} />
+          <Wetter weather={weather} error={error} now={now} />
+        </div>
         <div className="lg:col-span-2"><Absprunge site={site} /></div>
       </div>
-      <DoneToast done={quick.done} />
+      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
     </>
   );
 }

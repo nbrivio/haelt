@@ -8,7 +8,7 @@ import { useApp, useData } from "@/lib/app";
 import { useSplit } from "@/lib/media";
 import { usePersisted } from "@/lib/persist";
 import { buildOpen, GROUPS, groupLabel, type OpenGroup } from "@/lib/open";
-import { DoneToast, OpenRow, useQuickDone } from "@/components/open-list";
+import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
 import { OpenDetail } from "@/components/open-detail";
 import { OrderDetail } from "@/components/order-detail";
 import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
@@ -35,6 +35,7 @@ function Offen() {
   const [place, setPlace] = useState<string | null>(params.get("ort"));
   const [danger, setDanger] = useState(false);
   const quick = useQuickDone(data);
+  const wipe = useDeleteEntry(data);
   const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me) : []), [data, members, me]);
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
@@ -54,7 +55,7 @@ function Offen() {
     .sort((a, b) => a.code.localeCompare(b.code, "de"));
   const lead = can(me.role, "issue.triage");
 
-  const shown = entries.filter((e) => e.key !== quick.done?.key && (who === "all" || e.mine || e.kind === "issue") && (!place || e.topId === place) && (!danger || e.danger));
+  const shown = entries.filter((e) => e.key !== quick.done?.key && e.key !== wipe.hidden && (who === "all" || e.mine || e.kind === "issue") && (!place || e.topId === place) && (!danger || e.danger));
   const count = (g: OpenGroup) => entries.filter((e) => e.group === g).length;
   const pending = entries.filter((e) => e.kind !== "issue").length;
   const sel = params.get("sel");
@@ -110,7 +111,8 @@ function Offen() {
         <ul className="border-t border-line">
           {rows.map((e, i) => (
             <OpenRow key={e.key} e={e} i={i} busy={quick.busy === e.key} failed={quick.failed === e.key} leaving={quick.leaving === e.key} onDone={() => void quick.quickDone(e)}
-              onPick={split ? () => go({ sel: e.key }) : undefined} current={split && picked?.key === e.key} />
+              onPick={split ? () => go({ sel: e.key }) : undefined} current={split && picked?.key === e.key}
+              onDelete={wipe.deletable(e) ? () => wipe.del(e) : undefined} />
           ))}
         </ul>
       </section>
@@ -145,7 +147,7 @@ function Offen() {
       ) : (
         <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8">{list}</div>
       )}
-      <DoneToast done={quick.done} />
+      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
     </>
   );
 }

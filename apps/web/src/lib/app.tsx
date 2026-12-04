@@ -172,6 +172,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [syncWanted, syncer, runSync]);
   const acknowledgeRejected = useCallback(() => { void syncer?.acknowledge().then(() => setTick((t) => t + 1)); }, [syncer]);
   const switchUser = useCallback((id: string) => {
+    // Mit Anmeldung arbeitet jede Person als sie selbst: kein Wechsel, auch nicht über Umwege (der Server prüft zusätzlich)
+    if (team) return;
     // Die Sitzung beginnt mit der Bestätigung neu. Vorher blieb «since» bei derselben Person auf dem alten Tag stehen:
     // «Pro Schicht» fragte dann bei jedem Tipp erneut.
     const next = confirmSession(id, new Date());
@@ -183,8 +185,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRequired(false);
     setAsking(false);
     setTick((t) => t + 1);
-  }, [router, meId]);
-  const handOver = useCallback(() => { setRequired(false); setAsking(true); }, []);
+  }, [router, meId, team]);
+  const handOver = useCallback(() => { if (team) return; setRequired(false); setAsking(true); }, [team]);
   const setShareMode = useCallback((m: ShareMode) => { writeMode(m); setMode(m); }, []);
 
   const me = members.find((m) => m.id === meId && m.active);

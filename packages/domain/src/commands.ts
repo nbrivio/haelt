@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AssetDraft, AssetLife, Condition, IssueDraft, Priority, Repeat } from "./schemas";
 import { ControlPlanDraft, ControlResultValue } from "./controls";
 import { LocationInput, LocationPatch, SiteDraft } from "./site";
-import { AbsenceDraft, ContactDraft, StockItemDraft } from "./operations";
+import { AbsenceDraft, AreaEventDraft, ContactDraft, StockItemDraft } from "./operations";
 
 /**
  * Befehle: das Einzige, was ein Gerät an den Server schickt (ADR 0020).
@@ -82,6 +82,9 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("stock.count"), itemId: id, expectedVersion: version, quantity: z.number().finite().min(0).max(1_000_000) }),
   z.object({ type: z.literal("absence.create"), draft: AbsenceDraft }),
   z.object({ type: z.literal("absence.end"), absenceId: id, expectedVersion: version }),
+  z.object({ type: z.literal("event.create"), draft: AreaEventDraft }),
+  z.object({ type: z.literal("event.update"), eventId: id, expectedVersion: version, draft: AreaEventDraft }),
+  z.object({ type: z.literal("event.delete"), eventId: id, expectedVersion: version }),
 ]);
 export type Command = z.infer<typeof Command>;
 export type CommandType = Command["type"];

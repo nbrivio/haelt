@@ -15,6 +15,7 @@ export type Permission =
   | "stock.edit"
   | "stock.move"
   | "absence.manage"
+  | "event.manage"
   | "report.view"
   | "location.qr"
   | "location.edit";
@@ -33,6 +34,7 @@ const MATRIX: Record<Permission, Role[]> = {
   "contact.edit": ["lead", "caretaker"],
   "stock.edit": ["lead", "caretaker"],
   "stock.move": ["lead", "caretaker", "cleaning"],
+  "event.manage": ["lead", "caretaker"],
   "absence.manage": ["lead"],
   "report.view": ["lead"],
   "location.qr": ["lead"],

@@ -100,7 +100,8 @@ export function transitionOrder(order: WorkOrder, action: OrderAction, actor: Me
       return done({ status: "open", ownerId: null, reviewedById: null, completionSummary: null }, action.reason.trim());
     case "cancel":
       if (from === "completed" || from === "cancelled") return fail("invalidTransition");
-      if (!isLead(actor)) return fail("notAllowed");
+      // Löschen per Wischen (ADR 0033): die Hauswartung darf offene und eigene Aufträge abbrechen, die Leitung alle
+      if (!isLead(actor) && !(actor.role === "caretaker" && (from === "open" || isOwner))) return fail("notAllowed");
       if (!filled(action.reason)) return fail("reasonRequired");
       return done({ status: "cancelled", cancelReason: action.reason.trim(), waitContactId: null, waitUntil: null }, action.reason.trim());
   }

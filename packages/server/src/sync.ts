@@ -132,7 +132,7 @@ function clampTime(at: unknown, now: Date): string {
 }
 
 function firstId(cmd: Command): string | null {
-  for (const k of ["orderId", "issueId", "assetId", "planId", "locationId", "contactId", "itemId", "absenceId", "photoId"] as const) {
+  for (const k of ["orderId", "issueId", "assetId", "planId", "locationId", "contactId", "itemId", "absenceId", "eventId", "photoId"] as const) {
     const v = (cmd as Record<string, unknown>)[k];
     if (typeof v === "string") return v;
   }

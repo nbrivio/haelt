@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import type { ControlPlan, OrderAction, WorkOrder } from "@a-real/domain";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { can, type ControlPlan, type Issue, type OrderAction, type WorkOrder } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import type { OpenEntry } from "@/lib/open";
 import { cx, Icon } from "@/components/ui";
+import { SwipeRow } from "@/components/swipe";
 
 /** «Erledigt» in einem Tipp (ADR 0025), geteilt von «Offen» und «Start». */
 export function useQuickDone(data: { orders: WorkOrder[]; plans: ControlPlan[] } | null | undefined) {
@@ -42,6 +43,75 @@ export function useQuickDone(data: { orders: WorkOrder[]; plans: ControlPlan[] }
   return { busy, failed, done, leaving, quickDone };
 }
 
+/**
+ * Löschen per Wischen mit «Rückgängig» (ADR 0033): die Zeile verschwindet sofort, der Befehl geht erst nach
+ * fünf Sekunden raus. Aufträge werden abgebrochen, Meldungen verworfen; beides bleibt im Verlauf und im Prüfpfad.
+ * Generisch nutzbar: remove(key, title, run) für jede Art von Eintrag.
+ */
+export function useUndoDelete() {
+  const { refresh } = useApp();
+  const [pending, setPending] = useState<{ key: string; title: string } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const job = useRef<{ key: string; run: () => Promise<boolean>; timer: number } | null>(null);
+  const flush = useCallback(async () => {
+    const j = job.current;
+    if (!j) return;
+    job.current = null;
+    window.clearTimeout(j.timer);
+    const ok = await j.run();
+    setPending((p) => (p?.key === j.key ? null : p));
+    if (!ok) setFailed("Konnte nicht gelöscht werden. Bitte im Eintrag selbst versuchen.");
+    refresh();
+  }, [refresh]);
+  const remove = useCallback((key: string, title: string, run: () => Promise<boolean>) => {
+    void flush();
+    setFailed(null);
+    setPending({ key, title });
+    job.current = { key, run, timer: window.setTimeout(() => void flush(), 5000) };
+  }, [flush]);
+  const undo = useCallback(() => {
+    if (job.current) window.clearTimeout(job.current.timer);
+    job.current = null;
+    setPending(null);
+  }, []);
+  // Seite verlassen: was gelöscht wurde, bleibt gelöscht
+  useEffect(() => () => { void flush(); }, [flush]);
+  useEffect(() => { if (!failed) return; const t = window.setTimeout(() => setFailed(null), 5000); return () => window.clearTimeout(t); }, [failed]);
+  return { hidden: pending?.key ?? null, pending, failed, remove, undo };
+}
+
+/** Wer was in «Offen» per Wischen löschen darf, und wie. */
+export function useDeleteEntry(data: { orders: WorkOrder[]; issues: Issue[] } | null | undefined) {
+  const { me, repo } = useApp();
+  const undo = useUndoDelete();
+  const deletable = (e: OpenEntry) => {
+    if (!data) return false;
+    if (e.kind === "issue") return can(me.role, "issue.triage");
+    if (e.kind !== "order") return false;
+    const o = data.orders.find((x) => x.id === e.id);
+    if (!o || o.status === "completed" || o.status === "cancelled") return false;
+    return me.role === "lead" || (me.role === "caretaker" && (o.status === "open" || o.ownerId === me.id));
+  };
+  const del = (e: OpenEntry) => undo.remove(e.key, e.title, async () => {
+    if (e.kind === "issue") return (await repo.dismissIssue(e.id, "Gelöscht", me)).ok;
+    const o = (await repo.orders()).find((x) => x.id === e.id);
+    if (!o) return false;
+    return (await repo.transition(o.id, o.version, { type: "cancel", reason: "Gelöscht" }, [], me)).ok;
+  });
+  return { ...undo, deletable, del };
+}
+
+export function UndoToast({ pending, failed, onUndo }: { pending: { title: string } | null; failed: string | null; onUndo(): void }) {
+  if (!pending && !failed) return null;
+  return (
+    <div role="status" key={pending?.title ?? failed} className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-stage py-2 pl-5 pr-2 text-[14.5px] text-stage-text shadow-lg md:bottom-8">
+      <Icon name={pending ? "trash" : "alert"} size={20} className="ar-pop text-lime" />
+      <span className="truncate">{pending ? `«${pending.title}» gelöscht` : failed}</span>
+      {pending && <button type="button" onClick={onUndo} className="rounded-full px-3 py-2 font-semibold text-lime underline-offset-4 hover:underline">Rückgängig</button>}
+    </div>
+  );
+}
+
 export function DoneToast({ done }: { done: { title: string; href: string } | null }) {
   if (!done) return null;
   return (
@@ -56,8 +126,10 @@ export function DoneToast({ done }: { done: { title: string; href: string } | nu
  * Eine Zeile: wann links, was und wo in der Mitte, rechts «Erledigt» oder öffnen.
  * Mit onPick (Tablet, Liste und Detail nebeneinander) öffnet ein Tipp das Detail rechts statt einer neuen Seite.
  */
-export function OpenRow({ e, busy, failed, onDone, onPick, current = false, leaving = false, i = 0 }: {
+export function OpenRow({ e, busy, failed, onDone, onPick, current = false, leaving = false, i = 0, onDelete, deleteLabel }: {
   e: OpenEntry; busy: boolean; failed: boolean; onDone(): void; onPick?(): void; current?: boolean; leaving?: boolean; i?: number;
+  /** Nach links wischen (ADR 0033); fehlt, wenn die Person diesen Eintrag nicht löschen darf. */
+  onDelete?(): void; deleteLabel?: string;
 }) {
   const body = (
     <>
@@ -76,8 +148,10 @@ export function OpenRow({ e, busy, failed, onDone, onPick, current = false, leav
   );
   const main = "group flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-3 pr-2 text-left transition-colors duration-[120ms] hover:bg-selected md:gap-5";
   return (
-    <li className={cx("ar-in flex items-stretch border-b border-line transition-opacity", busy && "opacity-60", leaving && "ar-leave", current && "bg-selected shadow-[inset_3px_0_0_var(--ar-ui-primary)]")}
+    <li className={cx("ar-in border-b border-line transition-opacity", busy && "opacity-60", leaving && "ar-leave")}
       style={{ animationDelay: leaving ? undefined : `${Math.min(i, 12) * 18}ms` }}>
+      <SwipeRow onDelete={onDelete} label={deleteLabel}>
+      <div className={cx("flex items-stretch", current ? "bg-selected shadow-[inset_3px_0_0_var(--ar-ui-primary)]" : "bg-canvas")}>
       {onPick
         ? <button type="button" onClick={onPick} aria-current={current || undefined} className={main}>{body}</button>
         : <Link href={e.href} className={main}>{body}</Link>}
@@ -92,6 +166,8 @@ export function OpenRow({ e, busy, failed, onDone, onPick, current = false, leav
           {e.action}<Icon name="chevron-right" size={16} />
         </Link>
       ) : null}
+      </div>
+      </SwipeRow>
     </li>
   );
 }
