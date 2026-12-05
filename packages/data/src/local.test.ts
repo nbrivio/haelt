@@ -66,6 +66,38 @@ describe("Lager: Anschaffung und Nutzungsdauer", () => {
   });
 });
 
+describe("Stammdaten bearbeiten", () => {
+  it("ändert jedes Feld eines Objekts und nennt die Änderung in der Historie", async () => {
+    const a = val(await repo.createAsset(draft, care));
+    const patch = { name: a.name, category: a.category, locationId: a.locationId, serialNumber: null, manufacturer: null, notes: null, acquiredYear: null, lifespanYears: null };
+    const b = val(await repo.editAsset(a.id, a.version, { ...patch, manufacturer: " Alder + Eisenhut ", serialNumber: "AE-77", notes: "Prüfbuch im Geräteraum" }, care));
+    expect(b).toMatchObject({ manufacturer: "Alder + Eisenhut", serialNumber: "AE-77", notes: "Prüfbuch im Geräteraum", version: a.version + 1 });
+    expect((await repo.assetEvents(a.id)).some((e) => e.type === "edited" && e.summary === "Seriennummer: AE-77 · Hersteller: Alder + Eisenhut · Notiz geändert")).toBe(true);
+    const same = val(await repo.editAsset(b.id, b.version, { ...patch, manufacturer: "Alder + Eisenhut", serialNumber: "AE-77", notes: "Prüfbuch im Geräteraum" }, care));
+    expect(same.version).toBe(b.version);
+    const c = val(await repo.editAsset(b.id, b.version, { ...patch, name: "Barren neu", manufacturer: null, serialNumber: "AE-77", notes: "Prüfbuch im Geräteraum", locationId: "b04" }, care));
+    expect(c).toMatchObject({ name: "Barren neu", manufacturer: null, locationId: "b04" });
+    const ev = await repo.assetEvents(a.id);
+    expect(ev.some((e) => e.type === "moved")).toBe(true);
+    expect(ev.some((e) => e.summary === "Name: Barren neu · Hersteller entfernt")).toBe(true);
+    expect(await repo.editAsset(c.id, c.version, { ...patch, name: " " }, care)).toMatchObject({ ok: false, error: "validation" });
+    expect(await repo.editAsset(c.id, c.version, { ...patch, locationId: "gibt-es-nicht" }, care)).toMatchObject({ ok: false, error: "notFound" });
+    expect(await repo.editAsset(c.id, c.version, patch, clean)).toMatchObject({ ok: false, error: "forbidden" });
+  });
+  it("korrigiert einen laufenden Auftrag; nur die Leitung, nicht nach dem Abschluss", async () => {
+    const o = val(await repo.createOrder({ title: "Rasen mähen", locationId: "b04", assetId: null, priority: "normal", ownerId: null, dueAt: null, repeat: null }, lead));
+    const patch = { title: o.title, locationId: o.locationId, priority: o.priority, dueAt: o.dueAt };
+    expect(val(await repo.editOrder(o.id, o.version, patch, lead)).version).toBe(o.version);
+    const p = val(await repo.editOrder(o.id, o.version, { ...patch, title: "Rasen mähen und Kanten schneiden", priority: "high", dueAt: "2026-12-10T16:00:00.000Z" }, lead));
+    expect(p).toMatchObject({ title: "Rasen mähen und Kanten schneiden", priority: "high", dueAt: "2026-12-10T16:00:00.000Z", status: o.status });
+    expect((await repo.orderEvents(o.id)).some((e) => e.action === "edited" && e.note === "Titel: Rasen mähen und Kanten schneiden · Dringlichkeit: Hoch · Termin geändert")).toBe(true);
+    expect(await repo.editOrder(p.id, p.version, patch, care)).toMatchObject({ ok: false, error: "forbidden" });
+    expect(await repo.editOrder(p.id, o.version, patch, lead)).toMatchObject({ ok: false, error: "conflict" });
+    const done = val(await repo.transition(p.id, p.version, { type: "cancel", reason: "Schnee" }, [], lead));
+    expect(await repo.editOrder(done.id, done.version, patch, lead)).toMatchObject({ ok: false, error: "invalidTransition" });
+  });
+});
+
 describe("Art der Meldung", () => {
   it("speichert die Art und verlangt bei «Gefahr» die Gefahrenmeldung", async () => {
     const { issue, order } = val(await repo.createIssue({ locationId: "b04-gr", assetId: null, description: "Verschmutzt", hazard: false, kind: "dirty" }, [], clean));

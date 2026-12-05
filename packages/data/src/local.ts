@@ -1,7 +1,7 @@
 import { openDB, type IDBPDatabase, type IDBPTransaction } from "idb";
 import {
   Command as CommandSchema, execute, fail, idsFor, insertedIds, toSeason, touchedIds,
-  type Absence, type AbsenceDraft, type AreaEvent, type AreaEventDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
+  type Absence, type AbsenceDraft, type AreaEvent, type AreaEventDraft, type Asset, type AssetDraft, type AssetEvent, type AssetLife, type AssetPatch, type OrderPatch, type Attachment, type Command, type Condition, type Contact, type ContactDraft,
   type ControlPlan, type ControlPlanDraft, type ControlRun, type EntityKind, type EntityMap, type Issue, type IssueDraft, type Location, type LocationInput, type LocationPatch, type Member, type NewOrderDraft,
   type OrderAction, type OrderDraft, type OrderEvent, type Organization, type Repeat, type Result, type SiteDraft, type StockItem, type StockItemDraft, type StockMovement,
   type Store as EngineStore, type WorkOrder, type Write,
@@ -242,6 +242,12 @@ export class LocalRepository implements Repository {
   createAsset(draft: AssetDraft, actor: Member) { return this.run<Asset>(() => ({ type: "asset.create", draft, qrToken: newQrToken() }), actor); }
   assessAsset(assetId: string, expectedVersion: number, condition: Condition, note: string | null, actor: Member) {
     return this.run<Asset>(() => ({ type: "asset.assess", assetId, expectedVersion, condition, note }), actor);
+  }
+  editAsset(assetId: string, expectedVersion: number, patch: AssetPatch, actor: Member) {
+    return this.run<Asset>(() => ({ type: "asset.edit", assetId, expectedVersion, patch }), actor);
+  }
+  editOrder(orderId: string, expectedVersion: number, patch: OrderPatch, actor: Member) {
+    return this.run<WorkOrder>(() => ({ type: "order.edit", orderId, expectedVersion, patch }), actor);
   }
   setAssetLife(assetId: string, expectedVersion: number, life: AssetLife, actor: Member) {
     return this.run<Asset>(() => ({ type: "asset.life", assetId, expectedVersion, life }), actor);

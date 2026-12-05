@@ -190,6 +190,11 @@ body {
 .ar-popover[data-placement^="top"] { --ar-pop-y: 6px; }
 .ar-popover[data-entering] { animation: ar-popover 170ms var(--ar-easing) both; }
 .ar-popover[data-exiting] { animation: ar-popover 120ms var(--ar-easing) reverse both; }
+/* Erfolg (ADR 0040): Fläche kommt, Haken zeichnet sich, ein Ring läuft einmal nach aussen. Danach steht alles still. */
+@keyframes ar-success-fill { 0% { opacity: 0; transform: scale(0.55); } 65% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+@keyframes ar-success-ring { 0% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
+.ar-success-fill { animation: ar-success-fill 380ms var(--ar-easing) both; }
+.ar-success-ring { animation: ar-success-ring 700ms var(--ar-easing) 260ms both; }
 .ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
 .ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }

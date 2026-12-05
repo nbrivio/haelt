@@ -8,7 +8,7 @@ import { fmtDateTime, locationCode, locationPath } from "@/lib/format";
 import { preparePhoto } from "@/lib/photo";
 import { PhotoField } from "@/components/photo-field";
 import { BackLink, Button, Code, cx, Empty, Field, Icon, inputCls, LinkButton, Loading } from "@/components/ui";
-import { Reveal, Roll, Tick } from "@/components/motion";
+import { Erfolg, Reveal, Roll, Tick } from "@/components/motion";
 
 type Result = Exclude<ControlResultValue, "open">;
 type Answer = { result: Result; note: string; value?: string };
@@ -84,6 +84,7 @@ function Run() {
       const res = await repo.completeControl(plan.id, plan.version, results, me, { note: draft.note.trim() || null, minutes });
       if (!res.ok) { setError(res.message ?? "Nicht gespeichert."); return; }
       try { localStorage.removeItem(draftKey(id)); } catch { /* privat */ }
+      navigator.vibrate?.(30);
       setDone({ orders: res.value.orders, nextDueAt: (await repo.controlPlan(plan.id))?.nextDueAt ?? plan.nextDueAt, open: open.length });
       refresh();
     } catch {
@@ -94,11 +95,12 @@ function Run() {
   if (done) {
     return (
       <section className="flex min-h-[calc(100dvh-56px)] flex-col bg-stage px-5 pb-12 pt-6 text-stage-text md:min-h-[calc(100dvh-64px)] md:px-10">
-        <div className="my-auto max-w-3xl py-10 motion-safe:animate-[ar-rise_320ms_cubic-bezier(0.2,0,0,1)]">
-          <span className="ar-pop mb-7 grid h-16 w-16 place-items-center rounded-full bg-lime text-[#0A2724]"><Tick size={34} delay={220} /></span>
-          <p className="mb-6 flex items-center gap-3 text-[14.5px] text-stage-muted"><Code on>{locationCode(plan.locationId, locations)}</Code>Checkliste</p>
-          <h1 className="font-display text-[34px] font-normal leading-[1.04] tracking-[-0.03em] md:text-[46px]">Abgeschlossen <span className="font-light italic text-stage-dim">{plan.name}</span></h1>
-          <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 text-[14.5px]">
+        <div className="my-auto max-w-3xl py-10" role="status">
+          {/* Der Reihe nach: Zeichen, Ort, Titel, Fakten. Jede Zeile kommt einmal und steht dann still (ADR 0040). */}
+          <Erfolg className="mb-7" />
+          <p className="ar-in mb-6 flex items-center gap-3 text-[14.5px] text-stage-muted" style={{ animationDelay: "180ms" }}><Code on>{locationCode(plan.locationId, locations)}</Code>{plan.items.length ? "Checkliste" : "Arbeit"}</p>
+          <h1 className="ar-in font-display text-[34px] font-normal leading-[1.04] tracking-[-0.03em] md:text-[46px]" style={{ animationDelay: "260ms" }}>Abgeschlossen <span className="font-light italic text-stage-dim">{plan.name}</span></h1>
+          <dl className="ar-in mt-6 flex flex-wrap gap-x-10 gap-y-3 text-[14.5px]" style={{ animationDelay: "360ms" }}>
             <div><dt className="text-stage-dim">Nächste</dt><dd className="tnum mt-1 text-[16px]">{fmtDateTime(done.nextDueAt)}</dd></div>
             <div><dt className="text-stage-dim">Mängel</dt><dd className="tnum mt-1 text-[16px]">{done.orders.length || "Keine"}</dd></div>
             {done.open > 0 && <div><dt className="text-stage-dim">Nicht geprüft</dt><dd className="tnum mt-1 text-[16px]">{done.open} {done.open === 1 ? "Punkt" : "Punkte"}</dd></div>}

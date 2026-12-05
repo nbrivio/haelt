@@ -3,11 +3,13 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import QRCode from "qrcode";
-import { can, replacement, replacementLabel, type Asset, type Condition } from "@a-real/domain";
+import { can, replacement, replacementLabel, type Asset, type Condition, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { pushRecent, RECENT_ASSETS } from "@/lib/recent";
 import { fmtDate, fmtDateTime, locationCode, locationPath } from "@/lib/format";
 import { isTerminal } from "@/components/order-row";
+import { LocationPicker } from "@/components/location-select";
+import { ASSET_CATEGORIES } from "@/lib/categories";
 import { ConditionPicker } from "@/components/condition";
 import { BackLink, Button, Card, ConditionPill, cx, Empty, Facts, Field, Icon, inputCls, LinkButton, Loading, Notice, PageHeader, Section, StatusPill, Timeline } from "@/components/ui";
 
@@ -21,6 +23,7 @@ function AssetDetail() {
     return { asset, events, locations, orders: orders.filter((o) => o.assetId === id && !isTerminal(o)) };
   }, [id]);
   const [qr, setQr] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const token = data?.asset.qrToken;
   useEffect(() => { if (data?.asset) pushRecent(RECENT_ASSETS, data.asset.id); }, [data?.asset]);
   useEffect(() => {
@@ -73,6 +76,7 @@ function AssetDetail() {
           )}
 
           <Card>
+            {editing ? <Edit asset={asset} locations={locations} onClose={() => setEditing(false)} /> : <>
             <Facts items={[
               ["Inventar-ID", <span key="t" className="font-mono text-[14.5px]">{asset.assetTag}</span>],
               ["Kategorie", asset.category],
@@ -82,7 +86,9 @@ function AssetDetail() {
               ["Anschaffung", asset.acquiredYear != null ? <span key="y" className="tnum">{asset.acquiredYear}</span> : <span key="y" className="font-normal text-muted">Nicht erfasst</span>],
               ["Nutzungsdauer", asset.lifespanYears != null ? <span key="l" className="tnum">{asset.lifespanYears} Jahre{until ? ` · bis ${until}` : ""}</span> : <span key="l" className="font-normal text-muted">Nicht erfasst</span>],
             ]} />
-            {mayAssess && <Life key={asset.version} asset={asset} />}
+            {asset.notes && <p className="mt-5 whitespace-pre-line border-t border-line pt-4 text-[14.5px] leading-relaxed"><span className="mb-1 block text-[13.5px] font-medium text-muted">Notiz</span>{asset.notes}</p>}
+            {mayAssess && <Button variant="quiet" className="-ml-3 mt-3" onClick={() => setEditing(true)}><Icon name="edit" size={20} />Angaben bearbeiten</Button>}
+            </>}
           </Card>
         </div>
 
@@ -111,36 +117,49 @@ function AssetDetail() {
   );
 }
 
-/** Anschaffungsjahr und Nutzungsdauer: zwei Zahlen, beide freiwillig. Daraus ergibt sich «Ersatz nötig». */
-function Life({ asset }: { asset: Asset }) {
+/**
+ * Angaben bearbeiten: alles, was oben steht, lässt sich hier ändern. Der Zustand hat seine eigene Beurteilung,
+ * die Inventar-ID bleibt, weil sie auf dem Etikett steht.
+ */
+function Edit({ asset, locations, onClose }: { asset: Asset; locations: Location[]; onClose(): void }) {
   const { repo, me, refresh } = useApp();
-  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(asset.name);
+  const [category, setCategory] = useState(asset.category);
+  const [locationId, setLocationId] = useState(asset.locationId);
+  const [maker, setMaker] = useState(asset.manufacturer ?? "");
+  const [serial, setSerial] = useState(asset.serialNumber ?? "");
   const [year, setYear] = useState(asset.acquiredYear != null ? String(asset.acquiredYear) : "");
   const [span, setSpan] = useState(asset.lifespanYears != null ? String(asset.lifespanYears) : "");
+  const [notes, setNotes] = useState(asset.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const num = (v: string) => (v.trim() ? Number(v) : null);
   const save = async () => {
-    // Unverändert: einfach schliessen, nichts speichern
-    if (num(year) === (asset.acquiredYear ?? null) && num(span) === (asset.lifespanYears ?? null)) { setOpen(false); return; }
     setBusy(true); setError(null);
-    const res = await repo.setAssetLife(asset.id, asset.version, { acquiredYear: num(year), lifespanYears: num(span) }, me);
+    const res = await repo.editAsset(asset.id, asset.version, { name, category, locationId, serialNumber: serial.trim() || null, manufacturer: maker.trim() || null, notes: notes.trim() || null, acquiredYear: num(year), lifespanYears: num(span) }, me);
     setBusy(false);
-    if (res.ok) { setOpen(false); refresh(); } else setError(res.message ?? "Nicht gespeichert.");
+    if (res.ok) { onClose(); refresh(); } else setError(res.message ?? "Nicht gespeichert.");
   };
-  if (!open) {
-    return <Button variant="quiet" className="-ml-3 mt-3" onClick={() => setOpen(true)}><Icon name="edit" size={20} />{asset.acquiredYear != null || asset.lifespanYears != null ? "Anschaffung ändern" : "Anschaffung erfassen"}</Button>;
-  }
   return (
-    <form className="mt-5 border-t border-line pt-5 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+    <form className="motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <h2 className="mb-5 font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">Angaben bearbeiten</h2>
       {error && <Notice tone="danger">{error}</Notice>}
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Anschaffung (Jahr)"><input className={cx(inputCls, "tnum")} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={year} onChange={(e) => setYear(e.target.value)} placeholder="2016" autoFocus /></Field>
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Field label="Name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={160} autoFocus /></Field>
+        <Field label="Kategorie"><input className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)} required maxLength={80} list="ar-categories" /></Field>
+      </div>
+      <datalist id="ar-categories">{ASSET_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
+      <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Standort" />
+      <div className="grid gap-x-3 sm:grid-cols-2">
+        <Field label="Hersteller"><input className={inputCls} value={maker} onChange={(e) => setMaker(e.target.value)} maxLength={120} placeholder="z. B. Alder + Eisenhut" /></Field>
+        <Field label="Seriennummer"><input className={cx(inputCls, "font-mono")} value={serial} onChange={(e) => setSerial(e.target.value)} maxLength={120} /></Field>
+        <Field label="Anschaffung (Jahr)"><input className={cx(inputCls, "tnum")} inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={year} onChange={(e) => setYear(e.target.value)} placeholder="2016" /></Field>
         <Field label="Nutzungsdauer (Jahre)"><input className={cx(inputCls, "tnum")} inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={span} onChange={(e) => setSpan(e.target.value)} placeholder="10" /></Field>
       </div>
+      <Field label="Notiz" hint="Zum Beispiel wo das Prüfbuch liegt oder wer den Service macht."><textarea className={cx(inputCls, "min-h-24 py-3")} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={4000} /></Field>
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" type="submit" disabled={busy}>{busy ? "Speichert …" : "Speichern"}</Button>
-        <Button variant="quiet" onClick={() => setOpen(false)}>Abbrechen</Button>
+        <Button variant="primary" type="submit" disabled={busy || !name.trim() || !category.trim()}>{busy ? "Speichert …" : "Speichern"}</Button>
+        <Button variant="quiet" onClick={onClose}>Abbrechen</Button>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
 import { can } from "./permissions";
-import { AssetDraft, AssetLife, EXTERNAL_MEMBER_ID, IssueDraft, type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderEvent, type Organization, type WorkOrder } from "./schemas";
+import { AssetDraft, AssetLife, AssetPatch, OrderPatch, EXTERNAL_MEMBER_ID, IssueDraft, type Asset, type AssetEvent, type Issue, type Location, type Member, type OrderEvent, type Organization, type WorkOrder } from "./schemas";
 import { transitionOrder, type OrderAction, type TransitionError } from "./transitions";
-import { conditionLabel } from "./labels";
+import { conditionLabel, priorityLabel } from "./labels";
 import { checkResults, ControlPlanDraft, nextDue, nextOccurrence, scheduleDays, toSeason, type ControlPlan, type ControlRun } from "./controls";
 import { checkPlacement, LocationInput, LocationPatch, validateSiteDraft, type SiteProblem } from "./site";
 import { cleanAliases } from "./search";
@@ -259,6 +259,50 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       const next = update("asset", asset, { acquiredYear, lifespanYears });
       const summary = [acquiredYear !== null ? `Anschaffung ${acquiredYear}` : null, lifespanYears !== null ? `Nutzungsdauer ${lifespanYears} Jahre` : null].filter(Boolean).join(" · ") || "Anschaffung und Nutzungsdauer entfernt";
       assetEvent(asset.id, "edited", summary);
+      return done(next);
+    }
+
+    case "asset.edit": {
+      if (!allowed("asset.edit")) return fail("forbidden");
+      const parsed = AssetPatch.safeParse(cmd.patch);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const p = { ...parsed.data, serialNumber: parsed.data.serialNumber || null, manufacturer: parsed.data.manufacturer || null, notes: parsed.data.notes || null };
+      if (p.acquiredYear !== null && p.acquiredYear > new Date(at).getFullYear() + 1) return fail("validation", "Jahr liegt in der Zukunft");
+      const asset = await store.get("asset", cmd.assetId);
+      if (!asset) return fail("notFound");
+      if (asset.version !== cmd.expectedVersion) return fail("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+      const target = p.locationId !== asset.locationId ? await location(p.locationId) : null;
+      if (p.locationId !== asset.locationId && !target) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      // Die Historie nennt, was sich geändert hat, mit dem neuen Wert. Ein Umzug bekommt einen eigenen Eintrag.
+      const label: Record<Exclude<keyof typeof p, "locationId">, string> = { name: "Name", category: "Kategorie", serialNumber: "Seriennummer", manufacturer: "Hersteller", notes: "Notiz", acquiredYear: "Anschaffung", lifespanYears: "Nutzungsdauer" };
+      const changed = (Object.keys(label) as (keyof typeof label)[]).filter((k) => (asset[k] ?? null) !== p[k]);
+      if (!changed.length && !target) return done(asset);
+      const next = update("asset", asset, p);
+      if (target) assetEvent(asset.id, "moved", `Umgezogen nach ${target.name}`);
+      if (changed.length) assetEvent(asset.id, "edited", changed.map((k) => k === "notes" ? (p.notes ? "Notiz geändert" : "Notiz entfernt") : p[k] === null ? `${label[k]} entfernt` : `${label[k]}: ${p[k]}${k === "lifespanYears" ? " Jahre" : ""}`).join(" · "));
+      return done(next);
+    }
+
+    case "order.edit": {
+      if (!allowed("issue.triage")) return fail("forbidden");
+      const parsed = OrderPatch.safeParse(cmd.patch);
+      if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
+      const p = parsed.data;
+      const order = await store.get("order", cmd.orderId);
+      if (!order) return fail("notFound");
+      if (order.version !== cmd.expectedVersion) return fail("conflict", "Der Auftrag wurde inzwischen geändert.");
+      if (order.status === "completed" || order.status === "cancelled") return fail("invalidTransition");
+      const target = p.locationId !== order.locationId ? await location(p.locationId) : null;
+      if (p.locationId !== order.locationId && !target) return fail("notFound", "Diesen Ort gibt es nicht mehr");
+      const notes = [
+        p.title !== order.title ? `Titel: ${p.title}` : null,
+        target ? `Ort: ${target.name}` : null,
+        p.priority !== order.priority ? `Dringlichkeit: ${priorityLabel[p.priority]}` : null,
+        (p.dueAt ? new Date(p.dueAt).getTime() : null) !== (order.dueAt ? new Date(order.dueAt).getTime() : null) ? (p.dueAt ? "Termin geändert" : "Termin entfernt") : null,
+      ].filter(Boolean);
+      if (!notes.length) return done(order);
+      const next = update("order", order, p);
+      orderEvent(next, "edited", order.status, notes.join(" · "));
       return done(next);
     }
 

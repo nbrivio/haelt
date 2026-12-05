@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { AssetDraft, AssetLife, Condition, IssueDraft, Priority, Repeat } from "./schemas";
+import { AssetDraft, AssetLife, AssetPatch, Condition, OrderPatch, IssueDraft, Priority, Repeat } from "./schemas";
 import { ControlPlanDraft, ControlResultValue } from "./controls";
 import { LocationInput, LocationPatch, SiteDraft } from "./site";
 import { AbsenceDraft, AreaEventDraft, ContactDraft, StockItemDraft } from "./operations";
@@ -57,6 +57,8 @@ export const Command = z.discriminatedUnion("type", [
   z.object({ type: z.literal("asset.create"), draft: AssetDraft, qrToken: z.string().regex(/^[A-Za-z0-9]{16,64}$/) }),
   z.object({ type: z.literal("asset.assess"), assetId: id, expectedVersion: version, condition: Condition, note: z.string().max(2000).nullable() }),
   z.object({ type: z.literal("asset.life"), assetId: id, expectedVersion: version, life: AssetLife }),
+  z.object({ type: z.literal("asset.edit"), assetId: id, expectedVersion: version, patch: AssetPatch }),
+  z.object({ type: z.literal("order.edit"), orderId: id, expectedVersion: version, patch: OrderPatch }),
   z.object({ type: z.literal("photo.add"), photoId: id, mime: z.enum(["image/jpeg", "image/webp", "image/png"]), size: z.number().int().min(1).max(10_485_760) }),
   z.object({
     type: z.literal("issue.create"), draft: IssueDraft, photoIds: z.array(id).max(10),

@@ -1,5 +1,5 @@
 import type {
-  Absence, AbsenceDraft, AreaEvent, AreaEventDraft, Asset, AssetDraft, AssetEvent, AssetLife, Command, Condition, Contact, ContactDraft, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun,
+  Absence, AbsenceDraft, AreaEvent, AreaEventDraft, Asset, AssetDraft, AssetEvent, AssetLife, AssetPatch, Command, OrderPatch, Condition, Contact, ContactDraft, ControlPlan, ControlPlanDraft, ControlResultValue, ControlRun,
   EntityKind, Issue, LocationInput, LocationPatch, IssueDraft, Location, Member, NewOrderDraft, OrderAction, OrderDraft, OrderEvent, Organization, Repeat, Result, SiteDraft, StockItem, StockItemDraft,
   StockMovement, WorkOrder,
 } from "@a-real/domain";
@@ -66,6 +66,8 @@ export interface Repository {
   createAsset(draft: AssetDraft, actor: Member): Promise<Result<Asset>>;
   assetEvents(assetId: string): Promise<AssetEvent[]>;
   assessAsset(assetId: string, expectedVersion: number, condition: Condition, note: string | null, actor: Member): Promise<Result<Asset>>;
+  editAsset(assetId: string, expectedVersion: number, patch: AssetPatch, actor: Member): Promise<Result<Asset>>;
+  editOrder(orderId: string, expectedVersion: number, patch: OrderPatch, actor: Member): Promise<Result<WorkOrder>>;
   setAssetLife(assetId: string, expectedVersion: number, life: AssetLife, actor: Member): Promise<Result<Asset>>;
   issues(): Promise<Issue[]>;
   createIssue(draft: IssueDraft, photos: Blob[], actor: Member): Promise<Result<{ issue: Issue; order: WorkOrder | null }>>;

@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { actionLabel, availableActions, can, repeatLabel, statusLabel, transitionErrorLabel, type Contact, type Location, type OrderAction, type Repeat, type TransitionError } from "@a-real/domain";
+import { actionLabel, availableActions, can, DEFAULT_DAY_END, priorityLabel, repeatLabel, statusLabel, transitionErrorLabel, type Contact, type Priority, type WorkOrder, type Location, type OrderAction, type Repeat, type TransitionError } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, isOverdue, locationCode, locationPath } from "@/lib/format";
 import { preparePhoto } from "@/lib/photo";
-import { BackLink, Card, Empty, Facts, Icon, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
+import { BackLink, Button, Card, cx, Empty, Facts, Field, Icon, inputCls, Notice, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
 import { NextStep } from "./next-step";
+import { LocationPicker } from "./location-select";
+import { DateBox, TimeBox } from "./fields";
 
 /** Ein Auftrag: nächster Schritt, Fakten, Verlauf. Ganze Seite auf dem Handy, rechte Spalte ab Tablet. */
 export function OrderDetail({ id, embedded = false, hideLocation = false, bare = false }: { id: string; embedded?: boolean; hideLocation?: boolean; /** «Heute»: Titel, Ort und Fälligkeit stehen schon auf der Fläche. */ bare?: boolean }) {
@@ -19,6 +21,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
   }, [id]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   // Ab Tablet: beim Wechsel in der Liste nicht den Stand des vorherigen Auftrags zeigen.
   if (data === undefined || (data && data.order.id !== id)) return <Loading />;
@@ -28,6 +31,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
   const late = order.status !== "completed" && order.status !== "cancelled" && isOverdue(order.dueAt);
   // Nach dem Abschluss zurück zur Liste; welche Arbeit als nächste kommt, entscheidet der Hauswart (ADR 0025).
   const doneForMe = !embedded && (order.status === "review" || order.status === "completed");
+  const mayEdit = can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled";
   const name = (mid: string | null) => members.find((m) => m.id === mid)?.displayName ?? "Niemand";
 
   const run = async (action: OrderAction, files: File[] = []): Promise<boolean> => {
@@ -82,7 +86,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         </Link>
       )}
 
-      {(!bare || asset || order.blockedReason || order.completionSummary || order.evidencePhotoIds.length > 0) && <Card className="mb-10">
+      {editing && <Card className="mb-10"><EditOrder key={order.version} order={order} locations={locations} dayEnd={org.dayEnd ?? DEFAULT_DAY_END} onClose={() => setEditing(false)} /></Card>}
+      {!editing && (!bare || mayEdit || asset || order.blockedReason || order.completionSummary || order.evidencePhotoIds.length > 0) && <Card className="mb-10">
         <Facts items={bare ? (asset ? [["Objekt", <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link>]] : []) : [
           ["Verantwortlich", name(order.ownerId)],
           ["Fällig", <span key="d" className="tnum inline-flex items-center gap-2">{late && <LateDot />}{order.dueAt ? `${late ? "seit " : ""}${fmtDateTime(order.dueAt)}` : "Kein Termin"}</span>],
@@ -96,13 +101,14 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
           <RepeatLine repeat={order.repeat} editable={can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled"} onStop={() => void setRepeat(null)} />
         )}
         {order.evidencePhotoIds.length > 0 && <div className="mt-5 flex flex-wrap gap-2">{order.evidencePhotoIds.map((p) => <Photo key={p} id={p} alt="Nachweisfoto" />)}</div>}
+        {mayEdit && <Button variant="quiet" className={cx("-ml-3", bare && !asset ? "-my-2" : "mt-3")} onClick={() => setEditing(true)}><Icon name="edit" size={20} />Auftrag bearbeiten</Button>}
       </Card>}
 
       {(!bare || events.length > 0) && <Section title="Verlauf">
         <Timeline empty="Kein Verlauf."
           items={events.map((e) => ({
             id: e.id,
-            title: e.action === "created" ? "Erstellt" : actionLabel[e.action as OrderAction["type"]] ?? e.action,
+            title: e.action === "created" ? "Erstellt" : e.action === "edited" ? "Bearbeitet" : actionLabel[e.action as OrderAction["type"]] ?? e.action,
             meta: `${statusLabel[e.toStatus]} · ${name(e.actorId)} · ${fmtDateTime(e.createdAt)}`,
             note: e.note,
           }))} />
@@ -112,6 +118,55 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
 }
 
 /** Firmen im selben Gebäude zuerst, dann alle anderen. */
+/** Auftrag korrigieren (Leitung): was, wo, bis wann, wie dringend. Wer ihn macht, läuft über «Zuweisen». */
+function EditOrder({ order, locations, dayEnd, onClose }: { order: WorkOrder; locations: Location[]; dayEnd: string; onClose(): void }) {
+  const { repo, me, refresh } = useApp();
+  const local = (iso: string | null) => (iso ? `${new Date(iso).toLocaleDateString("sv-SE")}T${new Date(iso).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}` : "");
+  const [title, setTitle] = useState(order.title);
+  const [locationId, setLocationId] = useState(order.locationId);
+  const [priority, setPriority] = useState<Priority>(order.priority);
+  const [at, setAt] = useState(local(order.dueAt));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const chip = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-medium transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected");
+  const save = async () => {
+    setBusy(true); setError(null);
+    // Unveränderter Termin bleibt auf die Sekunde gleich, damit im Verlauf nichts Falsches steht
+    const dueAt = at === local(order.dueAt) ? order.dueAt : at ? new Date(at).toISOString() : null;
+    const res = await repo.editOrder(order.id, order.version, { title, locationId, priority, dueAt }, me);
+    setBusy(false);
+    if (res.ok) { onClose(); refresh(); } else setError(res.message ?? transitionErrorLabel[res.error as TransitionError] ?? "Nicht gespeichert.");
+  };
+  return (
+    <form className="motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (title.trim()) void save(); }}>
+      <h2 className="mb-5 font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">Auftrag bearbeiten</h2>
+      {error && <Notice tone="danger">{error}</Notice>}
+      <Field label="Was ist zu tun?"><input className={cx(inputCls, "text-[16px]")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus /></Field>
+      <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo?" />
+      <fieldset className="mb-5">
+        <legend className="mb-1.5 text-[13.5px] font-medium">Bis wann?</legend>
+        <div className="flex max-w-md flex-wrap items-center gap-2">
+          <DateBox ariaLabel="Datum" className="!mb-0 min-w-0 flex-[3]" value={at.slice(0, 10)} onChange={(d) => setAt(d ? `${d}T${at.slice(11, 16) || dayEnd}` : "")} />
+          <TimeBox ariaLabel="Zeit" className="!mb-0 min-w-0 flex-[2]" value={at.slice(11, 16)} onChange={(t) => at.slice(0, 10) && setAt(`${at.slice(0, 10)}T${t || dayEnd}`)} />
+          {at && <button type="button" className="min-h-10 rounded-full px-3 text-[13.5px] font-semibold text-muted hover:text-ink" onClick={() => setAt("")}>Ohne Termin</button>}
+        </div>
+      </fieldset>
+      <fieldset className="mb-6">
+        <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
+        <div className="flex flex-wrap gap-1.5">
+          {(["low", "normal", "high", "critical"] as const).map((p) => (
+            <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)} className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#0A2724]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" type="submit" disabled={busy || !title.trim()}>{busy ? "Speichert …" : "Speichern"}</Button>
+        <Button variant="quiet" onClick={onClose}>Abbrechen</Button>
+      </div>
+    </form>
+  );
+}
+
 export function sortContacts(contacts: Contact[], locationId: string, locations: Location[]): Contact[] {
   const chain = new Set<string>();
   let l = locations.find((x) => x.id === locationId);

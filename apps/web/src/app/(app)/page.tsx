@@ -9,7 +9,8 @@ import { useApp, useData } from "@/lib/app";
 import { arealElements, arealPlan } from "@/lib/areal";
 import { useWeather } from "@/lib/weather";
 import { buildOpen, GROUPS, type OpenEntry } from "@/lib/open";
-import { Hint } from "@/components/home/weather-hint";
+import { Insights } from "@/components/home/insights";
+import { buildInsights } from "@/lib/insights";
 import { Buehne, type StageSky } from "@/components/home/buehne";
 import { SkyGlyph, Wetter } from "@/components/home/wetter";
 import { Absprunge } from "@/components/home/absprunge";
@@ -61,9 +62,8 @@ function Start() {
 
   const date = new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const alerts = weather ? weatherAlerts(weather) : [];
-  const early = (a: (typeof alerts)[number]) => a.dayIndex === 0 && (a.kind === "snow" || a.kind === "frost") && now.getHours() < 10;
-  const hints = [...alerts].sort((a, b) => Number(early(b)) - Number(early(a)) || Number(b.severity === "danger") - Number(a.severity === "danger") || a.dayIndex - b.dayIndex);
   const lead = can(me.role, "issue.triage");
+  const insights = buildInsights({ entries, alerts, events: data.events, locations: data.locations, now, lead });
   const byRank = (a: OpenEntry, b: OpenEntry) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group) || a.sort - b.sort;
   // Für mich: was mir gehört, was niemandem gehört und heute fällig ist, Sofortiges; Leitung zusätzlich neue Meldungen
   const forMe = entries.filter((e) => e.key !== quick.done?.key && e.key !== wipe.hidden && (e.mine || e.free || e.group === "now" || (lead && e.kind === "issue")) && ["now", "new", "overdue", "today"].includes(e.group))
@@ -115,8 +115,6 @@ function Start() {
                 </ul>
               )}
             </div>
-          ) : hints[0] && !phone ? (
-            <div className="border-t border-stage-line pt-1"><Hint alert={hints[0]} more={hints.slice(1)} data={{ ...data, members }} /></div>
           ) : (
             <p className="border-t border-stage-line pt-3 text-[13.5px] text-stage-dim">Ziehen dreht das Areal. Ein Tipp auf ein Gebäude zeigt, was dort offen ist.</p>
           )}
@@ -160,9 +158,9 @@ function Start() {
               </p>
             )}
           </div>
+          <Insights items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />
         </div>
         {!phone && stageEl}
-        {phone && hints[0] && <div className="mx-auto max-w-6xl px-5 pb-3"><div className="border-t border-stage-line pt-1"><Hint alert={hints[0]} more={hints.slice(1)} data={{ ...data, members }} /></div></div>}
         {phone && <div className="pb-2" />}
       </section>
 

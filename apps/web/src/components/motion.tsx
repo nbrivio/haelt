@@ -18,6 +18,20 @@ export function Tick({ size = 16, draw = true, delay, className }: { size?: numb
   );
 }
 
+/**
+ * Erfolg nach getaner Arbeit: die Fläche kommt, der Haken zeichnet sich, ein Ring läuft einmal nach aussen.
+ * Bewusst klein gehalten; es soll sich gut anfühlen, nicht ablenken.
+ */
+export function Erfolg({ size = 64, className }: { size?: number; className?: string }) {
+  return (
+    <span className={cx("relative grid shrink-0 place-items-center text-[#0A2724]", className)} style={{ width: size, height: size }} aria-hidden>
+      <span className="ar-success-ring absolute inset-0 rounded-full border-2 border-lime" />
+      <span className="ar-success-fill absolute inset-0 rounded-full bg-lime" />
+      <Tick size={Math.round(size * 0.53)} delay={240} className="relative" />
+    </span>
+  );
+}
+
 /** Wartet auf den Server: ein ruhiger Ring an der Stelle des Hakens, damit nichts die Breite ändert. */
 export function Ring({ size = 16, className }: { size?: 16 | 20; className?: string }) {
   return (

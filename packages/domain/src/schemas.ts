@@ -134,6 +134,28 @@ export const AssetDraft = z.object({
 });
 export type AssetDraft = z.infer<typeof AssetDraft>;
 
+/** Stammdaten eines Objekts ändern: alles, was auf der Objektseite steht, ausser Zustand (eigene Beurteilung) und Inventar-ID. */
+export const AssetPatch = z.object({
+  name: z.string().trim().min(1, "Name fehlt").max(160),
+  category: z.string().trim().min(1, "Kategorie fehlt").max(80),
+  locationId: z.string().min(1, "Wähle einen Ort"),
+  serialNumber: z.string().trim().max(120).nullable(),
+  manufacturer: z.string().trim().max(120).nullable(),
+  notes: z.string().trim().max(4000).nullable(),
+  acquiredYear: AcquiredYear.nullable(),
+  lifespanYears: LifespanYears.nullable(),
+});
+export type AssetPatch = z.infer<typeof AssetPatch>;
+
+/** Einen laufenden Auftrag korrigieren: was, wo, wie dringend, bis wann. Wer ihn macht, läuft über «Zuweisen». */
+export const OrderPatch = z.object({
+  title: z.string().trim().min(1, "Titel fehlt").max(200),
+  locationId: z.string().min(1, "Wähle einen Ort"),
+  priority: Priority,
+  dueAt: z.string().datetime().nullable(),
+});
+export type OrderPatch = z.infer<typeof OrderPatch>;
+
 export const AssetEvent = Base.extend({
   assetId: z.string(),
   type: z.enum(["created", "moved", "conditionChanged", "issueReported", "orderCompleted", "edited", "retired"]),
