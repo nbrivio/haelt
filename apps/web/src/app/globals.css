@@ -171,6 +171,19 @@ body {
 .ar-leave { animation: ar-leave 320ms var(--ar-easing) forwards; overflow: hidden; pointer-events: none; }
 .ar-pop { animation: ar-pop 260ms var(--ar-easing) both; }
 .ar-toast { animation: ar-toast 240ms var(--ar-easing) both, ar-out 260ms var(--ar-easing) 4.7s forwards; }
+/* Bericht (ADR 0034): Zeichnungen bauen sich einmal auf, von links nach rechts, und stehen dann still */
+@keyframes ar-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes ar-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes ar-dot { 0% { opacity: 0; transform: scale(0.2); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: none; } }
+@keyframes ar-wipe { from { clip-path: inset(-12px 100% -12px 0); } to { clip-path: inset(-12px -12px -12px 0); } }
+@keyframes ar-ping { 0% { transform: scale(1); opacity: 0.5; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+.ar-grow-y { transform-origin: bottom; animation: ar-grow-y 420ms var(--ar-easing) both; }
+.ar-grow-x { transform-origin: left; animation: ar-grow-x 520ms var(--ar-easing) both; }
+.ar-dot { animation: ar-dot 280ms var(--ar-easing) both; }
+.ar-wipe { animation: ar-wipe 780ms var(--ar-easing) 120ms both; }
+.ar-ping { animation: ar-ping 2.4s var(--ar-easing) 1s infinite; }
+/* Fläche unter der Linie in Punktoptik: Punkte bleiben rund, egal wie breit die Zeichnung ist */
+.ar-dotfill { background-image: radial-gradient(circle, currentColor 1px, transparent 1.4px); background-size: 7px 7px; background-position: 0 100%; opacity: 0.42; }
 /* Wechsel Hell/Dunkel: Farben gleiten statt zu springen (nur während des Wechsels) */
 .ar-theme-switch, .ar-theme-switch *, .ar-theme-switch *::before, .ar-theme-switch *::after {
   transition: background-color 280ms var(--ar-easing), color 280ms var(--ar-easing), border-color 280ms var(--ar-easing), fill 280ms var(--ar-easing) !important;
