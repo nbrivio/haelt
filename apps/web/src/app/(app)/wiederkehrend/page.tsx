@@ -7,6 +7,7 @@ import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
 import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
+import { Action } from "@/components/action";
 
 type View = "liste" | "jahr" | "pflichten";
 const MONTH = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -34,7 +35,7 @@ function Recurring() {
     <>
       <PageHeader title="Wiederkehrend">
         <Segmented label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"], ["pflichten", "Pflichten"]]} />
-        {canPlan && <LinkButton href="/wiederkehrend/neu" variant="primary"><Icon name="plus" size={20} />Erfassen</LinkButton>}
+        {canPlan && <Action icon="plus" label="Wiederkehrende Arbeit erfassen" href="/wiederkehrend/neu" />}
       </PageHeader>
 
       {data.plans.length === 0 && view !== "pflichten" ? (

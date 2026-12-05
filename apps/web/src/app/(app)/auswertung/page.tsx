@@ -8,7 +8,8 @@ import { useApp } from "@/lib/app";
 import { fmtDateTime } from "@/lib/format";
 import { shiftMonth, thisMonth, useDashboard, validMonth } from "@/components/report";
 import { Anteile, CountUp, GrowBar, MiniUse, Takt, TrendBars, Verlauf } from "@/components/charts";
-import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section } from "@/components/ui";
+import { cx, Empty, Icon, listCls, Loading, PageHeader, Section } from "@/components/ui";
+import { Action } from "@/components/action";
 
 /**
  * Auswertung für die Leitung (ADR 0023): ein Monat auf einer Seite. Jede Zahl führt zur Liste dahinter.
@@ -39,7 +40,7 @@ function Auswertung() {
         {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
           : <span className="grid h-9 w-9 place-items-center text-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
       </span>}>
-        <LinkButton href={`/auswertung/rapport?m=${month}`} variant="primary"><Icon name="export" size={20} />Monatsrapport</LinkButton>
+        <Action icon="export" label="Monatsrapport als Dokument" href={`/auswertung/rapport?m=${month}`} />
       </PageHeader>
 
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">

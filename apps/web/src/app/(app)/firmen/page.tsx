@@ -5,6 +5,7 @@ import { useApp, useData } from "@/lib/app";
 import { Sheet } from "@/components/sheet";
 import { ArealTabs } from "@/components/section-tabs";
 import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader } from "@/components/ui";
+import { Action } from "@/components/action";
 
 /**
  * Fachfirmen (ADR 0021): wen man anruft, wenn die Heizung steht. Pro Firma die Gebäude, für die sie zuständig ist;
@@ -22,7 +23,7 @@ export default function FirmenPage() {
     <>
       <ArealTabs current="firmen" />
       <PageHeader title="Firmen" eyebrow="Fachfirmen und Ansprechpersonen">
-        {may && <Button variant="primary" onClick={() => setEditing("neu")}><Icon name="plus" size={20} />Firma erfassen</Button>}
+        {may && <Action icon="plus" label="Firma erfassen" onClick={() => setEditing("neu")} />}
       </PageHeader>
       {data.contacts.length === 0 ? (
         <Empty title="Noch keine Firmen" shape="02-corner" action={may && <Button variant="primary" onClick={() => setEditing("neu")}>Erste Firma erfassen</Button>}>

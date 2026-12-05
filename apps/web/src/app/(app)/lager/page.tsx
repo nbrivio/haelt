@@ -7,6 +7,7 @@ import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { LocationPicker } from "@/components/location-select";
 import { Sheet } from "@/components/sheet";
 import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader, Section } from "@/components/ui";
+import { Action } from "@/components/action";
 import { Roll, useFlip } from "@/components/motion";
 
 /**
@@ -44,7 +45,7 @@ export default function LagerPage() {
     <>
       <ArealTabs current="lager" />
       <PageHeader title="Lager" eyebrow="Verbrauchsmaterial">
-        {mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}><Icon name="plus" size={20} />Material erfassen</Button>}
+        {mayEdit && <Action icon="plus" label="Material erfassen" onClick={() => setOpen("neu")} />}
       </PageHeader>
       {data.items.length === 0 ? (
         <Empty title="Noch kein Material" shape="07-zone" action={mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}>Erstes Material erfassen</Button>}>

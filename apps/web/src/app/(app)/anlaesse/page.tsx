@@ -7,7 +7,8 @@ import { dayKey, dayLabel, EventLine, EventSheet } from "@/components/anlaesse";
 import { UndoToast, useUndoDelete } from "@/components/open-list";
 import { ArealTabs } from "@/components/section-tabs";
 import { SwipeRow } from "@/components/swipe";
-import { Button, Empty, Icon, Loading, PageHeader } from "@/components/ui";
+import { Empty, Loading, PageHeader } from "@/components/ui";
+import { Action } from "@/components/action";
 import { useFlip } from "@/components/motion";
 
 /**
@@ -44,7 +45,7 @@ function Anlaesse() {
     <>
       <ArealTabs current="anlaesse" />
       <PageHeader title="Anlässe" eyebrow="Belegung auf dem Areal">
-        {may && <Button variant="primary" onClick={() => router.replace("/anlaesse?neu=1", { scroll: false })}><Icon name="plus" size={20} />Anlass</Button>}
+        {may && <Action icon="plus" label="Anlass erfassen" onClick={() => router.replace("/anlaesse?neu=1", { scroll: false })} />}
       </PageHeader>
       <div ref={flip} className="relative">
       {list.length === 0 ? (

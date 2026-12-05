@@ -7,6 +7,7 @@ import { can, replacement, replacementLabel, type Asset } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { locationCode, locationPath } from "@/lib/format";
 import { BackLink, ConditionPill, Count, cx, Empty, Icon, inputCls, LinkButton, listCls, Loading, PageHeader, Segmented } from "@/components/ui";
+import { Action } from "@/components/action";
 import { useFlip } from "@/components/motion";
 
 type View = "alle" | "ersatz" | "offen" | "gut";
@@ -52,7 +53,7 @@ function Inventory() {
       {!place && <ArealTabs current="inventar" />}
       {place && <BackLink href={`/areal?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
       <PageHeader title={place ? `Inventar · ${place.name}` : "Inventar"} eyebrow={place ? <span className="font-mono text-[12.5px]">{place.code}</span> : "Geräte, Mobiliar, Maschinen"}>
-        {mayCreate && <LinkButton href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} variant="primary"><Icon name="plus" size={20} />Objekt erfassen</LinkButton>}
+        {mayCreate && <Action icon="plus" label="Objekt erfassen" href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} />}
       </PageHeader>
 
       {data.assets.length > 0 && (

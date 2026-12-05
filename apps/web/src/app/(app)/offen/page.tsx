@@ -12,6 +12,7 @@ import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/c
 import { OpenDetail } from "@/components/open-detail";
 import { OrderDetail } from "@/components/order-detail";
 import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
+import { Action } from "@/components/action";
 import { Roll, useFlip } from "@/components/motion";
 
 type Who = "all" | "mine";
@@ -73,8 +74,8 @@ function Offen() {
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <h1 key={mode} className="ar-in font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">{mode === "offen" ? "Offen" : "Erledigt"}</h1>
           <div className="flex flex-wrap items-center gap-2">
-            {lead && <Link href="/auftraege/neu" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[14.5px] font-semibold text-[#0A2724] transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95"><Icon name="plus" size={20} />Auftrag</Link>}
-            <Link href="/wiederkehrend" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[14.5px] font-semibold transition-colors hover:bg-stage-2"><Icon name="sync" size={20} />Wiederkehrend</Link>
+            {lead && <Action icon="plus" tone="lime" label="Auftrag erfassen" href="/auftraege/neu" />}
+            <Action icon="sync" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

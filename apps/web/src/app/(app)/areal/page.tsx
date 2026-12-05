@@ -7,6 +7,7 @@ import { useApp, useData } from "@/lib/app";
 import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
 import { cx, Empty, Icon, LinkButton, Loading, PageHeader, type IconName } from "@/components/ui";
+import { Action } from "@/components/action";
 import { AliasSheet } from "@/components/aliases";
 import { DEMO_WEATHER_POINT, sunPosition } from "@a-real/data";
 import { Buehne } from "@/components/home/buehne";
@@ -70,7 +71,7 @@ function Areal() {
       <ArealTabs current="orte" />
       <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></span> : undefined}>
         {mayConfigure && !roots.length && <LinkButton href="/areal/einrichten" variant="primary"><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
-        {roots.length > 0 && can(me.role, "location.edit") && <LinkButton href="/areal/verwalten" variant="quiet"><Icon name="edit" size={20} />Orte bearbeiten</LinkButton>}
+        {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="quiet" label="Orte bearbeiten" href="/areal/verwalten" />}
       </PageHeader>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
