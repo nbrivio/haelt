@@ -12,6 +12,7 @@ import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/c
 import { OpenDetail } from "@/components/open-detail";
 import { OrderDetail } from "@/components/order-detail";
 import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
+import { Roll, useFlip } from "@/components/motion";
 
 type Who = "all" | "mine";
 type Mode = "offen" | "erledigt";
@@ -37,6 +38,7 @@ function Offen() {
   const quick = useQuickDone(data);
   const wipe = useDeleteEntry(data);
   const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me) : []), [data, members, me]);
+  const flip = useFlip<HTMLDivElement>();
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
 
@@ -66,7 +68,7 @@ function Offen() {
       <div className="mx-auto max-w-6xl">
         <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">{mode === "offen" ? "Offen" : "Erledigt"}</h1>
+          <h1 key={mode} className="ar-in font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">{mode === "offen" ? "Offen" : "Erledigt"}</h1>
           <div className="flex flex-wrap items-center gap-2">
             {lead && <Link href="/auftraege/neu" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[14.5px] font-semibold text-[#0A2724] transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95"><Icon name="plus" size={20} />Auftrag</Link>}
             <Link href="/wiederkehrend" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[14.5px] font-semibold transition-colors hover:bg-stage-2"><Icon name="sync" size={20} />Wiederkehrend</Link>
@@ -74,12 +76,12 @@ function Offen() {
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <Segmented tone="stage" label="Offen oder erledigt" value={mode}
-            options={[["offen", <>Offen<span className="tnum opacity-70">{pending}</span></>], ["erledigt", "Erledigt"]]}
+            options={[["offen", <>Offen<Roll value={pending} className="tnum opacity-70" /></>], ["erledigt", "Erledigt"]]}
             hrefFor={(m) => (m === "erledigt" ? "/offen?ansicht=erledigt" : "/offen")} />
           {mode === "offen" && (
             <p className="tnum text-[14.5px] text-stage-muted">
-              {count("overdue") > 0 ? <span className="text-stage-text">{count("overdue")} überfällig</span> : "nichts überfällig"}
-              {count("new") > 0 && <> · {count("new")} neu gemeldet</>}
+              {count("overdue") > 0 ? <span className="text-stage-text"><Roll value={count("overdue")} /> überfällig</span> : <span key="none" className="ar-in inline-block">nichts überfällig</span>}
+              {count("new") > 0 && <> · <Roll value={count("new")} /> neu gemeldet</>}
             </p>
           )}
         </div>
@@ -105,8 +107,8 @@ function Offen() {
     if (!rows.length) return null;
     return (
       <section key={g} aria-labelledby={`g-${g}`} className="mb-6">
-        <h2 id={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" || g === "overdue" ? "text-danger" : "text-muted")}>
-          {groupLabel[g]}<span className="tnum font-normal normal-case tracking-normal">{rows.length}</span>
+        <h2 id={`g-${g}`} data-flip={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" || g === "overdue" ? "text-danger" : "text-muted")}>
+          {groupLabel[g]}<Roll value={rows.length} className="tnum font-normal normal-case tracking-normal" />
         </h2>
         <ul className="border-t border-line">
           {rows.map((e, i) => (
@@ -138,14 +140,14 @@ function Offen() {
       </div>
       {split ? (
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-8 lg:gap-8">
-          <div className="min-w-0">{list}</div>
+          <div ref={flip} className="relative min-w-0">{list}</div>
           <section aria-label="Gewählt" className="sticky top-[8.5rem] min-w-0 md:max-h-[calc(100dvh-9.5rem)] md:overflow-auto md:overscroll-contain md:pb-10 [scrollbar-width:thin]">
             <OpenDetail entry={picked} issues={data.issues} plans={data.plans} locations={data.locations} busy={!!quick.busy}
               onQuick={(e) => void quick.quickDone(e)} onDone={() => go({ sel: null })} />
           </section>
         </div>
       ) : (
-        <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8">{list}</div>
+        <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8"><div ref={flip} className="relative">{list}</div></div>
       )}
       {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
     </>

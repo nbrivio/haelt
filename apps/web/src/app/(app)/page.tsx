@@ -16,6 +16,7 @@ import { Absprunge } from "@/components/home/absprunge";
 import { EventsPeek } from "@/components/anlaesse";
 import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
 import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
+import { Roll, useFlip } from "@/components/motion";
 
 /**
  * «Start» (ADR 0028): das Areal als Bühne mit dem Wetter von jetzt, darunter was für mich offen ist,
@@ -51,6 +52,7 @@ function Start() {
   const split = useSplit();
   const phone = !useMedia("(min-width: 640px)");
   const router = useRouter();
+  const flip = useFlip<HTMLUListElement>();
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   if (!site) {
@@ -125,12 +127,12 @@ function Start() {
         <section aria-labelledby="fuer-dich-h" className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 px-1">
             <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen
-              {doneToday > 0 && <Link href="/offen?ansicht=erledigt" key={doneToday} className="ar-pop ml-3 inline-flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 align-middle text-[12px] font-semibold normal-case tracking-normal text-ink"><Icon name="check" size={16} />heute {doneToday} erledigt</Link>}
+              {doneToday > 0 && <Link href="/offen?ansicht=erledigt" className="ar-pop ml-3 inline-flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 align-middle text-[12px] font-semibold normal-case tracking-normal text-ink"><Icon name="check" size={16} />heute <Roll value={doneToday} className="tnum" /> erledigt</Link>}
             </h2>
-            <Link href="/offen" className="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold hover:underline">Alle offen · {total}<Icon name="chevron-right" size={16} /></Link>
+            <Link href="/offen" className="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold hover:underline">Alle offen · <Roll value={total} className="tnum" /><Icon name="chevron-right" size={16} /></Link>
           </div>
           {forMe.length ? (
-            <ul className="mt-1 border-t border-line">
+            <ul ref={flip} className="relative mt-1 border-t border-line">
               {forMe.slice(0, 6).map((e, i) => <OpenRow key={e.key} e={e} i={i} busy={quick.busy === e.key} failed={quick.failed === e.key} leaving={quick.leaving === e.key} onDone={() => void quick.quickDone(e)}
                 onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} onDelete={wipe.deletable(e) ? () => wipe.del(e) : undefined} />)}
             </ul>
@@ -151,9 +153,9 @@ function Start() {
               <h1 className="mt-2 truncate pb-[0.12em] font-display text-[34px] font-normal leading-[1.08] tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
             </div>
             {weather && (
-              <p className="flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
-                <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" />
-                <span className="tnum font-display text-[40px] leading-none tracking-[-0.03em]">{Math.round(weather.now.temp)}°</span>
+              <p className="ar-in flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
+                <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" live />
+                <span className="tnum font-display text-[40px] leading-none tracking-[-0.03em]"><Roll value={Math.round(weather.now.temp)} />°</span>
                 <span className="text-[13.5px] leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
               </p>
             )}

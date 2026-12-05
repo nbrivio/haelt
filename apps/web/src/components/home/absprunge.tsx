@@ -40,7 +40,7 @@ export function Absprunge({ site }: { site: Location }) {
   const [editing, setEditing] = useState(false);
   const team = site.links ?? [];
   const internal = mine.internal.map((k) => INTERNAL.find((i) => i.key === k)).filter((x): x is (typeof INTERNAL)[number] => !!x);
-  const tile = "group flex min-h-[4.5rem] min-w-0 items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors duration-[120ms] hover:border-primary";
+  const tile = "group flex min-h-[4.5rem] min-w-0 items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-colors duration-[120ms] hover:border-primary active:scale-[0.98] [transition-property:border-color,transform]";
   return (
     <section aria-labelledby="absprunge-h">
       <div className="flex items-baseline justify-between gap-3">
@@ -51,7 +51,7 @@ export function Absprunge({ site }: { site: Location }) {
         {internal.map((i) => (
           <li key={i.key}>
             <Link href={i.href} className={tile}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-ground text-lime"><Icon name={i.icon} size={20} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-ground text-lime transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:-translate-y-0.5"><Icon name={i.icon} size={20} /></span>
               <span className="min-w-0 truncate text-[14.5px] font-semibold">{i.label}</span>
             </Link>
           </li>
@@ -59,7 +59,7 @@ export function Absprunge({ site }: { site: Location }) {
         {[...team.map((l) => ({ ...l, team: true })), ...mine.external.map((l) => ({ ...l, team: false }))].map((l) => (
           <li key={`${l.team ? "t" : "m"}-${l.url}`}>
             <a href={l.url} target="_blank" rel="noopener noreferrer" className={tile}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-line text-ink"><Icon name="arrow-right" size={20} className="-rotate-45" /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md border border-line text-ink"><Icon name="arrow-right" size={20} className="-rotate-45 transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
               <span className="min-w-0">
                 <span className="block truncate text-[14.5px] font-semibold">{l.title}</span>
                 <span className="block truncate font-mono text-[11.5px] text-muted">{host(l.url)}{l.team ? " · Team" : ""}</span>
