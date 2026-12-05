@@ -121,6 +121,8 @@ function Life({ asset }: { asset: Asset }) {
   const [busy, setBusy] = useState(false);
   const num = (v: string) => (v.trim() ? Number(v) : null);
   const save = async () => {
+    // Unverändert: einfach schliessen, nichts speichern
+    if (num(year) === (asset.acquiredYear ?? null) && num(span) === (asset.lifespanYears ?? null)) { setOpen(false); return; }
     setBusy(true); setError(null);
     const res = await repo.setAssetLife(asset.id, asset.version, { acquiredYear: num(year), lifespanYears: num(span) }, me);
     setBusy(false);

@@ -102,7 +102,9 @@ function Areal() {
                       {aka(b) && <p className="mt-0.5 truncate text-[13.5px] font-medium">{aka(b)}</p>}
                       {detail && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{detail}</p>}
                     </div>
-                    <span className={cx("tnum shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-semibold", s0.o ? "bg-surface-2 text-ink" : "text-muted")}>{s0.o} offen</span>
+                    {s0.o > 0
+                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className="group tnum inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-surface-2 py-1 pl-3 pr-2 text-[12.5px] font-semibold text-ink transition-[background-color,transform] duration-[160ms] hover:bg-primary hover:text-on-primary active:scale-95">{s0.o} offen<Icon name="chevron-right" size={16} className="transition-transform duration-[120ms] group-hover:translate-x-0.5" /></Link>
+                      : <span className="tnum shrink-0 px-2.5 py-1 text-[12.5px] font-semibold text-muted">0 offen</span>}
                     {editBtn(b)}
                   </div>
                   <div className="flex flex-wrap gap-2 px-4 pb-4">
@@ -121,8 +123,8 @@ function Areal() {
                                 <span className="block truncate font-medium">{r.name}</span>
                                 {aka(r) && <span className="block truncate text-[12.5px] text-muted">{aka(r)}</span>}
                               </span>
-                              {sr.o > 0 && <span className="tnum shrink-0 text-[12.5px] font-semibold text-warning">{sr.o} offen</span>}
                             </Link>
+                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className="tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12.5px] font-semibold text-warning transition-colors duration-[120ms] hover:bg-selected">{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
                             {editBtn(r)}
                           </li>
                         );

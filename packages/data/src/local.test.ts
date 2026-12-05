@@ -49,6 +49,13 @@ describe("Lager: Anschaffung und Nutzungsdauer", () => {
     expect((await repo.assetEvents(a.id)).some((e) => e.type === "edited" && e.summary === "Anschaffung 2018")).toBe(true);
     expect((await repo.outbox()).some((o) => o.entityId === a.id && o.kind.endsWith("life"))).toBe(true);
   });
+  it("schreibt nichts in die Historie, wenn sich nichts geändert hat", async () => {
+    const a = val(await repo.createAsset({ ...draft, acquiredYear: 2010, lifespanYears: null }, care));
+    const before = (await repo.assetEvents(a.id)).length;
+    const same = val(await repo.setAssetLife(a.id, a.version, { acquiredYear: 2010, lifespanYears: null }, care));
+    expect(same.version).toBe(a.version);
+    expect((await repo.assetEvents(a.id)).length).toBe(before);
+  });
   it("prüft Werte, Version und Recht", async () => {
     const a = val(await repo.createAsset(draft, care));
     expect(a.acquiredYear).toBeNull();

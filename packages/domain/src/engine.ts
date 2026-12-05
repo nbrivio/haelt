@@ -254,6 +254,8 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       const asset = await store.get("asset", cmd.assetId);
       if (!asset) return fail("notFound");
       if (asset.version !== cmd.expectedVersion) return fail("conflict", "Das Objekt wurde inzwischen geändert. Bitte neu laden.");
+      // Nichts geändert: kein neuer Stand und kein Eintrag in der Historie
+      if ((asset.acquiredYear ?? null) === acquiredYear && (asset.lifespanYears ?? null) === lifespanYears) return done(asset);
       const next = update("asset", asset, { acquiredYear, lifespanYears });
       const summary = [acquiredYear !== null ? `Anschaffung ${acquiredYear}` : null, lifespanYears !== null ? `Nutzungsdauer ${lifespanYears} Jahre` : null].filter(Boolean).join(" · ") || "Anschaffung und Nutzungsdauer entfernt";
       assetEvent(asset.id, "edited", summary);

@@ -32,7 +32,10 @@ function Offen() {
     return { locations, orders, issues, assets, plans, contacts, stock, absences, runs };
   });
   const mode: Mode = params.get("ansicht") === "erledigt" ? "erledigt" : "offen";
-  const [who, setWho] = usePersisted<Who>("offen.wer", "all");
+  const [savedWho, setSavedWho] = usePersisted<Who>("offen.wer", "all");
+  // Vom Areal her (?wer=alle) zählt die ganze Arbeit am Ort, auch wenn sonst «Meine» gewählt ist; die Wahl selbst bleibt
+  const allForced = params.get("wer") === "alle";
+  const who: Who = allForced ? "all" : savedWho;
   const [place, setPlace] = useState<string | null>(params.get("ort"));
   const [danger, setDanger] = useState(false);
   const quick = useQuickDone(data);
@@ -126,7 +129,7 @@ function Offen() {
       {header}
       <div className="sticky top-14 z-20 border-b border-line bg-canvas/95 backdrop-blur md:top-16 print:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-2 overflow-x-auto px-4 py-2.5 md:px-10 [&::-webkit-scrollbar]:hidden">
-          <Segmented size="sm" label="Wessen Arbeit" value={who} onChange={setWho} options={[["all", "Alle"], ["mine", "Meine"]]} />
+          <Segmented size="sm" label="Wessen Arbeit" value={who} onChange={(v) => { setSavedWho(v); if (allForced) go({ wer: null }); }} options={[["all", "Alle"], ["mine", "Meine"]]} />
           <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
           <button type="button" aria-pressed={!place} onClick={() => setPlace(null)} className={chip(!place)}>Alle Orte</button>
           {tops.map((t) => (
