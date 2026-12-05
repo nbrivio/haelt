@@ -7,6 +7,7 @@ import { AddressSearch } from "@/components/onboarding/address-search";
 import { AliasSheet } from "@/components/aliases";
 import { Sheet } from "@/components/sheet";
 import { BackLink, Button, cx, Empty, Field, Icon, inputCls, LinkButton, Loading, Notice, PageHeader, Section, type IconName } from "@/components/ui";
+import { SelectBox } from "@/components/fields";
 
 const typeLabel: Record<Location["type"], string> = { site: "Areal", building: "Gebäude", zone: "Aussenzone", floor: "Stockwerk", room: "Raum oder Platz" };
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
@@ -276,11 +277,7 @@ function LocationSheet({ editing, all, onClose }: { editing: NonNullable<Editing
           placeholder={type === "building" ? "z. B. Pavillon" : type === "zone" ? "z. B. Pausenplatz" : "z. B. Zimmer 104, Werkraum, Velounterstand"} /></Field>
         <Field label="Code" hint="kurz, eindeutig, steht auf Etiketten und im Plan"><input className={cx(inputCls, "font-mono")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} /></Field>
         {type === "room" && loc && parents.length > 1 && (
-          <Field label="Liegt in">
-            <select className={inputCls} value={parentId} onChange={(e) => setParentId(e.target.value)}>
-              {parents.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
-            </select>
-          </Field>
+          <SelectBox label="Liegt in" value={parentId} onChange={setParentId} options={parents.map((p) => ({ id: p.id, label: p.name, code: p.code }))} />
         )}
         {placed && (
           <div className="mb-5">

@@ -11,6 +11,7 @@ import { isTerminal } from "@/components/order-row";
 import { initials } from "@/components/shell";
 import { FeedbackSheet } from "@/components/feedback";
 import { Button, Card, cx, Icon, listCls, Notice, PageHeader, Section } from "@/components/ui";
+import { DateBox } from "@/components/fields";
 import { Sheet } from "@/components/sheet";
 import { fmtDate } from "@/lib/format";
 import { isAbsent, type Absence } from "@a-real/domain";
@@ -286,7 +287,7 @@ function AbsenceSheet({ onClose }: { onClose(): void }) {
             <div className="mb-3 flex flex-wrap gap-1.5">
               {([["week", "Bis Freitag"], ["1w", "1 Woche"], ["2w", "2 Wochen"], ["custom", "Datum"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={span === k} className={chip(span === k)} onClick={() => setSpan(k)}>{l}</button>)}
             </div>
-            {span === "custom" && <input type="date" className="mb-3 block min-h-12 rounded-md border border-control bg-surface px-3" value={until} onChange={(e) => setUntil(e.target.value)} aria-label="Bis" />}
+            {span === "custom" && <DateBox ariaLabel="Bis" className="!mb-3 w-48" value={until} onChange={setUntil} min={new Date().toLocaleDateString("sv-SE")} />}
             <input className="mb-2 block min-h-12 w-full rounded-md border border-control bg-surface px-3" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Notiz, freiwillig (z. B. Ferien)" />
             <p className="text-[12.5px] text-muted">Offene Aufträge gehen jetzt an die Vertretung. Nach der Rückkehr bleiben sie dort; bei Bedarf neu zuweisen.</p>
           </>

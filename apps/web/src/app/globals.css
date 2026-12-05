@@ -184,6 +184,12 @@ body {
 @keyframes ar-scan { 0%, 100% { transform: translateY(0); opacity: 0.25; } 50% { transform: translateY(var(--ar-scan, 180px)); opacity: 0.9; } }
 .ar-scan { animation: ar-scan 2.6s ease-in-out infinite; }
 .ar-grow-down { transform-origin: top; animation: ar-grow-y 520ms var(--ar-easing) 120ms both; }
+/* Aufklappfelder (ADR 0036): gehen vom Feld aus auf und auf demselben Weg zu */
+@keyframes ar-popover { from { opacity: 0; transform: translateY(var(--ar-pop-y, -6px)) scale(0.98); } to { opacity: 1; transform: none; } }
+.ar-popover { transform-origin: var(--trigger-anchor-point, top); }
+.ar-popover[data-placement^="top"] { --ar-pop-y: 6px; }
+.ar-popover[data-entering] { animation: ar-popover 170ms var(--ar-easing) both; }
+.ar-popover[data-exiting] { animation: ar-popover 120ms var(--ar-easing) reverse both; }
 .ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
 .ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }

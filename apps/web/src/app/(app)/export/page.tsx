@@ -8,7 +8,8 @@ import { useApp, useData } from "@/lib/app";
 import { buildReport, fileName, type ExportData, type ReportKey } from "@/lib/export";
 import { isoDay, rangeLabel, readFilter, writeFilter, type Period } from "@/lib/export-filter";
 import { download, toCsv, toXlsx } from "@/lib/xlsx";
-import { cx, Empty, Icon, inputCls, Loading, PageHeader } from "@/components/ui";
+import { cx, Empty, Icon, Loading, PageHeader } from "@/components/ui";
+import { DateBox, SelectBox } from "@/components/fields";
 
 type Format = "xlsx" | "csv" | "pdf";
 const REPORTS: { key: ReportKey; title: string; text: string; formats: Format[]; range: boolean }[] = [
@@ -77,29 +78,15 @@ function Export() {
         </div>
         {f.period === "custom" && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[14.5px]">
-            <input type="date" aria-label="Von" className={cx(inputCls, "w-auto")} value={isoDay(f.from)} onChange={(e) => e.target.value && set({ from: new Date(`${e.target.value}T00:00`) })} />
+            <DateBox ariaLabel="Von" className="!mb-0 w-44" value={isoDay(f.from)} onChange={(v) => v && set({ from: new Date(`${v}T00:00`) })} />
             bis
-            <input type="date" aria-label="Bis" className={cx(inputCls, "w-auto")} value={isoDay(new Date(f.to.getTime() - 1))} onChange={(e) => { if (!e.target.value) return; const t = new Date(`${e.target.value}T00:00`); t.setDate(t.getDate() + 1); set({ to: t }); }} />
+            <DateBox ariaLabel="Bis" className="!mb-0 w-44" value={isoDay(new Date(f.to.getTime() - 1))} onChange={(v) => { if (!v) return; const t = new Date(`${v}T00:00`); t.setDate(t.getDate() + 1); set({ to: t }); }} />
           </div>
         )}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          <label className="block text-[13.5px] font-medium">Ort
-            <select className={cx(inputCls, "mt-1")} value={f.place ?? ""} onChange={(e) => set({ place: e.target.value || null })}>
-              <option value="">Ganzes Areal</option>
-              {tops.map((t) => <option key={t.id} value={t.id}>{t.code} · {t.name}</option>)}
-            </select>
-          </label>
-          <label className="block text-[13.5px] font-medium">Person
-            <select className={cx(inputCls, "mt-1")} value={f.person ?? ""} onChange={(e) => set({ person: e.target.value || null })}>
-              <option value="">Alle</option>
-              {people.map((m) => <option key={m.id} value={m.id}>{m.displayName}</option>)}
-            </select>
-          </label>
-          <label className="block text-[13.5px] font-medium">Status der Aufträge
-            <select className={cx(inputCls, "mt-1")} value={f.status} onChange={(e) => set({ status: e.target.value as typeof f.status })}>
-              <option value="all">Alle</option><option value="open">Nur offene</option><option value="done">Nur abgeschlossene</option>
-            </select>
-          </label>
+          <SelectBox label="Ort" className="!mb-0" value={f.place ?? ""} onChange={(v) => set({ place: v || null })} options={[{ id: "", label: "Ganzes Areal" }, ...tops.map((t) => ({ id: t.id, label: t.name, code: t.code }))]} />
+          <SelectBox label="Person" className="!mb-0" value={f.person ?? ""} onChange={(v) => set({ person: v || null })} options={[{ id: "", label: "Alle" }, ...people.map((m) => ({ id: m.id, label: m.displayName }))]} />
+          <SelectBox label="Status der Aufträge" className="!mb-0" value={f.status} onChange={(v) => set({ status: v as typeof f.status })} options={[{ id: "all", label: "Alle" }, { id: "open", label: "Nur offene" }, { id: "done", label: "Nur abgeschlossene" }]} />
         </div>
       </section>
 

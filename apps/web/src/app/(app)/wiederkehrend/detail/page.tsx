@@ -8,6 +8,7 @@ import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib
 import { RecurringForm } from "@/components/recurring-form";
 import { kindIcon } from "@/components/controls";
 import { BackLink, Button, Code, cx, Empty, Field, Icon, inputCls, LinkButton, listCls, Loading, Notice, Section } from "@/components/ui";
+import { DateBox } from "@/components/fields";
 
 const toDraft = (p: ControlPlan): ControlPlanDraft => ({
   name: p.name, kind: p.kind, locationId: p.locationId, intervalDays: p.intervalDays, items: p.items, firstDueAt: p.nextDueAt,
@@ -125,8 +126,8 @@ function Detail() {
                     {PAUSE.map(([d, l]) => <Button key={d} variant="secondary" className="min-h-10 px-3.5 text-[13.5px]" onClick={() => void pause(inDays(d))}>{l}</Button>)}
                   </div>
                   <div className="mt-3 flex gap-2">
-                    <input type="date" aria-label="Ausgesetzt bis" className={cx(inputCls, "min-h-10")} value={pauseDate} onChange={(e) => setPauseDate(e.target.value)} />
-                    <Button variant="primary" disabled={!pauseDate} className="min-h-10 px-4 text-[13.5px]" onClick={() => void pause(new Date(`${pauseDate}T00:00`))}>Bis dann</Button>
+                    <DateBox ariaLabel="Ausgesetzt bis" className="!mb-0 min-w-0 flex-1" value={pauseDate} onChange={setPauseDate} min={new Date().toLocaleDateString("sv-SE")} />
+                    <Button variant="primary" disabled={!pauseDate} className="min-h-12 px-4 text-[13.5px]" onClick={() => void pause(new Date(`${pauseDate}T00:00`))}>Bis dann</Button>
                   </div>
                 </div>
               </details>

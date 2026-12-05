@@ -7,6 +7,7 @@ import {
 import { LocationPicker } from "@/components/location-select";
 import { kindIcon } from "@/components/controls";
 import { Button, cx, Field, Icon, inputCls, Notice } from "@/components/ui";
+import { CheckBox, DateBox, SelectBox, TimeBox } from "@/components/fields";
 
 export const MONTHS = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
 const UNITS: [Schedule["unit"], string, string][] = [["day", "Tag", "Tage"], ["week", "Woche", "Wochen"], ["month", "Monat", "Monate"], ["year", "Jahr", "Jahre"]];
@@ -127,12 +128,8 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
 
       <LocationPicker locations={locations} value={locationId} onChange={(id) => { setLocationId(id); setAssetId(""); }} label="Wo?" error={tried ? problems.location : null} />
       {here.length > 0 && (
-        <Field label="Objekt" hint="Optional. Die Arbeit erscheint dann auch beim Objekt.">
-          <select className={inputCls} value={assetId} onChange={(e) => setAssetId(e.target.value)}>
-            <option value="">Kein bestimmtes Objekt</option>
-            {here.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.assetTag}</option>)}
-          </select>
-        </Field>
+        <SelectBox label="Objekt" hint="Optional. Die Arbeit erscheint dann auch beim Objekt." value={assetId} onChange={setAssetId}
+          options={[{ id: "", label: "Kein bestimmtes Objekt" }, ...here.map((a) => ({ id: a.id, label: a.name, hint: a.assetTag }))]} />
       )}
 
       <fieldset className="mb-5">
@@ -153,32 +150,22 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
           </span>
         </div>
         {unit === "day" && (
-          <label className="mt-3 flex min-h-11 items-center gap-3 text-[14.5px]">
-            <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary)]" checked={workdays} onChange={(e) => setWorkdays(e.target.checked)} />
-            Nur Montag bis Freitag
-          </label>
+          <CheckBox className="mt-3" checked={workdays} onChange={setWorkdays}>Nur Montag bis Freitag</CheckBox>
         )}
-        <label className="mt-1 flex min-h-11 items-center gap-3 text-[14.5px]">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary)]" checked={!!season} onChange={(e) => setSeason(e.target.checked ? [4, 10] : null)} />
-          Nur in einer Saison
-        </label>
+        <CheckBox className="mt-1" checked={!!season} onChange={(on) => setSeason(on ? [4, 10] : null)}>Nur in einer Saison</CheckBox>
         {season && (
           <div className="mt-1 flex flex-wrap items-center gap-2 pl-8 text-[14.5px]">
             von
-            <select aria-label="Saison von" className={cx(inputCls, "w-auto")} value={season[0]} onChange={(e) => setSeason([Number(e.target.value), season[1]])}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
+            <SelectBox compact ariaLabel="Saison von" value={String(season[0])} onChange={(v) => setSeason([Number(v), season[1]])} options={MONTHS.map((m, i) => ({ id: String(i + 1), label: m }))} />
             bis
-            <select aria-label="Saison bis" className={cx(inputCls, "w-auto")} value={season[1]} onChange={(e) => setSeason([season[0], Number(e.target.value)])}>{MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}</select>
+            <SelectBox compact ariaLabel="Saison bis" value={String(season[1])} onChange={(v) => setSeason([season[0], Number(v)])} options={MONTHS.map((m, i) => ({ id: String(i + 1), label: m }))} />
           </div>
         )}
       </fieldset>
 
       <div className="grid gap-x-4 sm:grid-cols-2">
-        <Field label={plan ? "Nächstes Mal" : "Erstes Mal"} error={tried ? problems.date : null}>
-          <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label="Uhrzeit">
-          <input type="time" className={inputCls} value={time} onChange={(e) => setTime(e.target.value)} />
-        </Field>
+        <DateBox label={plan ? "Nächstes Mal" : "Erstes Mal"} error={tried ? problems.date : null} value={date} onChange={setDate} />
+        <TimeBox label="Uhrzeit" value={time} onChange={setTime} />
       </div>
       <p className="-mt-3 mb-5 rounded-md bg-surface px-3 py-2.5 text-[13.5px]">
         <Icon name="sync" size={16} className="mr-1.5 inline align-[-3px] text-muted" />
@@ -192,12 +179,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
           <Field label="Aufwand pro Mal" hint={mins && !problems.minutes ? minutesLabel(mins) : "In Minuten, für den Jahresplan."} error={tried ? problems.minutes : null}>
             <input inputMode="numeric" className={cx(inputCls, "tnum")} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="z. B. 90" />
           </Field>
-          <Field label="Wer?">
-            <select className={inputCls} value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
-              <option value="">Team (wer gerade da ist)</option>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.displayName}</option>)}
-            </select>
-          </Field>
+          <SelectBox label="Wer?" value={ownerId} onChange={setOwnerId} options={[{ id: "", label: "Team (wer gerade da ist)" }, ...members.map((m) => ({ id: m.id, label: m.displayName }))]} />
         </div>
         <div className="-mt-2 flex flex-wrap gap-1.5">
           {MINUTES.map((m) => <button key={m} type="button" aria-pressed={mins === m} className={cx(chip(mins === m), "min-h-9 px-3")} onClick={() => setMinutes(String(m))}>{minutesLabel(m)}</button>)}
@@ -205,10 +187,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
       </fieldset>
 
       <fieldset className="mb-6">
-        <label className="flex min-h-11 items-center gap-3 text-[14.5px] font-medium">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--color-primary)]" checked={checklist} onChange={(e) => setChecklist(e.target.checked)} />
-          Mit Checkliste <span className="font-normal text-muted">· Punkte abhaken, Mängel werden Aufträge</span>
-        </label>
+        <CheckBox className="font-medium" checked={checklist} onChange={setChecklist}>Mit Checkliste <span className="font-normal text-muted">· Punkte abhaken, Mängel werden Aufträge</span></CheckBox>
         {checklist && (
           <ul className="mt-2 overflow-hidden rounded-lg bg-surface">
             {items.map((it, n) => (

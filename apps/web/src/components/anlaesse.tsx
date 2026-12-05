@@ -5,6 +5,7 @@ import { AreaEventDraft, type AreaEvent, type Location } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import { Sheet } from "@/components/sheet";
 import { Button, cx, Field, Icon, inputCls, Segmented } from "@/components/ui";
+import { DateBox, SelectBox, TimeBox } from "@/components/fields";
 
 /** Anlässe (ADR 0033): leichter Belegungsplan. Gemeinsame Teile für die Seite «Anlässe» und «Start». */
 
@@ -92,15 +93,11 @@ export function EventSheet({ event, locations, onClose, onDelete }: { event?: Ar
       <div className="mb-4">
         <Segmented size="sm" label="Art" value={kind} onChange={(v) => setKind(v as AreaEvent["kind"])} options={[["rental", "Vermietung"], ["school", "Schule"], ["other", "Anderes"]] as const} />
       </div>
-      <Field label="Wo">
-        <select className={inputCls} value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-          {places.map((p) => <option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}
-        </select>
-      </Field>
-      <Field label="Tag"><input type="date" className={inputCls} value={day} onChange={(e) => setDay(e.target.value)} /></Field>
+      <SelectBox label="Wo" value={placeId} onChange={setPlaceId} options={places.map((p) => ({ id: p.id, label: p.name, code: p.code }))} />
+      <DateBox label="Tag" value={day} onChange={setDay} />
       <div className="grid grid-cols-2 gap-x-3">
-        <Field label="Von"><input type="time" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} step={900} /></Field>
-        <Field label="Bis"><input type="time" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} step={900} /></Field>
+        <TimeBox label="Von" value={from} onChange={setFrom} step={15} from={6} to={23} />
+        <TimeBox label="Bis" value={to} onChange={setTo} step={15} from={6} to={23} />
       </div>
       <Field label="Veranstalter (optional)"><input className={inputCls} value={organizer} onChange={(e) => setOrganizer(e.target.value)} placeholder="Verein, Klasse, Firma" maxLength={80} /></Field>
       <Field label="Notiz (optional)" error={error}><textarea className={cx(inputCls, "min-h-20")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bestuhlung, Schlüssel, Licht" maxLength={500} /></Field>

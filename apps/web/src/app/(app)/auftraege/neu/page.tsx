@@ -6,6 +6,7 @@ import { can, DEFAULT_DAY_END, dueAtFor, priorityLabel, type Priority } from "@a
 import { useApp, useData } from "@/lib/app";
 import { LocationPicker } from "@/components/location-select";
 import { BackLink, Button, cx, Empty, Field, Icon, inputCls, Loading, Notice, PageHeader } from "@/components/ui";
+import { DateBox, TimeBox } from "@/components/fields";
 
 const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 type When = "none" | "today" | "tomorrow" | "week" | "at";
@@ -71,7 +72,12 @@ export default function NewOrderPage() {
               <button key={k} type="button" aria-pressed={when === k} className={chip(when === k)} onClick={() => setWhen(k)}>{l}</button>
             ))}
           </div>
-          {when === "at" && <input type="datetime-local" className={cx(inputCls, "mt-2 max-w-xs")} value={at} onChange={(e) => setAt(e.target.value)} aria-label="Datum und Zeit" />}
+          {when === "at" && (
+            <div className="mt-3 flex max-w-sm gap-2">
+              <DateBox ariaLabel="Datum" className="!mb-0 min-w-0 flex-[3]" value={at.slice(0, 10)} onChange={(d) => setAt(d ? `${d}T${at.slice(11, 16) || (org.dayEnd ?? DEFAULT_DAY_END)}` : "")} min={new Date().toLocaleDateString("sv-SE")} />
+              <TimeBox ariaLabel="Zeit" className="!mb-0 min-w-0 flex-[2]" value={at.slice(11, 16)} onChange={(t) => at.slice(0, 10) && setAt(`${at.slice(0, 10)}T${t || (org.dayEnd ?? DEFAULT_DAY_END)}`)} />
+            </div>
+          )}
         </fieldset>
         <p className="-mt-2 mb-5 text-[13.5px] text-muted">
           Wiederholt sich die Arbeit? <Link href="/wiederkehrend/neu" className="font-semibold text-ink underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>

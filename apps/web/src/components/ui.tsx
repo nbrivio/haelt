@@ -174,7 +174,8 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
     </label>
   );
 }
-export const inputCls = "block min-h-12 w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] text-ink placeholder:text-muted aria-[invalid=true]:border-danger";
+/** Textfeld. Fokus wie bei Datum, Zeit und Auswahl (ADR 0036): Rahmen in der Hauptfarbe mit weichem Ring statt Umriss. */
+export const inputCls = "block min-h-12 w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] text-ink placeholder:text-muted transition-[border-color,box-shadow] duration-[160ms] ease-[var(--ar-easing)] hover:border-ink/60 focus:border-primary focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ar-ui-primary)_16%,transparent)] focus-visible:outline-none aria-[invalid=true]:border-danger";
 
 export function Notice({ tone = "info", children }: { tone?: "info" | "danger" | "warning"; children: ReactNode }) {
   const t = { info: ["border-l-info", "sync"], danger: ["border-l-danger", "alert"], warning: ["border-l-warning", "alert"] } as const;
