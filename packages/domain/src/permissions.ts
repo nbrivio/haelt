@@ -10,6 +10,7 @@ export type Permission =
   | "site.configure"
   | "location.name"
   | "control.run"
+  | "control.clean"
   | "control.plan"
   | "contact.edit"
   | "stock.edit"
@@ -30,6 +31,8 @@ const MATRIX: Record<Permission, Role[]> = {
   "site.configure": ["lead"],
   "location.name": ["lead", "caretaker"],
   "control.run": ["lead", "caretaker"],
+  /** Reinigungsnachweis (ADR 0038): die Reinigung bestätigt Arbeit der Art «Reinigung», sonst nichts. */
+  "control.clean": ["lead", "caretaker", "cleaning"],
   "control.plan": ["lead"],
   "contact.edit": ["lead", "caretaker"],
   "stock.edit": ["lead", "caretaker"],

@@ -137,6 +137,7 @@ function Form() {
         {busy ? "Wird gesendet …" : "Melden"}{busy ? <Ring size={20} /> : <Icon name="arrow-right" size={20} />}
       </button>
       <p className="mt-4 text-[12.5px] text-muted">Gespeichert werden Ort, Text, Foto und (falls angegeben) dein Name. Die Hauswartung sieht die Meldung; sonst niemand.</p>
+      <p className="mt-6 border-t border-line pt-4 text-[12.5px] text-muted">Vom Team der Hauswartung oder Reinigung? <Link href={`/scan?c=${encodeURIComponent(t)}`} className="font-semibold text-ink underline underline-offset-4">In a—real öffnen</Link></p>
     </form>,
   );
 }

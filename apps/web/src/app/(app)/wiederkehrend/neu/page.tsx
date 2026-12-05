@@ -1,12 +1,14 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { can } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { RecurringForm } from "@/components/recurring-form";
 import { BackLink, Empty, Loading, PageHeader } from "@/components/ui";
 
 /** Wiederkehrende Arbeit erfassen (ADR 0026). */
-export default function NewRecurringPage() {
+function NewRecurring() {
+  const q = useSearchParams();
   const { repo, me, members, refresh } = useApp();
   const router = useRouter();
   const data = useData(async (r) => ({ locations: await r.locations(), assets: await r.assets() }));
@@ -16,7 +18,7 @@ export default function NewRecurringPage() {
     <>
       <BackLink href="/wiederkehrend">Wiederkehrend</BackLink>
       <PageHeader title="Wiederkehrende Arbeit erfassen" />
-      <RecurringForm locations={data.locations.filter((l) => !l.archivedAt)} assets={data.assets} members={members} saveLabel="Erfassen" onCancel={() => router.back()}
+      <RecurringForm template={q.get("vorlage")} locationId={q.get("ort")} locations={data.locations.filter((l) => !l.archivedAt)} assets={data.assets} members={members} saveLabel="Erfassen" onCancel={() => router.back()}
         onSave={async (draft) => {
           const res = await repo.createControlPlan(draft, me);
           if (!res.ok) return res.message ?? "Nicht erfasst.";
@@ -25,4 +27,8 @@ export default function NewRecurringPage() {
         }} />
     </>
   );
+}
+
+export default function NewRecurringPage() {
+  return <Suspense fallback={<Loading />}><NewRecurring /></Suspense>;
 }

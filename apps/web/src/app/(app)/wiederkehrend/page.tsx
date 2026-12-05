@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { can, fmtNumber, minutesLabel, occurrences, scheduleLabel, type ControlPlan, type ControlRun, type Location, type Member } from "@a-real/domain";
+import { can, DUTY_GROUPS, dutyCoverage, fmtNumber, minutesLabel, occurrences, scheduleLabel, type ControlPlan, type ControlRun, type Location, type Member } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
 import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
 
-type View = "liste" | "jahr";
+type View = "liste" | "jahr" | "pflichten";
 const MONTH = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
 /**
@@ -18,7 +18,8 @@ const MONTH = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "
 function Recurring() {
   const { me, members } = useApp();
   const router = useRouter();
-  const view: View = useSearchParams().get("v") === "jahr" ? "jahr" : "liste";
+  const v = useSearchParams().get("v");
+  const view: View = v === "jahr" ? "jahr" : v === "pflichten" ? "pflichten" : "liste";
   const data = useData(async (r) => ({ plans: await r.allControlPlans(), runs: await r.controlRuns(), locations: await r.locations() }));
   if (!data) return <Loading />;
   const canPlan = can(me.role, "control.plan");
@@ -27,19 +28,21 @@ function Recurring() {
   const paused = active.filter((p) => p.pausedUntil && new Date(p.pausedUntil) > now);
   const running = active.filter((p) => !paused.includes(p));
   const ended = data.plans.filter((p) => !p.active);
-  const setView = (v: View) => router.replace(v === "jahr" ? "/wiederkehrend?v=jahr" : "/wiederkehrend");
+  const setView = (to: View) => router.replace(to === "liste" ? "/wiederkehrend" : `/wiederkehrend?v=${to}`);
 
   return (
     <>
       <PageHeader title="Wiederkehrend">
-        <Segmented label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"]]} />
+        <Segmented label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"], ["pflichten", "Pflichten"]]} />
         {canPlan && <LinkButton href="/wiederkehrend/neu" variant="primary"><Icon name="plus" size={20} />Erfassen</LinkButton>}
       </PageHeader>
 
-      {data.plans.length === 0 ? (
+      {data.plans.length === 0 && view !== "pflichten" ? (
         <Empty title="Noch nichts Wiederkehrendes" shape="06-route" action={canPlan && <LinkButton href="/wiederkehrend/neu" variant="primary">Erste Arbeit erfassen</LinkButton>}>
           Rasen mähen, Abfall bereitstellen, Spielplatz kontrollieren. Einmal erfassen, a—real zeigt es, wenn es ansteht.
         </Empty>
+      ) : view === "pflichten" ? (
+        <div className="ar-page"><Duties plans={data.plans} locations={data.locations} canPlan={canPlan} /></div>
       ) : view === "jahr" ? (
         <div className="ar-page"><YearPlan plans={running.concat(paused)} locations={data.locations} /></div>
       ) : (
@@ -112,6 +115,56 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * Pflichten (ADR 0038): typische Kontrollen einer Schulanlage, je mit Grundlage, und ob sie hier eingerichtet sind.
+ * Ein Tipp richtet eine fehlende ein; das Formular kommt vorgefüllt und bleibt änderbar.
+ */
+function Duties({ plans, locations, canPlan }: { plans: ControlPlan[]; locations: Location[]; canPlan: boolean }) {
+  const cov = dutyCoverage(plans);
+  const done = cov.filter((c) => c.plans.length > 0).length;
+  return (
+    <>
+      <p className="mb-6 max-w-2xl text-[14.5px] text-muted">
+        <span className="font-semibold text-ink"><span className="tnum">{done}</span> von <span className="tnum">{cov.length}</span> eingerichtet.</span>{" "}
+        Vorschläge für eine Schulanlage. Rhythmus und Punkte passt ihr an; massgebend bleiben Norm, Hersteller und die zuständige Fachstelle.
+      </p>
+      {DUTY_GROUPS.map((g) => (
+        <Section key={g} title={g} aside={`${cov.filter((c) => c.template.duty.group === g && c.plans.length).length} / ${cov.filter((c) => c.template.duty.group === g).length}`}>
+          <ul className={listCls}>
+            {cov.filter((c) => c.template.duty.group === g).map(({ template: t, plans: ps }, i) => {
+              const on = ps.length > 0;
+              return (
+                <li key={t.key} className="ar-in flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-4" style={{ animationDelay: `${i * 30}ms` }}>
+                  <span className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-full", on ? "bg-primary text-on-primary" : "bg-surface-2 text-muted")}><Icon name={on ? "check" : kindIcon[t.kind]} size={20} /></span>
+                  <span className="min-w-0 flex-1 basis-64">
+                    <span className="block text-[16px] font-semibold leading-snug">{t.name}</span>
+                    <span className="mt-0.5 block text-[13.5px] text-muted">{t.duty.why}</span>
+                    <span className="mt-1 block text-[12.5px] text-muted">
+                      <span className="font-semibold text-ink">{t.duty.by === "firm" ? "Fachfirma" : "Selbst"}</span> · {scheduleLabel(t.schedule ? { ...t.schedule, monthDay: null, seasonFrom: null, seasonTo: null, workdays: null } : null, t.intervalDays)} · {t.duty.basis}
+                    </span>
+                  </span>
+                  {on ? (
+                    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right text-[13.5px]">
+                      {ps.slice(0, 2).map((p) => (
+                        <Link key={p.id} href={planHref(p)} className="font-semibold underline underline-offset-4">
+                          <span className="font-mono text-[12.5px] font-normal text-muted">{locationCode(p.locationId, locations)}</span> nächstes Mal {fmtWhen(p.nextDueAt)}
+                        </Link>
+                      ))}
+                      {ps.length > 2 && <span className="text-muted">und {ps.length - 2} weitere</span>}
+                    </span>
+                  ) : canPlan ? (
+                    <LinkButton href={`/wiederkehrend/neu?vorlage=${t.key}`} variant="secondary" className="min-h-11 shrink-0 text-[13.5px]"><Icon name="plus" size={20} />Einrichten</LinkButton>
+                  ) : <span className="shrink-0 text-[13.5px] text-muted">fehlt</span>}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      ))}
+    </>
   );
 }
 

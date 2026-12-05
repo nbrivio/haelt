@@ -232,6 +232,19 @@ describe("Kontrollen", () => {
     expect(run.results.filter((r) => r.result === "open")).toHaveLength(plan.items.length - 1);
     expect(run).toMatchObject({ note: "Rest morgen", minutes: 20 });
   });
+  it("Reinigungsnachweis: die Reinigung bestätigt Reinigungsarbeit, auch mehrmals am Tag, sonst nichts", async () => {
+    const draft = { name: "Reinigung WC Halle", kind: "cleaning" as const, locationId: "b04-gr", intervalDays: 1, items: [{ id: "r1", text: "Boden, WC und Lavabo gereinigt" }, { id: "r2", text: "Papier aufgefüllt" }], firstDueAt: new Date().toISOString() };
+    const p = val(await repo.createControlPlan(draft, lead));
+    expect(p.kind).toBe("cleaning");
+    const ok = (plan: typeof p) => plan.items.map((it) => ({ itemId: it.id, result: "ok" as const, note: null, photos: [] }));
+    const first = val(await repo.completeControl(p.id, p.version, ok(p), clean));
+    expect(first.run.actorId).toBe(clean.id);
+    const again = (await repo.allControlPlans()).find((x) => x.id === p.id)!;
+    expect((await repo.completeControl(again.id, again.version, ok(again), clean)).ok).toBe(true);
+    expect((await repo.controlRuns(p.id))).toHaveLength(2);
+    const other = (await repo.controlPlans()).find((x) => x.kind !== "cleaning")!;
+    expect(await repo.completeControl(other.id, other.version, [], clean)).toMatchObject({ ok: false, error: "forbidden" });
+  });
   it("nur die Leitung legt Pläne an", async () => {
     const draft = { name: "Werkraum Maschinen", kind: "technical" as const, locationId: "b01-werk", intervalDays: 30, items: [{ id: "x1", text: "Not-Aus funktioniert" }], firstDueAt: new Date().toISOString() };
     expect((await repo.createControlPlan(draft, care)).ok).toBe(false);

@@ -47,6 +47,7 @@ export const SEITENPLAN: Record<string, { titel: string; zuhause: Zuhause }> = {
   "/meldungen/detail": { titel: "Meldung", zuhause: von("/offen", "lib/open.ts") },
   "/inventar/neu": { titel: "Objekt erfassen", zuhause: von("/inventar", "app/(app)/inventar/page.tsx") },
   "/inventar/objekt": { titel: "Objekt", zuhause: von("/inventar", "app/(app)/inventar/page.tsx") },
+  "/scan/ort": { titel: "Ort nach dem Scannen (Reinigungsnachweis)", zuhause: von("/scan", "app/(app)/scan/page.tsx") },
   "/auswertung/rapport": { titel: "Monatsrapport", zuhause: von("/auswertung", "app/(app)/auswertung/page.tsx") },
   "/export/druck": { titel: "Export drucken", zuhause: von("/export", "app/(app)/export/page.tsx") },
 

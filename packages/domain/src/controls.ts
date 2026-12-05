@@ -247,8 +247,30 @@ export const fmtNumber = (n: number) => n.toLocaleString("de-CH", { maximumFract
 /**
  * Vorlagen als Ausgangspunkt. Bewusst allgemein formuliert: Sie ersetzen weder Herstellerangaben
  * noch Normen oder die Vorgaben der Gemeinde und sind vor Gebrauch anzupassen.
+ *
+ * Vorlagen mit `duty` bilden die Übersicht «Pflichten» (ADR 0038): typische Kontrollen einer Schulanlage,
+ * je mit Grundlage und wer sie macht. Rhythmus und Punkte sind Vorschläge; massgebend bleiben Norm,
+ * Hersteller und die zuständige Fachstelle.
  */
-export interface ControlTemplate { key: string; name: string; kind: ControlKind; intervalDays: number; items: Omit<ControlItem, "id">[] }
+export type DutyGroup = "Spielplatz" | "Brandschutz" | "Wasser" | "Sporthalle";
+export const DUTY_GROUPS: DutyGroup[] = ["Spielplatz", "Brandschutz", "Wasser", "Sporthalle"];
+export interface Duty {
+  group: DutyGroup;
+  /** Worauf sich der Vorschlag stützt, kurz. */
+  basis: string;
+  /** Selbst mit dem eigenen Team oder durch eine Fachperson bzw. Fachfirma. */
+  by: "self" | "firm";
+  /** Ein Satz: wozu und wie oft. */
+  why: string;
+}
+export interface ControlTemplate {
+  key: string; name: string; kind: ControlKind; intervalDays: number; items: Omit<ControlItem, "id">[];
+  /** Genauer Rhythmus, wo Tage nicht reichen (monatlich, jährlich). */
+  schedule?: Pick<Schedule, "unit" | "every">;
+  /** Geschätzter Aufwand pro Mal in Minuten. */
+  minutes?: number;
+  duty?: Duty;
+}
 export const controlTemplates: ControlTemplate[] = [
   {
     key: "oeffnung", name: "Öffnungsrunde", kind: "rounds", intervalDays: 1, items: [
@@ -284,7 +306,9 @@ export const controlTemplates: ControlTemplate[] = [
     ],
   },
   {
-    key: "spielplatz", name: "Spielplatz-Sichtkontrolle", kind: "playground", intervalDays: 7, items: [
+    key: "spielplatz", name: "Spielplatz-Sichtkontrolle", kind: "playground", intervalDays: 7, minutes: 15,
+    duty: { group: "Spielplatz", by: "self", basis: "SN EN 1176-7 · BFU-Fachdokumentation Spielplätze", why: "Visuelle Routinekontrolle auf offensichtliche Gefahren. Je nach Nutzung wöchentlich bis täglich." },
+    items: [
       { text: "Keine Glasscherben, Spritzen oder gefährlichen Gegenstände", critical: true },
       { text: "Fallschutzflächen vollständig, ohne Löcher oder Verdichtungen", critical: true },
       { text: "Geräte ohne lose Teile, scharfe Kanten oder vorstehende Schrauben", critical: true },
@@ -294,7 +318,9 @@ export const controlTemplates: ControlTemplate[] = [
     ],
   },
   {
-    key: "fluchtwege", name: "Fluchtwege und Notausgänge", kind: "safety", intervalDays: 7, items: [
+    key: "fluchtwege", name: "Fluchtwege und Notausgänge", kind: "safety", intervalDays: 7, minutes: 15,
+    duty: { group: "Brandschutz", by: "self", basis: "VKF-Brandschutzvorschriften · Eigenkontrolle des Betreibers", why: "Fluchtwege frei, Türen gehen auf und schliessen. Wöchentlich, in der Halle vor jedem Anlass." },
+    items: [
       { text: "Fluchtwege frei, nichts abgestellt", critical: true },
       { text: "Notausgänge von innen ohne Schlüssel zu öffnen", critical: true },
       { text: "Rettungszeichen und Notbeleuchtung sichtbar und intakt" },
@@ -302,7 +328,9 @@ export const controlTemplates: ControlTemplate[] = [
     ],
   },
   {
-    key: "feuerloescher", name: "Feuerlöscher-Sichtprüfung", kind: "fire", intervalDays: 30, items: [
+    key: "feuerloescher", name: "Feuerlöscher-Sichtprüfung", kind: "fire", intervalDays: 90, schedule: { unit: "month", every: 3 }, minutes: 30,
+    duty: { group: "Brandschutz", by: "self", basis: "Kantonale Merkblätter Brandschutz (z. B. Uri, Schwyz) · VKF-Richtlinie Löscheinrichtungen", why: "Sichtkontrolle durch den Betreiber: sichtbar, zugänglich, betriebsbereit. Vierteljährlich." },
+    items: [
       { text: "Alle Feuerlöscher am vorgesehenen Platz und gut sichtbar" },
       { text: "Plombe und Sicherungsstift vorhanden", critical: true },
       { text: "Manometer im grünen Bereich (falls vorhanden)" },
@@ -310,7 +338,9 @@ export const controlTemplates: ControlTemplate[] = [
     ],
   },
   {
-    key: "turnhalle", name: "Turnhalle vor Schulbeginn", kind: "safety", intervalDays: 1, items: [
+    key: "turnhalle", name: "Turnhalle vor Schulbeginn", kind: "safety", intervalDays: 1, minutes: 10,
+    duty: { group: "Sporthalle", by: "self", basis: "BFU-Fachdokumentation Sporthallen", why: "Kurzer Blick vor dem ersten Turnen: Boden, Geräte, Tore. An Schultagen." },
+    items: [
       { text: "Boden trocken und ohne Stolperstellen", critical: true },
       { text: "Geräte korrekt verstaut, Gerätetore geschlossen" },
       { text: "Ballwände und Netze unbeschädigt" },
@@ -325,4 +355,106 @@ export const controlTemplates: ControlTemplate[] = [
       { text: "Keine Schäden an Fassaden, Fenstern oder Zäunen" },
     ],
   },
+  {
+    key: "reinigung", name: "Reinigung WC", kind: "cleaning", intervalDays: 1, minutes: 15, items: [
+      { text: "Boden, WC und Lavabo gereinigt" },
+      { text: "Papier, Seife und Handtücher aufgefüllt" },
+      { text: "Abfall geleert" },
+    ],
+  },
+  {
+    key: "spielplatz-operativ", name: "Spielplatz: operative Inspektion", kind: "playground", intervalDays: 90, schedule: { unit: "month", every: 3 }, minutes: 60,
+    duty: { group: "Spielplatz", by: "self", basis: "SN EN 1176-7 · BFU-Fachdokumentation Spielplätze", why: "Funktion und Stabilität der Geräte, Verschleiss. Alle ein bis drei Monate durch eine geschulte Person." },
+    items: [
+      { text: "Geräte stehen fest, nichts wackelt oder kippt", critical: true },
+      { text: "Bewegliche Teile, Ketten, Lager und Gelenke ohne übermässigen Verschleiss", critical: true },
+      { text: "Schrauben und Verbindungen fest, keine fehlenden Teile", critical: true },
+      { text: "Fundamente nicht freiliegend" },
+      { text: "Fallschutz: genügend dick, locker und frei von Fremdkörpern", critical: true },
+      { text: "Holz ohne Fäulnis und Splitter, Metall ohne Durchrostung" },
+    ],
+  },
+  {
+    key: "spielplatz-jahr", name: "Spielplatz: Jahreshauptinspektion", kind: "playground", intervalDays: 365, schedule: { unit: "year", every: 1 }, minutes: 60,
+    duty: { group: "Spielplatz", by: "firm", basis: "SN EN 1176-7 · BFU-Fachdokumentation Spielplätze", why: "Gesamtzustand von Geräten, Fundamenten und Böden. Einmal im Jahr durch eine sachkundige Person." },
+    items: [
+      { text: "Hauptinspektion durch Fachperson durchgeführt", critical: true },
+      { text: "Bericht erhalten und abgelegt" },
+      { text: "Beanstandete Geräte gesperrt und Mängel als Aufträge erfasst", critical: true },
+    ],
+  },
+  {
+    key: "feuerloescher-wartung", name: "Feuerlöscher: Wartung durch Fachfirma", kind: "fire", intervalDays: 365, schedule: { unit: "year", every: 1 }, minutes: 30,
+    duty: { group: "Brandschutz", by: "firm", basis: "Herstellerangaben · VKF-Richtlinie Löscheinrichtungen", why: "Wartung nach Hersteller, in der Regel alle drei Jahre. Einmal im Jahr prüfen, welche Geräte fällig sind." },
+    items: [
+      { text: "Prüfetiketten durchgesehen: fällige Geräte notiert" },
+      { text: "Fachfirma für die fälligen Geräte aufgeboten" },
+      { text: "Wartungsnachweis erhalten und abgelegt" },
+    ],
+  },
+  {
+    key: "notlicht", name: "Notbeleuchtung: Funktionsprüfung", kind: "fire", intervalDays: 30, schedule: { unit: "month", every: 1 }, minutes: 20,
+    duty: { group: "Brandschutz", by: "self", basis: "SN EN 50172 · Angaben der Fachfirma", why: "Stromausfall kurz simulieren: jede Leuchte schaltet auf Notbetrieb. Monatlich." },
+    items: [
+      { text: "Netzausfall simuliert: alle Notleuchten schalten um", critical: true },
+      { text: "Rettungszeichen leuchten und sind lesbar", critical: true },
+      { text: "Anzeigen an Zentrale oder Leuchten ohne Störung" },
+    ],
+  },
+  {
+    key: "notlicht-jahr", name: "Notbeleuchtung: Jahresprüfung", kind: "fire", intervalDays: 365, schedule: { unit: "year", every: 1 }, minutes: 120,
+    duty: { group: "Brandschutz", by: "firm", basis: "SN EN 50172 · Angaben der Fachfirma", why: "Jede Leuchte über die volle Betriebsdauer prüfen. Einmal im Jahr, meist durch die Fachfirma." },
+    items: [
+      { text: "Betriebsdauer aller Leuchten über die volle Zeit geprüft", critical: true },
+      { text: "Schwache Akkus und defekte Leuchten ersetzt" },
+      { text: "Prüfbuch nachgeführt" },
+    ],
+  },
+  {
+    key: "warmwasser", name: "Warmwasser und Duschen: Temperaturen", kind: "technical", intervalDays: 30, schedule: { unit: "month", every: 1 }, minutes: 20,
+    duty: { group: "Wasser", by: "self", basis: "TBDV (SR 817.022.11) · BAG/BLV-Empfehlungen Legionellen · kantonale Merkblätter", why: "Selbstkontrolle für öffentlich zugängliche Duschen: Temperaturen messen und aufschreiben. Monatlich." },
+    items: [
+      { text: "Warmwasser am Boiler-Ausgang", type: "number", unit: "°C", hint: "Soll: mindestens 60 °C" },
+      { text: "Zirkulation, Rücklauf", type: "number", unit: "°C", hint: "Soll: mindestens 55 °C" },
+      { text: "Warmwasser an der entferntesten Dusche", type: "number", unit: "°C", hint: "Soll: mindestens 50 °C" },
+      { text: "Kaltwasser", type: "number", unit: "°C", hint: "Soll: höchstens 25 °C" },
+    ],
+  },
+  {
+    key: "duschen-spuelen", name: "Wenig genutzte Duschen spülen", kind: "technical", intervalDays: 7, minutes: 20,
+    duty: { group: "Wasser", by: "self", basis: "BAG/BLV-Empfehlungen Legionellen · kantonale Merkblätter", why: "Stehendes Wasser vermeiden: an allen Armaturen warm und kalt beziehen. Wöchentlich, in den Ferien besonders." },
+    items: [
+      { text: "Alle Duschen warm und kalt laufen gelassen" },
+      { text: "Selten genutzte Hähne und Aussenanschlüsse gespült" },
+      { text: "Nichts Auffälliges an Farbe oder Geruch", critical: true },
+    ],
+  },
+  {
+    key: "turngeraete-jahr", name: "Turn- und Sportgeräte: Jahresinspektion", kind: "safety", intervalDays: 365, schedule: { unit: "year", every: 1 }, minutes: 60,
+    duty: { group: "Sporthalle", by: "firm", basis: "Herstellerangaben · BFU-Fachdokumentation Sporthallen", why: "Fest eingebaute und mobile Geräte, Aufhängungen und Tore. Üblich einmal im Jahr durch eine Fachfirma." },
+    items: [
+      { text: "Inspektion durch Fachfirma durchgeführt", critical: true },
+      { text: "Prüfbericht erhalten und abgelegt" },
+      { text: "Beanstandete Geräte gesperrt und Mängel als Aufträge erfasst", critical: true },
+    ],
+  },
 ];
+
+const plain = (t: string) => t.toLowerCase().replace(/[^a-z0-9äöü]+/g, " ").trim();
+
+/**
+ * Welche Pflichten sind auf diesem Areal eingerichtet? Eine Vorlage gilt als eingerichtet, wenn eine laufende
+ * Arbeit ihren Namen trägt (auch mit Zusatz, z. B. «Spielplatz-Sichtkontrolle Kindergarten»).
+ * Umbenannte Arbeit wird nicht erkannt; das führt höchstens zu «fehlt», nie zu einem falschen «eingerichtet».
+ */
+export function dutyCoverage<P extends Pick<ControlPlan, "name" | "active">>(plans: P[]): { template: ControlTemplate & { duty: Duty }; plans: P[] }[] {
+  const duties = controlTemplates.filter((t): t is ControlTemplate & { duty: Duty } => !!t.duty);
+  // Längere Namen zuerst zuordnen, damit «Feuerlöscher: Wartung …» nicht bei «Feuerlöscher» landet
+  const order = [...duties].sort((a, b) => b.name.length - a.name.length);
+  const taken = new Map<string, P[]>();
+  for (const p of plans.filter((x) => x.active)) {
+    const hit = order.find((t) => plain(p.name).includes(plain(t.name)));
+    if (hit) taken.set(hit.key, [...(taken.get(hit.key) ?? []), p]);
+  }
+  return duties.map((template) => ({ template, plans: taken.get(template.key) ?? [] }));
+}

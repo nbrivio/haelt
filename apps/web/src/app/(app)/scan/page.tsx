@@ -11,9 +11,12 @@ import { Button, Icon, inputCls, LinkButton, Loading, Notice, PageHeader } from 
 interface Detector { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 
-/** Ein Etikett enthält entweder die Scan-Adresse (…/scan?c=TOKEN) oder nur Token bzw. Inventarnummer. */
+/**
+ * Ein Etikett enthält entweder die Scan-Adresse (…/scan?c=TOKEN) oder nur Token bzw. Inventarnummer.
+ * Der QR an der Tür enthält die Melde-Adresse (…/melden?t=TOKEN): im Team führt er zum Ort (ADR 0038).
+ */
 function extractCode(raw: string): string {
-  try { return new URL(raw).searchParams.get("c") ?? raw; } catch { return raw; }
+  try { const q = new URL(raw).searchParams; return q.get("c") ?? q.get("t") ?? raw; } catch { return raw; }
 }
 
 /**
@@ -58,6 +61,8 @@ function Scan() {
     if (!code) return false;
     const asset = await repo.assetByToken(code);
     if (asset) { navigator.vibrate?.(40); router.replace(`/inventar/objekt?id=${asset.id}`); return true; }
+    const place = (await repo.locations()).find((l) => l.reportToken === code && !l.archivedAt);
+    if (place) { navigator.vibrate?.(40); router.replace(`/scan/ort?id=${place.id}`); return true; }
     setMiss(code);
     return false;
   }, [repo, router]);
@@ -66,9 +71,12 @@ function Scan() {
     if (!preset) return;
     let alive = true;
     const code = extractCode(preset.trim());
-    repo.assetByToken(code).then((asset) => {
+    repo.assetByToken(code).then(async (asset) => {
       if (!alive) return;
-      if (asset) router.replace(`/inventar/objekt?id=${asset.id}`); else setMiss(code);
+      if (asset) { router.replace(`/inventar/objekt?id=${asset.id}`); return; }
+      const place = (await repo.locations()).find((l) => l.reportToken === code && !l.archivedAt);
+      if (!alive) return;
+      if (place) router.replace(`/scan/ort?id=${place.id}`); else setMiss(code);
     });
     return () => { alive = false; };
   }, [preset, repo, router]);
@@ -101,10 +109,10 @@ function Scan() {
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Scannen" eyebrow="QR-Etikett oder Inventar-ID" />
+      <PageHeader title="Scannen" eyebrow="Etikett am Objekt, QR an der Tür oder Inventar-ID" />
       {miss && (
         <Notice tone="warning">
-          Zu «{miss}» gibt es auf diesem Gerät kein Objekt.{" "}
+          Zu «{miss}» gibt es auf diesem Gerät weder Objekt noch Ort.{" "}
           {can(me.role, "asset.create") && <Link href="/inventar/neu" className="font-semibold underline underline-offset-4">Neues Objekt erfassen</Link>}
         </Notice>
       )}
@@ -128,7 +136,7 @@ function Scan() {
             className="group flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-concrete">
             <span className={`grid h-20 w-20 place-items-center rounded-full bg-growth text-ground transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
             <span className="text-[18px] font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
-            <span className="text-[13.5px] text-sky">Funktioniert mit jedem a—real-Etikett</span>
+            <span className="text-[13.5px] text-sky">Etikett am Objekt oder QR an der Tür</span>
           </button>
         )}
       </div>

@@ -4,6 +4,7 @@ import {
   controlTemplates, minutesLabel, scheduleDays, scheduleLabel,
   type Asset, type ControlItem, type ControlKind, type ControlPlan, type ControlPlanDraft, type Location, type Member, type Schedule,
 } from "@a-real/domain";
+import Link from "next/link";
 import { LocationPicker } from "@/components/location-select";
 import { kindIcon } from "@/components/controls";
 import { Button, cx, Field, Icon, inputCls, Notice } from "@/components/ui";
@@ -35,25 +36,33 @@ const tomorrow7 = () => { const d = new Date(); d.setDate(d.getDate() + 1); d.se
  * Wiederkehrende Arbeit erfassen oder ändern (ADR 0026): was, wo, wie oft, in welcher Saison, mit welchem Einsatz,
  * optional mit Checkliste. Ohne Checkliste ist es eine Arbeit, mit Checkliste eine Kontrolle.
  */
-export function RecurringForm({ plan, locations, assets, members, onSave, onCancel, saveLabel }: {
+export function RecurringForm({ plan, locations, assets, members, onSave, onCancel, saveLabel, template, locationId: startAt }: {
   plan?: ControlPlan; locations: Location[]; assets: Asset[]; members: Member[];
+  /** Schlüssel einer Vorlage, mit der das Formular vorgefüllt startet (aus «Pflichten»). */
+  template?: string | null; /** Ort, der schon feststeht. */ locationId?: string | null;
   onSave(draft: ControlPlanDraft): Promise<string | null>; onCancel(): void; saveLabel: string;
 }) {
   const first = plan ? new Date(plan.nextDueAt) : tomorrow7();
-  const [name, setName] = useState(plan?.name ?? "");
-  const [kind, setKind] = useState<ControlKind>(plan?.kind ?? "work");
-  const [locationId, setLocationId] = useState(plan?.locationId ?? "");
+  const tpl = !plan && template ? controlTemplates.find((t) => t.key === template) : undefined;
+  const rhythm = (t: (typeof controlTemplates)[number]): [Schedule["unit"], number] => {
+    if (t.schedule) return [t.schedule.unit, t.schedule.every];
+    const d = t.intervalDays;
+    return d >= 365 ? ["year", 1] : d >= 28 ? ["month", Math.max(1, Math.round(d / 30))] : d % 7 === 0 ? ["week", d / 7] : ["day", d];
+  };
+  const [name, setName] = useState(plan?.name ?? tpl?.name ?? "");
+  const [kind, setKind] = useState<ControlKind>(plan?.kind ?? tpl?.kind ?? "work");
+  const [locationId, setLocationId] = useState(plan?.locationId ?? startAt ?? "");
   const [assetId, setAssetId] = useState(plan?.assetId ?? "");
-  const [every, setEvery] = useState(plan?.schedule?.every ?? (plan ? Math.max(1, plan.intervalDays) : 1));
-  const [unit, setUnit] = useState<Schedule["unit"]>(plan?.schedule?.unit ?? (plan ? "day" : "week"));
-  const [workdays, setWorkdays] = useState(!!plan?.schedule?.workdays);
+  const [every, setEvery] = useState(plan?.schedule?.every ?? (plan ? Math.max(1, plan.intervalDays) : tpl ? rhythm(tpl)[1] : 1));
+  const [unit, setUnit] = useState<Schedule["unit"]>(plan?.schedule?.unit ?? (plan ? "day" : tpl ? rhythm(tpl)[0] : "week"));
+  const [workdays, setWorkdays] = useState(plan ? !!plan.schedule?.workdays : !!tpl && tpl.intervalDays === 1 && tpl.kind !== "winter");
   const [season, setSeason] = useState<[number, number] | null>(plan?.schedule?.seasonFrom && plan.schedule.seasonTo ? [plan.schedule.seasonFrom, plan.schedule.seasonTo] : null);
   const [date, setDate] = useState(localDate(first));
   const [time, setTime] = useState(localTime(first));
-  const [minutes, setMinutes] = useState(plan?.estimateMinutes ? String(plan.estimateMinutes) : "");
+  const [minutes, setMinutes] = useState(plan?.estimateMinutes ? String(plan.estimateMinutes) : tpl?.minutes ? String(tpl.minutes) : "");
   const [ownerId, setOwnerId] = useState(plan?.ownerId ?? "");
-  const [checklist, setChecklist] = useState((plan?.items.length ?? 0) > 0);
-  const [items, setItems] = useState<ControlItem[]>(plan?.items ?? []);
+  const [checklist, setChecklist] = useState((plan?.items.length ?? 0) > 0 || !!tpl);
+  const [items, setItems] = useState<ControlItem[]>(() => plan?.items ?? tpl?.items.map((it) => ({ ...it, id: newId() })) ?? []);
   const [extra, setExtra] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,9 +87,9 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
   }, [assets, locations, locationId]);
   const usesTemplate = (t: (typeof controlTemplates)[number]) => {
     setName(t.name); setKind(t.kind); setChecklist(true); setItems(t.items.map((it) => ({ ...it, id: newId() })));
-    const d = t.intervalDays;
-    if (d >= 365) { setUnit("year"); setEvery(1); } else if (d >= 28) { setUnit("month"); setEvery(Math.max(1, Math.round(d / 30))); } else if (d % 7 === 0) { setUnit("week"); setEvery(d / 7); } else { setUnit("day"); setEvery(d); }
-    setSeason(t.kind === "winter" ? [11, 3] : null); setWorkdays(t.kind === "rounds");
+    const [u, e] = rhythm(t);
+    setUnit(u); setEvery(e); if (t.minutes) setMinutes(String(t.minutes));
+    setSeason(t.kind === "winter" ? [11, 3] : null); setWorkdays(t.kind === "rounds" || t.kind === "cleaning");
   };
   const usesWork = (w: (typeof WORK)[number]) => {
     setName(w.name); setKind("work"); setChecklist(false); setItems([]); setUnit(w.schedule.unit); setEvery(w.schedule.every);
@@ -113,12 +122,14 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
           </div>
           <p className="mb-2 mt-4 text-[13.5px] font-medium">Kontrolle mit Checkliste</p>
           <div className="flex flex-wrap gap-1.5">
-            {controlTemplates.map((t) => (
+            {controlTemplates.filter((t) => !t.duty || t.key === tpl?.key).map((t) => (
               <button key={t.key} type="button" aria-pressed={name === t.name} className={chip(name === t.name)} onClick={() => usesTemplate(t)}>
                 <Icon name={kindIcon[t.kind]} size={16} />{t.name}
               </button>
             ))}
           </div>
+          <p className="mt-3 text-[13.5px] text-muted">Spielplatz, Brandschutz, Wasser, Sporthalle: <Link href="/wiederkehrend?v=pflichten" className="font-semibold text-ink underline underline-offset-4">Vorlagen für Prüfpflichten</Link></p>
+          {tpl?.duty && <Notice>Vorschlag nach {tpl.duty.basis}. Rhythmus und Punkte an eure Anlage anpassen; massgebend bleiben Norm, Hersteller und Fachstelle.</Notice>}
         </fieldset>
       )}
 

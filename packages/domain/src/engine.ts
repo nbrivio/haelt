@@ -416,9 +416,11 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
     }
 
     case "control.complete": {
-      if (!allowed("control.run")) return fail("forbidden");
+      if (!allowed("control.run") && !allowed("control.clean")) return fail("forbidden");
       const plan = await store.get("controlPlan", cmd.planId);
       if (!plan || !plan.active) return fail("notFound");
+      // Die Reinigung bestätigt nur Reinigungsarbeit (ADR 0038)
+      if (!allowed("control.run") && plan.kind !== "cleaning") return fail("forbidden");
       if (plan.version !== cmd.expectedVersion) return fail("conflict", "Diese Kontrolle wurde inzwischen auf einem anderen Gerät abgeschlossen.");
       const check = checkResults(plan, cmd.results);
       if (!check.ok) return fail("validation", check.error === "defectNote" ? "Beschreibe jeden Mangel kurz." : check.error === "valueMissing" ? "Trag bei jedem Zählerstand eine Zahl ein." : "Unbekannter Prüfpunkt.");

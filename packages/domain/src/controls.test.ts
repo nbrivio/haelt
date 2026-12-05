@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkResults, controlTemplates, dueState, intervalLabel, nextDue } from "./controls";
+import { checkResults, controlTemplates, DUTY_GROUPS, dutyCoverage, dueState, intervalLabel, nextDue } from "./controls";
 
 const plan = { items: [{ id: "a", text: "Punkt A" }, { id: "b", text: "Punkt B" }] };
 
@@ -32,6 +32,28 @@ describe("Fälligkeit", () => {
   it("benennt Intervalle in Berufssprache", () => {
     expect(intervalLabel(7)).toBe("wöchentlich");
     expect(intervalLabel(5)).toBe("alle 5 Tage");
+  });
+  it("Pflichten: jede hat Grundlage und Gruppe, Schlüssel sind eindeutig", () => {
+    const keys = controlTemplates.map((t) => t.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    const duties = controlTemplates.filter((t) => t.duty);
+    expect(duties.length).toBeGreaterThanOrEqual(10);
+    for (const t of duties) { expect(DUTY_GROUPS).toContain(t.duty!.group); expect(t.duty!.basis.length).toBeGreaterThan(8); expect(t.duty!.why.length).toBeGreaterThan(20); }
+    for (const g of DUTY_GROUPS) expect(duties.some((t) => t.duty!.group === g)).toBe(true);
+  });
+  it("erkennt eingerichtete Pflichten am Namen, auch mit Zusatz, und nur laufende", () => {
+    const cov = dutyCoverage([
+      { name: "Spielplatz-Sichtkontrolle Kindergarten", active: true },
+      { name: "Feuerlöscher: Wartung durch Fachfirma", active: true },
+      { name: "Notbeleuchtung: Funktionsprüfung", active: false },
+      { name: "Rasen mähen", active: true },
+    ]);
+    const by = (k: string) => cov.find((c) => c.template.key === k)!.plans.length;
+    expect(by("spielplatz")).toBe(1);
+    expect(by("feuerloescher-wartung")).toBe(1);
+    expect(by("feuerloescher")).toBe(0);
+    expect(by("notlicht")).toBe(0);
+    expect(by("spielplatz-operativ")).toBe(0);
   });
   it("Vorlagen haben Punkte und sinnvolle Intervalle", () => {
     for (const t of controlTemplates) { expect(t.items.length).toBeGreaterThan(2); expect(t.intervalDays).toBeGreaterThan(0); }

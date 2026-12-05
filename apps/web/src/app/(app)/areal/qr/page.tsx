@@ -36,6 +36,7 @@ export default function QrPage() {
         <p className="mb-6 max-w-2xl text-[16px]">Lehrpersonen und Verwaltung scannen den QR an der Tür und melden ohne Konto: Ort steht fest, Foto freiwillig, Stand per Link. Die Meldung landet im Eingang bei den Aufträgen, mit «Von aussen».</p>
         {!team && <Notice tone="warning">Demo: Die Etiketten lassen sich ansehen, Meldungen darüber kommen aber erst mit einem echten Team an.</Notice>}
         {error && <Notice tone="danger">{error}</Notice>}
+        <p className="mb-5 max-w-2xl text-[13.5px] text-muted">Derselbe Code dient dem Team als Reinigungsnachweis: in a—real scannen und «Gereinigt» tippen. Lehrpersonen ohne Konto landen wie bisher beim Melden.</p>
         <Section title="Orte" aside={`${active.length} aktiv`}>
           <ul className={listCls}>
             {places.map(({ loc, depth }) => (
