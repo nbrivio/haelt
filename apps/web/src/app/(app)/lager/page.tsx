@@ -7,6 +7,7 @@ import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { LocationPicker } from "@/components/location-select";
 import { Sheet } from "@/components/sheet";
 import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader, Section } from "@/components/ui";
+import { Roll, useFlip } from "@/components/motion";
 
 /**
  * Verbrauchsmaterial (ADR 0023): Bestand, Mindestbestand, Lagerort. Entnehmen und Ergänzen mit zwei Tipps;
@@ -16,6 +17,7 @@ export default function LagerPage() {
   const { me } = useApp();
   const data = useData(async (r) => ({ items: await r.stockItems(), locations: await r.locations(), moves: await r.stockMovements() }));
   const [open, setOpen] = useState<StockItem | "neu" | null>(null);
+  const flip = useFlip<HTMLDivElement>();
   if (!data) return <Loading />;
   const mayEdit = can(me.role, "stock.edit");
   const low = data.items.filter((i) => stockState(i) !== "ok");
@@ -24,14 +26,14 @@ export default function LagerPage() {
     const st = stockState(i);
     const last = data.moves.find((m) => m.itemId === i.id);
     return (
-      <li key={i.id}>
-        <button type="button" onClick={() => setOpen(i)} className="flex min-h-16 w-full items-center gap-4 px-3 py-3 text-left hover:bg-selected">
+      <li key={i.id} data-flip={i.id} className="bg-canvas">
+        <button type="button" onClick={() => setOpen(i)} className="flex min-h-16 w-full items-center gap-4 px-3 py-3 text-left transition-colors duration-[120ms] hover:bg-selected">
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold leading-snug">{i.name}</span>
             <span className="mt-0.5 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(i.locationId, data.locations)}</span> · mind. {fmtNumber(i.minQuantity)} {i.unit}{last ? ` · ${fmtWhen(last.createdAt)}` : ""}</span>
           </span>
           <span className="shrink-0 text-right">
-            <span className={cx("tnum block font-display text-[29px] font-light leading-none", st !== "ok" && "text-danger")}>{fmtNumber(i.quantity)}</span>
+            <span className={cx("tnum block font-display text-[29px] font-light leading-none transition-colors duration-[260ms]", st !== "ok" && "text-danger")}><Roll value={fmtNumber(i.quantity)} rank={i.quantity} /></span>
             <span className={cx("mt-1 block text-[12.5px]", st === "ok" ? "text-muted" : "font-semibold text-danger")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
           </span>
         </button>
@@ -49,10 +51,10 @@ export default function LagerPage() {
           WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erinnert «Offen».
         </Empty>
       ) : (
-        <>
-          {low.length > 0 && <Section title="Nachbestellen" aside={`${low.length}`}><ul className={listCls}>{low.map(row)}</ul></Section>}
-          {rest.length > 0 && <Section title={low.length ? "Genügend" : "Material"} aside={`${rest.length}`}><ul className={listCls}>{rest.map(row)}</ul></Section>}
-        </>
+        <div ref={flip} className="relative">
+          {low.length > 0 && <Section title="Nachbestellen" aside={<Roll value={low.length} />}><ul className={listCls}>{low.map(row)}</ul></Section>}
+          {rest.length > 0 && <Section title={low.length ? "Genügend" : "Material"} aside={<Roll value={rest.length} />}><ul className={listCls}>{rest.map(row)}</ul></Section>}
+        </div>
       )}
       {open === "neu" && <ItemSheet locations={data.locations} onClose={() => setOpen(null)} />}
       {open && open !== "neu" && <MoveSheet key={open.id} item={data.items.find((i) => i.id === open.id) ?? open} locations={data.locations} onClose={() => setOpen(null)} />}
@@ -85,14 +87,14 @@ function MoveSheet({ item, locations, onClose }: { item: StockItem; locations: L
         <p className="text-[13.5px] text-muted">{locationPath(item.locationId, locations)} · mind. {fmtNumber(item.minQuantity)} {item.unit}</p>
         <p className="tnum mt-2 font-display text-[42px] font-light leading-none">{fmtNumber(item.quantity)} <span className="font-sans text-[16px] text-muted">{item.unit}</span></p>
         <div className="mt-5 flex items-center gap-2" aria-label="Menge">
-          <button type="button" onClick={() => setAmount(Math.max(1, amount - 1))} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px]" aria-label="Weniger">−</button>
-          <span className="tnum min-w-16 text-center font-display text-[29px]">{amount}</span>
-          <button type="button" onClick={() => setAmount(amount + 1)} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px]" aria-label="Mehr">+</button>
-          {[5, 10].map((q) => <button key={q} type="button" onClick={() => setAmount(q)} className="ml-1 min-h-11 rounded-full border border-control px-3 text-[13.5px] font-semibold">{q}</button>)}
+          <button type="button" onClick={() => setAmount(Math.max(1, amount - 1))} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px] transition-[background-color,transform] duration-[120ms] hover:bg-selected active:scale-90" aria-label="Weniger">−</button>
+          <span className="tnum min-w-16 text-center font-display text-[29px]"><Roll value={amount} /></span>
+          <button type="button" onClick={() => setAmount(amount + 1)} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px] transition-[background-color,transform] duration-[120ms] hover:bg-selected active:scale-90" aria-label="Mehr">+</button>
+          {[5, 10].map((q) => <button key={q} type="button" onClick={() => setAmount(q)} aria-pressed={amount === q} className={cx("ml-1 min-h-11 rounded-full border px-3 text-[13.5px] font-semibold transition-[background-color,border-color,color,transform] duration-[160ms] active:scale-95", amount === q ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected")}>{q}</button>)}
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="primary" disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "take", amount, null, me))} className="min-h-14 text-[16px]">{amount} entnommen</Button>
-          <Button disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "add", amount, null, me))} className="min-h-14 text-[16px]">{amount} ergänzt</Button>
+          <Button variant="primary" disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "take", amount, null, me))} className="min-h-14 text-[16px] active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> entnommen</Button>
+          <Button disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "add", amount, null, me))} className="min-h-14 text-[16px] active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> ergänzt</Button>
         </div>
         {mayEdit && (
           <div className="mt-6 border-t border-line pt-4">

@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { cx } from "@/components/ui";
 
 /**
@@ -10,10 +10,10 @@ import { cx } from "@/components/ui";
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /** Haken, der sich zeichnet. Mit `draw={false}` steht er einfach da. */
-export function Tick({ size = 16, draw = true, className }: { size?: 16 | 20; draw?: boolean; className?: string }) {
+export function Tick({ size = 16, draw = true, delay, className }: { size?: number; draw?: boolean; /** Verzögerung in ms, für Haken, die der Reihe nach kommen. */ delay?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden className={cx("shrink-0", className)}>
-      <path d="M5 12.6l4.6 4.6L19 7.6" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className={draw ? "ar-tick" : undefined} />
+      <path d="M5 12.6l4.6 4.6L19 7.6" stroke="currentColor" strokeWidth={size > 24 ? 2 : 2.4} strokeLinecap="round" strokeLinejoin="round" pathLength={1} className={draw ? "ar-tick" : undefined} style={delay ? { animationDelay: `${delay}ms` } : undefined} />
     </svg>
   );
 }
@@ -31,15 +31,21 @@ export function Ring({ size = 16, className }: { size?: 16 | 20; className?: str
  * Zahl oder kurzes Wort, das zum neuen Wert rollt: mehr kommt von unten, weniger von oben.
  * Beim ersten Erscheinen steht der Wert still.
  */
-export function Roll({ value, className }: { value: number | string; className?: string }) {
-  const [s, setS] = useState<{ cur: number | string; prev: number | string | null; dir: 1 | -1; n: number }>({ cur: value, prev: null, dir: 1, n: 0 });
-  if (s.cur !== value) setS({ cur: value, prev: s.cur, dir: typeof value === "number" && typeof s.cur === "number" && value < s.cur ? -1 : 1, n: s.n + 1 });
+export function Roll({ value, rank, className }: { value: number | string; /** Für formatierte Werte («1'200»): die Zahl dahinter, damit die Richtung stimmt. */ rank?: number; className?: string }) {
+  const at = rank ?? (typeof value === "number" ? value : null);
+  const [s, setS] = useState<{ cur: number | string; at: number | null; prev: number | string | null; dir: 1 | -1; n: number }>({ cur: value, at, prev: null, dir: 1, n: 0 });
+  if (s.cur !== value) setS({ cur: value, at, prev: s.cur, dir: at !== null && s.at !== null && at < s.at ? -1 : 1, n: s.n + 1 });
   return (
     <span className={cx("inline-grid [clip-path:inset(-0.12em_-0.1em)]", className)} style={{ "--ar-dir": s.dir } as CSSProperties}>
       <span key={s.n} className={cx("[grid-area:1/1]", s.n > 0 && "ar-roll-in")}>{s.cur}</span>
       {s.prev !== null && <span key={`o${s.n}`} aria-hidden className="ar-roll-out [grid-area:1/1]" onAnimationEnd={() => setS((x) => ({ ...x, prev: null }))}>{s.prev}</span>}
     </span>
   );
+}
+
+/** Geht mit Höhe auf (ADR 0032): was darunter steht, wird geschoben statt versetzt. */
+export function Reveal({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cx("ar-open", className)}><div className="min-h-0">{children}</div></div>;
 }
 
 const topIn = (el: HTMLElement, box: HTMLElement) => {

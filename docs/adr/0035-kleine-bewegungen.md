@@ -21,7 +21,14 @@ Jede Bewegung sagt, was gerade passiert ist. Wer nichts getan hat, sieht nichts 
 7. **Schnellzugriff:** das Zeichen hebt sich beim Überfahren um zwei Pixel, die Kachel gibt beim Tippen leicht nach.
 8. **Grenzen:** kurze Wege (≤ 24 px), eine Kurve (`--ar-easing`), nichts wiederholt sich ausser Wetter und laufenden Anlässen. «Bewegung reduzieren» schaltet alles ab.
 
+## Nachtrag 1.10: die übrigen Seiten
+
+- **Lager:** der Bestand rollt zum neuen Wert; fällt ein Material unter das Minimum, gleitet die Zeile nach «Nachbestellen». Im Blatt rollt die Menge, die Tasten geben nach, 5 und 10 zeigen ihre Wahl.
+- **Checkliste:** «In Ordnung» zeichnet den Haken; «Alles in Ordnung» setzt die Haken der Reihe nach von oben nach unten. Das Feld für den Mangel geht mit Höhe auf (`Reveal`), der Fortschritt läuft weich, die Zahl rollt. Nach dem Abschluss zeichnet sich ein grosser Haken.
+- **Melden:** die gewählte Kachel bekommt einen Haken und gibt beim Tippen nach; der Hinweis bei «Gefahr» geht mit Höhe auf; «Meldung erfasst» mit gezeichnetem Haken.
+- **Anlässe und Inventar:** Löschen, Rückgängig, Suche und Filter lassen die Zeilen nachrücken.
+
 ## Folgen
 
-- Bausteine in `apps/web/src/components/motion.tsx`: `Tick`, `Ring`, `Roll`, `useFlip`.
+- Bausteine in `apps/web/src/components/motion.tsx`: `Tick`, `Ring`, `Roll`, `Reveal`, `useFlip`.
 - `ar-leave` schrumpft die Zeile nicht mehr selbst; das Nachrücken macht `useFlip`. Listen mit wegleitenden Zeilen brauchen darum den Ref und `data-flip` pro Zeile.

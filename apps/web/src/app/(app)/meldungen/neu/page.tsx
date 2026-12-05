@@ -8,6 +8,7 @@ import { preparePhoto } from "@/lib/photo";
 import { BackLink, Button, cx, Field, Icon, inputCls, LinkButton, Loading, Notice, PageHeader, type IconName } from "@/components/ui";
 import { LocationPicker } from "@/components/location-select";
 import { PhotoField } from "@/components/photo-field";
+import { Reveal, Tick } from "@/components/motion";
 import { locationPath } from "@/lib/format";
 import { readRecent, RECENT_ASSETS } from "@/lib/recent";
 
@@ -60,8 +61,8 @@ function Capture() {
 
   if (saved) {
     return (
-      <div className="max-w-xl">
-        <div className="mb-6 grid h-14 w-14 place-items-center rounded-lg bg-growth text-ground"><Icon name="check" /></div>
+      <div className="ar-in max-w-xl">
+        <div className="ar-pop mb-6 grid h-14 w-14 place-items-center rounded-full bg-growth text-ground"><Tick size={30} delay={200} /></div>
         <PageHeader title="Meldung erfasst" />
         {saved.order
           ? <Notice tone="danger">Gefahr gemeldet. Bereich sichern, Notfallprozess vor Ort befolgen. Kritischer Auftrag ist angelegt.</Notice>
@@ -119,14 +120,15 @@ function Capture() {
         <div role="radiogroup" aria-label="Art der Meldung" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {KINDS.map((k) => (
             <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
-              className={cx("flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] transition-opacity duration-[120ms]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id && "ring-[3px] ring-inset ring-[#0A2724]")}>
+              className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] ring-inset ring-[#0A2724] transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
               <Icon name={k.icon} />
+              {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0A2724] text-white"><Tick size={16} delay={60} /></span>}
               <span className="font-display text-[19px] font-medium leading-tight tracking-[-0.02em]">{issueKindLabel[k.id]}</span>
             </button>
           ))}
         </div>
       </fieldset>
-      {hazard && <Notice tone="danger">Legt einen kritischen Auftrag an. Akute Gefahr: zuerst Notfallprozess vor Ort. a—real ist kein Notfallkanal.</Notice>}
+      {hazard && <Reveal><Notice tone="danger">Legt einen kritischen Auftrag an. Akute Gefahr: zuerst Notfallprozess vor Ort. a—real ist kein Notfallkanal.</Notice></Reveal>}
       <PhotoField files={files} onChange={setFiles} />
       <Field label="Beschreibung (freiwillig)" error={tried && !hasContent ? "Art, Foto oder Text fehlt." : null}>
         <textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} aria-invalid={tried && !hasContent || undefined} placeholder="z. B. Wasserhahn tropft, Becken links" />

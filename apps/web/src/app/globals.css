@@ -177,6 +177,10 @@ body {
 @keyframes ar-fall { 0% { transform: translate(0.6px, -2.4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-0.8px, 3px); opacity: 0; } }
 @keyframes ar-snowfall { 0% { transform: translate(0, -2px); opacity: 0; } 30% { opacity: 1; } 50% { transform: translate(0.8px, 0.5px); } 100% { transform: translate(-0.4px, 3px); opacity: 0; } }
 @keyframes ar-sway { 0%, 100% { transform: translateX(-0.5px); } 50% { transform: translateX(0.6px); } }
+@keyframes ar-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes ar-open-clip { from, 99% { overflow: hidden; } to { overflow: visible; } }
+.ar-open { display: grid; animation: ar-open 260ms var(--ar-easing) both; }
+.ar-open > * { animation: ar-open-clip 260ms linear both; }
 .ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
 .ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }

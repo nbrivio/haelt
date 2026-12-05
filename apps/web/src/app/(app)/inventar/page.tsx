@@ -7,6 +7,7 @@ import { can, replacement, replacementLabel, type Asset } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { locationCode, locationPath } from "@/lib/format";
 import { BackLink, ConditionPill, Count, cx, Empty, Icon, inputCls, LinkButton, listCls, Loading, PageHeader, Segmented } from "@/components/ui";
+import { useFlip } from "@/components/motion";
 
 type View = "alle" | "ersatz" | "offen" | "gut";
 /** Was Aufmerksamkeit braucht, zuerst: unsicher, mangelhaft, nie beurteilt, befriedigend, gut. */
@@ -24,6 +25,7 @@ function Inventory() {
   const raw = params.get("zustand");
   const view: View = raw === "ersatz" || raw === "handlung" ? "ersatz" : raw === "offen" || raw === "gut" ? raw : "alle";
   const [q, setQ] = useState("");
+  const flip = useFlip<HTMLUListElement>();
   const data = useData(async (r) => ({ assets: await r.assets(), locations: await r.locations() }));
   if (!data) return <Loading />;
   const kids = (id: string): string[] => [id, ...data.locations.filter((l) => l.parentId === id).flatMap((l) => kids(l.id))];
@@ -67,9 +69,9 @@ function Inventory() {
       )}
 
       {rows.length ? (
-        <ul aria-label="Objekte" className={listCls}>
+        <ul ref={flip} aria-label="Objekte" className={cx(listCls, "relative")}>
           {rows.map((a) => (
-            <li key={a.id}>
+            <li key={a.id} data-flip={a.id} className="ar-page">
               <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold leading-snug">{a.name}</span>

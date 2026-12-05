@@ -8,6 +8,7 @@ import { fmtDateTime, locationCode, locationPath } from "@/lib/format";
 import { preparePhoto } from "@/lib/photo";
 import { PhotoField } from "@/components/photo-field";
 import { BackLink, Button, Code, cx, Empty, Field, Icon, inputCls, LinkButton, Loading } from "@/components/ui";
+import { Reveal, Roll, Tick } from "@/components/motion";
 
 type Result = Exclude<ControlResultValue, "open">;
 type Answer = { result: Result; note: string; value?: string };
@@ -38,6 +39,8 @@ function Run() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // «Alles in Ordnung»: die Haken kommen der Reihe nach, von oben nach unten
+  const [wave, setWave] = useState(false);
   const [done, setDone] = useState<{ orders: WorkOrder[]; nextDueAt: string; open: number } | null>(null);
   useEffect(() => { if (!done) try { localStorage.setItem(draftKey(id), JSON.stringify(draft)); } catch { /* privat */ } }, [draft, id, done]);
 
@@ -49,11 +52,11 @@ function Run() {
   const items = plan.items;
   const answers = draft.answers;
   const lastValue = (itemId: string) => last?.results.find((r) => r.itemId === itemId)?.value ?? null;
-  const set = (itemId: string, a: Answer | null) => setDraft((d) => {
+  const set = (itemId: string, a: Answer | null) => { setWave(false); setDraft((d) => {
     const next = { ...d.answers };
     if (a) next[itemId] = a; else delete next[itemId];
     return { ...d, answers: next };
-  });
+  }); };
   const invalid = (x: (typeof items)[number]) => {
     const r = answers[x.id];
     return !!r && ((r.result === "defect" && !r.note.trim()) || (x.type === "number" && r.result === "ok" && parseNumber(r.value) === null));
@@ -66,7 +69,7 @@ function Run() {
   const minutes = draft.minutes.trim() ? Math.round(Number(draft.minutes.replace(",", "."))) : null;
   const minutesBad = draft.minutes.trim() !== "" && (!Number.isFinite(minutes) || minutes! < 1 || minutes! > 1440);
 
-  const allOk = () => setDraft((d) => ({ ...d, answers: { ...d.answers, ...Object.fromEntries(fillable.map((x) => [x.id, { result: "ok" as const, note: "" }])) } }));
+  const allOk = () => { setWave(true); setDraft((d) => ({ ...d, answers: { ...d.answers, ...Object.fromEntries(fillable.map((x) => [x.id, { result: "ok" as const, note: "" }])) } })); };
 
   const finish = async () => {
     setBusy(true); setError(null);
@@ -92,6 +95,7 @@ function Run() {
     return (
       <section className="flex min-h-[calc(100dvh-56px)] flex-col bg-stage px-5 pb-12 pt-6 text-stage-text md:min-h-[calc(100dvh-64px)] md:px-10">
         <div className="my-auto max-w-3xl py-10 motion-safe:animate-[ar-rise_320ms_cubic-bezier(0.2,0,0,1)]">
+          <span className="ar-pop mb-7 grid h-16 w-16 place-items-center rounded-full bg-lime text-[#0A2724]"><Tick size={34} delay={220} /></span>
           <p className="mb-6 flex items-center gap-3 text-[14.5px] text-stage-muted"><Code on>{locationCode(plan.locationId, locations)}</Code>Checkliste</p>
           <h1 className="font-display text-[34px] font-normal leading-[1.04] tracking-[-0.03em] md:text-[46px]">Abgeschlossen <span className="font-light italic text-stage-dim">{plan.name}</span></h1>
           <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 text-[14.5px]">
@@ -137,12 +141,12 @@ function Run() {
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
             <div className="flex min-w-48 flex-1 items-center gap-3" aria-label={`${answered.length} von ${items.length} Punkten erfasst`}>
               <span className="h-1 flex-1 overflow-hidden rounded-full bg-stage-line">
-                <span className="block h-full rounded-full bg-lime transition-[width] duration-200" style={{ width: `${items.length ? (answered.length / items.length) * 100 : 0}%` }} />
+                <span className="block h-full rounded-full bg-lime transition-[width] duration-[320ms] ease-[var(--ar-easing)]" style={{ width: `${items.length ? (answered.length / items.length) * 100 : 0}%` }} />
               </span>
-              <span className="tnum text-[13.5px] text-stage-muted">{answered.length} / {items.length}</span>
+              <span className="tnum text-[13.5px] text-stage-muted"><Roll value={answered.length} /> / {items.length}</span>
             </div>
             {fillable.length > 0 && (
-              <button type="button" onClick={allOk} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] hover:bg-lime-hover">
+              <button type="button" onClick={allOk} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95">
                 <Icon name="check" size={20} />Alles in Ordnung{fillable.length < items.length ? ` (${fillable.length} offen)` : ""}
               </button>
             )}
@@ -158,7 +162,7 @@ function Run() {
             const prev = lastValue(x.id);
             const warn = x.type === "number" && a?.result === "ok" ? valueHint(x, v, prev, plan.kind) : null;
             return (
-              <li key={x.id} className={cx("border-b border-line px-3 py-3.5", a?.result === "defect" && "bg-danger/[0.04]")}>
+              <li key={x.id} className={cx("border-b border-line px-3 py-3.5 transition-colors duration-[200ms]", a?.result === "defect" && "bg-danger/[0.04]")}>
                 <div className="flex flex-wrap items-start gap-x-4 gap-y-2.5">
                   <span className="tnum w-7 shrink-0 pt-0.5 font-display text-[19px] font-light leading-none text-muted" aria-hidden>{String(n + 1).padStart(2, "0")}</span>
                   <div className="min-w-0 flex-1 basis-56">
@@ -170,7 +174,7 @@ function Run() {
                       </p>
                     )}
                   </div>
-                  <Choice value={a?.result ?? null} number={x.type === "number"} label={x.text}
+                  <Choice value={a?.result ?? null} number={x.type === "number"} label={x.text} delay={wave ? Math.min(n, 14) * 45 : 0}
                     onChange={(r) => set(x.id, r === null ? null : { result: r, note: r === "defect" ? a?.note ?? "" : "", value: r === "ok" ? a?.value : undefined })} />
                 </div>
 
@@ -189,13 +193,13 @@ function Run() {
                 )}
 
                 {a?.result === "defect" && (
-                  <div className="mt-3 pl-11">
+                  <Reveal><div className="mt-3 pl-11">
                     <Field label="Was ist kaputt?" hint={x.critical ? "Wird kritischer Auftrag: Abschluss mit Foto und zweiter Person." : "Wird Auftrag, Priorität Hoch."}>
                       <textarea className={cx(inputCls, "text-[16px]")} rows={2} value={a.note} autoFocus={!a.note}
                         onChange={(e) => set(x.id, { result: "defect", note: e.target.value })} placeholder="z. B. Netz am Kletterturm eingerissen" />
                     </Field>
                     <PhotoField files={photos[x.id] ?? []} onChange={(f) => setPhotos((p) => ({ ...p, [x.id]: f }))} />
-                  </div>
+                  </div></Reveal>
                 )}
               </li>
             );
@@ -237,7 +241,7 @@ function Run() {
 }
 
 /** In Ordnung · Mangel · Trifft nicht zu. Nochmals tippen nimmt die Antwort zurück. */
-function Choice({ value, number, label, onChange }: { value: Result | null; number: boolean; label: string; onChange(v: Result | null): void }) {
+function Choice({ value, number, label, onChange, delay = 0 }: { value: Result | null; number: boolean; label: string; onChange(v: Result | null): void; delay?: number }) {
   // Zähler: der Wert ist die Antwort; hier nur Mangel oder trifft nicht zu.
   const opt: [Result, string][] = [...(number ? [] : [["ok", "In Ordnung"] as [Result, string]]), ["defect", "Mangel"], ["na", "n. z."]];
   return (
@@ -245,9 +249,9 @@ function Choice({ value, number, label, onChange }: { value: Result | null; numb
       {opt.map(([v, l]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} title={v === "na" ? "Trifft nicht zu" : undefined}
           onClick={() => onChange(value === v ? null : v)}
-          className={cx("inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]",
+          className={cx("inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition-[background-color,color,transform] duration-[160ms] active:scale-95",
             value === v ? (v === "defect" ? "bg-danger text-white" : v === "ok" ? "bg-primary text-on-primary" : "bg-ink/80 text-canvas") : "text-muted hover:text-ink")}>
-          {v === "ok" && <Icon name="check" size={16} />}{v === "defect" && <Icon name="alert" size={16} />}{l}
+          {v === "ok" && (value === "ok" ? <Tick delay={delay} /> : <Icon name="check" size={16} />)}{v === "defect" && <Icon name="alert" size={16} />}{l}
         </button>
       ))}
     </span>

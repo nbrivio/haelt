@@ -8,6 +8,7 @@ import { UndoToast, useUndoDelete } from "@/components/open-list";
 import { ArealTabs } from "@/components/section-tabs";
 import { SwipeRow } from "@/components/swipe";
 import { Button, Empty, Icon, Loading, PageHeader } from "@/components/ui";
+import { useFlip } from "@/components/motion";
 
 /**
  * Anlässe (ADR 0033): leichter Belegungsplan des Areals. Kommende nach Tag, Vergangene auf Wunsch.
@@ -20,6 +21,7 @@ function Anlaesse() {
   const data = useData(async (r) => ({ events: await r.events(), locations: await r.locations() }));
   const [past, setPast] = useState(false);
   const wipe = useUndoDelete();
+  const flip = useFlip<HTMLDivElement>();
   const editId = params.get("id");
   const adding = params.get("neu") === "1";
   const may = can(me.role, "event.manage");
@@ -44,16 +46,17 @@ function Anlaesse() {
       <PageHeader title="Anlässe" eyebrow="Belegung auf dem Areal">
         {may && <Button variant="primary" onClick={() => router.replace("/anlaesse?neu=1", { scroll: false })}><Icon name="plus" size={20} />Anlass</Button>}
       </PageHeader>
+      <div ref={flip} className="relative">
       {list.length === 0 ? (
         past
           ? <Empty art="besen" title="Nichts Vergangenes">Erledigte Anlässe erscheinen hier.</Empty>
           : <Empty art="kaffee" title="Nichts geplant">Vermietungen, Elternabende und Turniere erscheinen hier und auf «Start».</Empty>
       ) : days.map((d) => (
         <section key={d} className="mb-6">
-          <h2 className="px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">{dayLabel(d)}</h2>
+          <h2 data-flip={`d-${d}`} className="px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">{dayLabel(d)}</h2>
           <ul className="border-t border-line">
             {list.filter((e) => dayKey(e.startsAt) === d).map((e, i) => (
-              <li key={e.id} className="ar-in border-b border-line" style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}>
+              <li key={e.id} data-flip={e.id} className="ar-in border-b border-line" style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}>
                 <SwipeRow onDelete={may ? () => del(e) : undefined}>
                   <div className="bg-canvas">
                     <EventLine e={e} place={data.locations.find((l) => l.id === e.locationId)} onOpen={may ? () => router.replace(`/anlaesse?id=${e.id}`, { scroll: false }) : undefined} />
@@ -64,9 +67,10 @@ function Anlaesse() {
           </ul>
         </section>
       ))}
-      <button type="button" onClick={() => setPast(!past)} className="mx-1 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold hover:bg-selected">
+      <button type="button" data-flip="umschalten" onClick={() => setPast(!past)} className="mx-1 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-selected active:scale-95">
         {past ? "Kommende zeigen" : "Vergangene zeigen"}
       </button>
+      </div>
       {may && (adding || editing) && <EventSheet key={editing?.id ?? "neu"} event={editing} locations={data.locations} onClose={closeSheet} onDelete={del} />}
       <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} />
     </>
