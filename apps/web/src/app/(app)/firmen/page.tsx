@@ -38,7 +38,7 @@ export default function FirmenPage() {
               <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-4">
                 <span className="min-w-0 flex-1 basis-60">
                   <span className="block text-[16px] font-semibold leading-snug">{c.name}</span>
-                  <span className="mt-0.5 block text-[13.5px] text-muted">{[c.trade, where ? <span key="w" className="font-mono">{where}</span> : "alle Gebäude"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}</span>
+                  <span className="mt-0.5 block text-[13.5px] text-muted">{[c.person, c.trade, where ? <span key="w" className="font-mono">{where}</span> : "alle Gebäude"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}</span>
                   {wait.length > 0 && <span className="mt-1 block text-[13.5px] font-semibold">{wait.length === 1 ? `1 Auftrag wartet: ${wait[0]!.title}` : `${wait.length} Aufträge warten`}</span>}
                 </span>
                 {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary"><Icon name="message" size={20} />Anrufen<span className="tnum font-normal opacity-75">{c.phone}</span></a>}
@@ -57,11 +57,11 @@ export default function FirmenPage() {
 function ContactSheet({ contact, buildings, onClose }: { contact: Contact | null; buildings: Location[]; onClose(): void }) {
   const { repo, me, refresh } = useApp();
   const [d, setD] = useState<ContactDraft>(() => ({
-    name: contact?.name ?? "", trade: contact?.trade ?? "", phone: contact?.phone ?? "", email: contact?.email ?? "", note: contact?.note ?? "", locationIds: contact?.locationIds ?? [],
+    name: contact?.name ?? "", trade: contact?.trade ?? "", person: contact?.person ?? "", phone: contact?.phone ?? "", email: contact?.email ?? "", note: contact?.note ?? "", locationIds: contact?.locationIds ?? [],
   }));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const clean = (): ContactDraft => ({ ...d, trade: d.trade?.trim() || null, phone: d.phone?.trim() || null, email: d.email?.trim() || null, note: d.note?.trim() || null });
+  const clean = (): ContactDraft => ({ ...d, trade: d.trade?.trim() || null, person: d.person?.trim() || null, phone: d.phone?.trim() || null, email: d.email?.trim() || null, note: d.note?.trim() || null });
   const save = async (archived = false) => {
     setBusy(true); setError(null);
     const res = contact ? await repo.updateContact(contact.id, contact.version, clean(), archived, me) : await repo.createContact(clean(), me);
@@ -80,6 +80,7 @@ function ContactSheet({ contact, buildings, onClose }: { contact: Contact | null
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Name"><input className={inputCls} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="z. B. Haustechnik Muster AG" data-autofocus /></Field>
         <Field label="Wofür" hint="freiwillig"><input className={inputCls} value={d.trade ?? ""} onChange={(e) => setD({ ...d, trade: e.target.value })} placeholder="z. B. Heizung und Lüftung, Pikett 24 h" /></Field>
+        <Field label="Kontaktperson" hint="freiwillig"><input className={inputCls} value={d.person ?? ""} onChange={(e) => setD({ ...d, person: e.target.value })} maxLength={120} placeholder="z. B. Reto Muster, Servicetechniker" autoComplete="off" /></Field>
         <div className="grid gap-x-3 sm:grid-cols-2">
           <Field label="Telefon"><input className={inputCls} type="tel" inputMode="tel" value={d.phone ?? ""} onChange={(e) => setD({ ...d, phone: e.target.value })} placeholder="071 000 00 00" /></Field>
           <Field label="E-Mail" hint="freiwillig"><input className={inputCls} type="email" inputMode="email" value={d.email ?? ""} onChange={(e) => setD({ ...d, email: e.target.value })} /></Field>

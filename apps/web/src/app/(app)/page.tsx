@@ -78,7 +78,10 @@ function Start() {
 
   const stageEl = (
       <>
-        <div className="mx-auto max-w-6xl md:px-8">
+        <div className={cx("mx-auto max-w-6xl md:px-8", !phone && insights.length > 0 && "lg:grid lg:grid-cols-[20.5rem_minmax(0,1fr)] lg:items-center lg:gap-4")}>
+          {/* Ab Desktop: die Tafel links, das Areal rechts, beides auf derselben Fläche (ADR 0040) */}
+          {!phone && insights.length > 0 && <Insights className="mt-5 lg:mt-0" items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />}
+          <div className="min-w-0">
           {staged ? (
             <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selected} onSelect={setSelected} sky={sky} sun={sun}
               className={phone ? "h-[260px]" : "mt-2 h-[440px] lg:h-[500px]"} />
@@ -87,6 +90,7 @@ function Start() {
               Die Gebäude sind noch nicht verortet. {can(me.role, "site.configure") && <Link href="/areal/verwalten" className="font-semibold text-lime underline underline-offset-4">Areal verwalten</Link>}
             </div>
           )}
+          </div>
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-5 md:px-8">
           {sel ? (
@@ -158,7 +162,7 @@ function Start() {
               </p>
             )}
           </div>
-          <Insights items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />
+          {(phone || insights.length === 0) && <Insights className="mt-4" limit={3} items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />}
         </div>
         {!phone && stageEl}
         {phone && <div className="pb-2" />}

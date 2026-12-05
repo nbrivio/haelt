@@ -179,7 +179,7 @@ export function sortContacts(contacts: Contact[], locationId: string, locations:
 export function FirmLine({ contact: c }: { contact: Contact }) {
   return (
     <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
-      <span><span className="font-semibold">{c.name}</span>{c.trade ? <span className="text-muted"> · {c.trade}</span> : null}</span>
+      <span><span className="font-semibold">{c.name}</span>{c.person ? <span className="text-muted"> · {c.person}</span> : null}{c.trade ? <span className="text-muted"> · {c.trade}</span> : null}</span>
       {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 font-semibold hover:bg-selected"><Icon name="message" size={16} />Anrufen <span className="tnum font-normal text-muted">{c.phone}</span></a>}
       {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{c.email}</a>}
     </p>

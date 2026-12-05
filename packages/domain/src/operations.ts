@@ -10,6 +10,8 @@ const text = (max: number) => z.string().trim().max(max);
 export const Contact = Base.extend({
   name: z.string().trim().min(2).max(120),
   trade: text(80).nullable(),
+  /** Kontaktperson bei der Firma. Freiwillig, rückwärtskompatibel. */
+  person: text(120).nullable().optional(),
   phone: text(40).nullable(),
   email: text(120).nullable(),
   note: text(500).nullable(),
@@ -21,6 +23,7 @@ export type Contact = z.infer<typeof Contact>;
 export const ContactDraft = z.object({
   name: z.string().trim().min(2, "Name fehlt").max(120),
   trade: text(80).nullable(),
+  person: text(120).nullable().optional(),
   phone: text(40).nullable().refine((v) => !v || /^[+0-9 ()/.-]{6,40}$/.test(v), "Telefonnummer prüfen"),
   email: text(120).nullable().refine((v) => !v || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "E-Mail prüfen"),
   note: text(500).nullable(),

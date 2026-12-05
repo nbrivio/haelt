@@ -170,10 +170,10 @@ export function demoExtras(now: Date): { plans: ControlPlan[]; contacts: Contact
     plan("zaehler", "k-zaehler", "b03", at(4, 7)),
     ...(winter ? [plan("winterdienst", "k-winter", "z01", at(0, 6, 45))] : []),
   ];
-  const contact = (id: string, name: string, trade: string, phone: string, locationIds: string[]): Contact =>
-    ({ ...base, id, name, trade, phone, email: null, note: "Fiktive Demo-Firma", locationIds, archivedAt: null });
+  const contact = (id: string, name: string, trade: string, phone: string, locationIds: string[], person: string | null = null): Contact =>
+    ({ ...base, id, name, trade, person, phone, email: null, note: "Fiktive Demo-Firma", locationIds, archivedAt: null });
   const contacts = [
-    contact("c-heizung", "Haustechnik Beispiel AG", "Heizung und Lüftung", "071 000 00 11", ["b01", "b02", "b03"]),
+    contact("c-heizung", "Haustechnik Beispiel AG", "Heizung und Lüftung", "071 000 00 11", ["b01", "b02", "b03"], "Reto Beispiel"),
     contact("c-elektro", "Elektro Muster GmbH", "Elektro", "071 000 00 22", []),
     contact("c-sport", "Sportgeräte Demo AG", "Turngeräte, jährliche Prüfung", "071 000 00 33", ["b04"]),
   ];

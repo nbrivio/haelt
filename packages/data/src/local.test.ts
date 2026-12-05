@@ -98,6 +98,19 @@ describe("Stammdaten bearbeiten", () => {
   });
 });
 
+describe("Firma mit Kontaktperson", () => {
+  it("speichert, ändert und entfernt die Kontaktperson", async () => {
+    const draft = { name: "Storen Muster AG", trade: "Storen", person: " Reto Muster ", phone: "071 000 00 44", email: null, note: null, locationIds: [] };
+    const c = val(await repo.createContact(draft, lead));
+    expect(c.person).toBe("Reto Muster");
+    const d = val(await repo.updateContact(c.id, c.version, { ...draft, person: "Anna Beispiel" }, false, lead));
+    expect(d.person).toBe("Anna Beispiel");
+    expect(val(await repo.updateContact(d.id, d.version, { ...draft, person: null }, false, lead)).person).toBeNull();
+    const plain = val(await repo.createContact({ ...draft, name: "Ohne Person GmbH", person: null }, lead));
+    expect("person" in plain).toBe(false);
+  });
+});
+
 describe("Art der Meldung", () => {
   it("speichert die Art und verlangt bei «Gefahr» die Gefahrenmeldung", async () => {
     const { issue, order } = val(await repo.createIssue({ locationId: "b04-gr", assetId: null, description: "Verschmutzt", hazard: false, kind: "dirty" }, [], clean));

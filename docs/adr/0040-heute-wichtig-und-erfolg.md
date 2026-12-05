@@ -8,11 +8,15 @@ Der Wetterhinweis stand als einzelne Zeile unter dem Areal und ging unter. Was h
 
 ## Entscheid
 
-1. Start bekommt direkt unter dem Titel die Box «Heute wichtig». Die Reihenfolge ist fest: offene Gefahr, Wetter von heute früh oder mit Gefahrenstufe, Überfälliges, Anlässe von heute, neue Meldungen (Leitung), übriges Wetter, Nachbestellen. Drei Hinweise stehen da, der Rest klappt auf. Ist nichts dabei, steht eine ruhige Zeile.
+1. Start bekommt direkt unter dem Titel die Box «Heute wichtig». Die Reihenfolge ist fest: offene Gefahr, Wetter von heute früh oder mit Gefahrenstufe, Überfälliges, Anlässe von heute, neue Meldungen (Leitung), übriges Wetter, Nachbestellen. Ist nichts dabei, steht eine ruhige Zeile.
 2. Jeder Hinweis führt zur Arbeit. Wetter bringt sie mit: Winterdienst starten, zum bestehenden Auftrag oder einen Auftrag anlegen.
 3. Rot bleibt der Gefahr vorbehalten. Gefährliches Wetter bekommt nur einen betonten Rand.
 4. Die Rangfolge ist eine reine Funktion (`lib/insights.ts`) mit Tests. Der alte Wetterhinweis entfällt.
 5. Erfolg nach «Abschliessen»: die Fläche kommt, der Haken zeichnet sich, ein Ring läuft einmal nach aussen, dann erscheinen Ort, Titel und Fakten der Reihe nach. Danach steht alles still. Auf dem Handy ein kurzer Vibrationsimpuls. Bei «Bewegung reduzieren» steht alles sofort.
+
+## Nachtrag 1.17: eine Tafel, links neben dem Areal
+
+Statt mehrerer Kacheln gibt es eine einzige Tafel mit allen Hinweisen, eine Zeile pro Hinweis. Ab Desktop steht sie links neben dem Areal auf derselben Fläche, das Areal füllt den Rest. Am Handy steht sie unter dem Titel mit drei Zeilen und «weitere».
 
 ## Folgen
 

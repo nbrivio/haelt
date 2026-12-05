@@ -502,7 +502,7 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
       for (const l of parsed.data.locationIds) if (!(await location(l))) return fail("notFound", "Ort unbekannt");
       const d = parsed.data;
-      return done(insert("contact", { ...base(), name: d.name, trade: d.trade || null, phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: null }));
+      return done(insert("contact", { ...base(), name: d.name, trade: d.trade || null, ...(d.person ? { person: d.person } : {}), phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: null }));
     }
 
     case "contact.update": {
@@ -513,7 +513,8 @@ export async function execute(cmd: Command, ctx: ExecContext): Promise<Result<Ex
       const parsed = ContactDraft.safeParse(cmd.draft);
       if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message);
       const d = parsed.data;
-      return done(update("contact", c, { name: d.name, trade: d.trade || null, phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: cmd.archived ? c.archivedAt ?? at : null }));
+      // Kontaktperson nur schreiben, wenn sie gesetzt ist oder war: so läuft der Server auch vor der Migration weiter.
+      return done(update("contact", c, { name: d.name, trade: d.trade || null, ...(d.person || c.person ? { person: d.person || null } : {}), phone: d.phone || null, email: d.email || null, note: d.note || null, locationIds: d.locationIds, archivedAt: cmd.archived ? c.archivedAt ?? at : null }));
     }
 
     case "stock.create": {
