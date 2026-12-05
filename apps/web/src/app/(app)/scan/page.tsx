@@ -115,15 +115,18 @@ function Scan() {
         <video ref={video} muted playsInline className={state === "scanning" ? "aspect-[3/4] w-full object-cover sm:aspect-[4/3]" : "hidden"} />
         {state === "scanning" ? (
           <>
-            <span className="pointer-events-none absolute inset-x-[16%] top-1/2 aspect-square -translate-y-1/2 rounded-lg border-[3px] border-growth shadow-[0_0_0_200vmax_rgb(22_27_25/0.45)]" aria-hidden />
+            <span className="ar-in pointer-events-none absolute inset-x-[16%] top-1/2 aspect-square -translate-y-1/2 overflow-hidden rounded-lg border-[3px] border-growth shadow-[0_0_0_200vmax_rgb(22_27_25/0.45)] [container-type:size]" aria-hidden>
+              {/* Suchlinie: zeigt, dass gelesen wird */}
+              <span className="ar-scan absolute inset-x-3 top-3 h-[2px] rounded-full bg-growth [--ar-scan:calc(100cqh-24px)]" />
+            </span>
             <p role="status" className="absolute inset-x-0 bottom-0 bg-ground/80 px-4 py-3 text-center text-[14.5px] font-medium text-concrete">Etikett in den Rahmen halten</p>
             <button type="button" onClick={() => { stop(); setState("idle"); }} aria-label="Kamera beenden"
               className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full bg-ground/80 text-concrete hover:bg-ground"><Icon name="close" /></button>
           </>
         ) : (
           <button type="button" onClick={() => void start()} disabled={state === "starting"}
-            className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-concrete">
-            <span className="grid h-20 w-20 place-items-center rounded-full bg-growth text-ground"><Icon name="qr" /></span>
+            className="group flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-concrete">
+            <span className={`grid h-20 w-20 place-items-center rounded-full bg-growth text-ground transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
             <span className="text-[18px] font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
             <span className="text-[13.5px] text-sky">Funktioniert mit jedem a—real-Etikett</span>
           </button>
@@ -144,13 +147,13 @@ function Scan() {
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {recent.map((a) => (
               <li key={a.id}>
-                <Link href={`/inventar/objekt?id=${a.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-selected">
+                <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-14 items-center gap-3 px-4 py-2 transition-colors duration-[120ms] hover:bg-selected">
                   <span className="font-mono text-[12.5px] text-muted">{a.assetTag}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{a.name}</span>
                     <span className="block truncate text-[12.5px] text-muted">{locationCode(a.locationId, data.locations)} · {locationPath(a.locationId, data.locations)}</span>
                   </span>
-                  <Icon name="chevron-right" size={20} className="text-muted" />
+                  <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
                 </Link>
               </li>
             ))}

@@ -181,6 +181,9 @@ body {
 @keyframes ar-open-clip { from, 99% { overflow: hidden; } to { overflow: visible; } }
 .ar-open { display: grid; animation: ar-open 260ms var(--ar-easing) both; }
 .ar-open > * { animation: ar-open-clip 260ms linear both; }
+@keyframes ar-scan { 0%, 100% { transform: translateY(0); opacity: 0.25; } 50% { transform: translateY(var(--ar-scan, 180px)); opacity: 0.9; } }
+.ar-scan { animation: ar-scan 2.6s ease-in-out infinite; }
+.ar-grow-down { transform-origin: top; animation: ar-grow-y 520ms var(--ar-easing) 120ms both; }
 .ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
 .ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }

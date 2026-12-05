@@ -4,7 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { issueKindLabel, type IssueKind } from "@a-real/domain";
 import { meldenReady, status, type Status } from "@/lib/melden";
 import { fmtWhen } from "@/lib/format";
-import { cx, Icon } from "@/components/ui";
+import { cx } from "@/components/ui";
+import { Tick } from "@/components/motion";
 
 const STEPS = [["received", "Angekommen"], ["inProgress", "In Arbeit"], ["done", "Erledigt"]] as const;
 
@@ -39,11 +40,13 @@ function Stand() {
                 : st.state === "closed" ? (
                   <><h2 className="font-display text-[27px] leading-tight">Ohne Auftrag geschlossen</h2><p className="mt-3 text-[16px] text-muted">Zum Beispiel, weil es schon gemeldet oder bereits erledigt war. Fragen? Direkt bei der Hauswartung.</p></>
                 ) : (
-                  <ol className="border-l-2 border-line pl-6">
+                  <ol className="relative border-l-2 border-line pl-6">
                     {STEPS.map(([k, l], i) => (
-                      <li key={k} className="relative pb-8 last:pb-0">
-                        <span className={cx("absolute -left-[33px] top-0.5 grid h-4 w-4 place-items-center rounded-full", i <= at ? "bg-primary" : "border-2 border-line bg-canvas")} aria-hidden />
-                        <p className={cx("font-display text-[22px] leading-tight", i <= at ? "text-ink" : "text-muted")}>{l}{i === at && <Icon name="check" size={20} className="ml-2 inline" />}</p>
+                      <li key={k} className="ar-in relative pb-8 last:pb-0" style={{ animationDelay: `${i * 90}ms` }}>
+                        {/* Der Weg bis zum heutigen Stand füllt sich von oben, Abschnitt für Abschnitt */}
+                        {i < at && <span aria-hidden className="ar-grow-down absolute -left-[26px] top-2 h-full w-[2px] bg-primary" style={{ animationDelay: `${240 + i * 180}ms` }} />}
+                        <span className={cx("absolute -left-[33px] top-0.5 grid h-4 w-4 place-items-center rounded-full", i <= at ? "ar-pop bg-primary" : "border-2 border-line bg-canvas")} style={i <= at ? { animationDelay: `${160 + i * 180}ms` } : undefined} aria-hidden />
+                        <p className={cx("font-display text-[22px] leading-tight", i <= at ? "text-ink" : "text-muted")}>{l}{i === at && <Tick size={20} delay={320 + i * 180} className="ml-2 inline" />}</p>
                         {i === at && <p className="mt-1 text-[14.5px] text-muted">seit {fmtWhen(st.updatedAt!)}</p>}
                       </li>
                     ))}

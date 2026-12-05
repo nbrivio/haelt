@@ -28,6 +28,14 @@ Jede Bewegung sagt, was gerade passiert ist. Wer nichts getan hat, sieht nichts 
 - **Melden:** die gewählte Kachel bekommt einen Haken und gibt beim Tippen nach; der Hinweis bei «Gefahr» geht mit Höhe auf; «Meldung erfasst» mit gezeichnetem Haken.
 - **Anlässe und Inventar:** Löschen, Rückgängig, Suche und Filter lassen die Zeilen nachrücken.
 
+## Nachtrag 1.11: Wiederkehrend, Areal, Scannen, Meldung von aussen
+
+- **Wiederkehrend:** Liste und Jahresplan schalten mit der gleitenden Markierung um; der Jahresplan baut sich einmal von links nach rechts auf, die Säulen «Einsatz pro Monat» wachsen.
+- **Areal:** die gewählte Karte wird mit einem Ring markiert statt mit einem dickeren Rahmen, damit die Karten ihre Höhe behalten.
+- **Zustand im Inventar:** die gewählte Kachel bekommt denselben Haken wie beim Melden.
+- **Scannen:** eine Suchlinie läuft im Rahmen, solange gelesen wird.
+- **Meldung von aussen:** Kacheln und Hinweis wie intern, Ring in der Taste beim Senden, «Danke» mit gezeichnetem Haken. Der Stand füllt den Weg Abschnitt für Abschnitt bis zum heutigen Schritt.
+
 ## Folgen
 
 - Bausteine in `apps/web/src/components/motion.tsx`: `Tick`, `Ring`, `Roll`, `Reveal`, `useFlip`.

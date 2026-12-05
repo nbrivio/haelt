@@ -6,6 +6,7 @@ import { issueKindLabel, type IssueKind } from "@a-real/domain";
 import { meldenReady, place, send, toBase64, type Place, type SendError } from "@/lib/melden";
 import { preparePhoto } from "@/lib/photo";
 import { cx, Icon, type IconName } from "@/components/ui";
+import { Reveal, Ring, Tick } from "@/components/motion";
 
 const KINDS: { id: IssueKind; icon: IconName; cls: string; hint: string }[] = [
   { id: "defect", icon: "maintenance", cls: "bg-lime", hint: "Beamer, Storen, Licht, Tür" },
@@ -86,7 +87,7 @@ function Form() {
   if (done) {
     return shell(
       <div className="motion-safe:animate-[ar-rise_240ms_cubic-bezier(0.2,0,0,1)]">
-        <p className="grid h-14 w-14 place-items-center rounded-full bg-lime text-[#0A2724]"><Icon name="check" /></p>
+        <p className="ar-pop grid h-14 w-14 place-items-center rounded-full bg-lime text-[#0A2724]"><Tick size={30} delay={220} /></p>
         <h2 className="mt-6 font-display text-[30px] font-normal leading-tight tracking-[-0.02em]">Danke, ist angekommen.</h2>
         <p className="mt-3 text-[16px] text-muted">Die Hauswartung sieht die Meldung jetzt. Den Stand kannst du hier verfolgen; am besten den Link speichern.</p>
         <Link href={`/melden/stand?s=${done}`} className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-[16px] font-semibold text-on-primary">Stand ansehen<Icon name="arrow-right" size={20} /></Link>
@@ -101,16 +102,17 @@ function Form() {
       <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Art der Meldung">
         {KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
-            className={cx("flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] transition-opacity duration-[120ms]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id && "ring-[3px] ring-inset ring-[#0A2724]")}>
+            className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] ring-inset ring-[#0A2724] transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
             <Icon name={k.icon} />
+            {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0A2724] text-white"><Tick size={16} delay={60} /></span>}
             <span><span className="block text-[16px] font-semibold">{issueKindLabel[k.id]}</span><span className="block text-[12.5px] opacity-75">{k.hint}</span></span>
           </button>
         ))}
       </div>
       {kind === "hazard" && (
-        <p role="note" className="mt-4 rounded-md border-2 border-danger p-4 text-[14.5px]">
+        <Reveal><p role="note" className="mt-4 rounded-md border-2 border-danger p-4 text-[14.5px]">
           <span className="font-semibold">Akute Gefahr?</span> Bereich absichern und die Hauswartung direkt anrufen. Bei Feuer 118, Unfall 144, Polizei 117. Diese Meldung ersetzt keinen Notruf.
-        </p>
+        </p></Reveal>
       )}
       <label className="mt-6 block">
         <span className="mb-1.5 block text-[14.5px] font-semibold">Kurz beschreiben</span>
@@ -118,7 +120,7 @@ function Form() {
           className="block w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] placeholder:text-muted" />
       </label>
       <label className="mt-5 flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-dashed border-control px-4 hover:bg-selected">
-        <Icon name="camera" />
+        {file ? <Tick key="ok" size={24} className="text-success" /> : <Icon name="camera" />}
         <span className="min-w-0 flex-1"><span className="block font-semibold">{file ? "Foto gewählt" : "Foto hinzufügen"}</span><span className="block text-[12.5px] text-muted">freiwillig · keine Personen fotografieren</span></span>
         {file && <button type="button" onClick={(e) => { e.preventDefault(); setFile(null); }} className="text-[13.5px] font-semibold underline">Entfernen</button>}
         <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
@@ -131,8 +133,8 @@ function Form() {
       {/* Nur für Programme: unsichtbar, nicht fokussierbar */}
       <input tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" className="absolute left-[-9999px] h-px w-px opacity-0" />
       {error && <p role="alert" className="mt-5 font-semibold text-danger">{errors[error]}</p>}
-      <button type="submit" disabled={!ready || busy} className="mt-8 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-8 text-[18px] font-semibold text-on-primary disabled:opacity-50 sm:w-auto sm:min-w-72">
-        {busy ? "Wird gesendet …" : "Melden"}<Icon name="arrow-right" size={20} />
+      <button type="submit" disabled={!ready || busy} className="mt-8 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-8 text-[18px] font-semibold text-on-primary transition-[opacity,transform] duration-[160ms] active:scale-[0.98] disabled:opacity-50 sm:w-auto sm:min-w-72">
+        {busy ? "Wird gesendet …" : "Melden"}{busy ? <Ring size={20} /> : <Icon name="arrow-right" size={20} />}
       </button>
       <p className="mt-4 text-[12.5px] text-muted">Gespeichert werden Ort, Text, Foto und (falls angegeben) dein Name. Die Hauswartung sieht die Meldung; sonst niemand.</p>
     </form>,

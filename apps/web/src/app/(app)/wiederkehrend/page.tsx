@@ -6,7 +6,7 @@ import { can, fmtNumber, minutesLabel, occurrences, scheduleLabel, type ControlP
 import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
-import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section } from "@/components/ui";
+import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
 
 type View = "liste" | "jahr";
 const MONTH = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -32,12 +32,7 @@ function Recurring() {
   return (
     <>
       <PageHeader title="Wiederkehrend">
-        <span role="radiogroup" aria-label="Ansicht" className="inline-flex rounded-full border border-control bg-surface p-0.5">
-          {([["liste", "Liste"], ["jahr", "Jahresplan"]] as const).map(([v, l]) => (
-            <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
-              className={cx("min-h-10 rounded-full px-4 text-[13.5px] font-semibold", view === v ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}>{l}</button>
-          ))}
-        </span>
+        <Segmented label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"]]} />
         {canPlan && <LinkButton href="/wiederkehrend/neu" variant="primary"><Icon name="plus" size={20} />Erfassen</LinkButton>}
       </PageHeader>
 
@@ -46,9 +41,9 @@ function Recurring() {
           Rasen mähen, Abfall bereitstellen, Spielplatz kontrollieren. Einmal erfassen, a—real zeigt es, wenn es ansteht.
         </Empty>
       ) : view === "jahr" ? (
-        <YearPlan plans={running.concat(paused)} locations={data.locations} />
+        <div className="ar-page"><YearPlan plans={running.concat(paused)} locations={data.locations} /></div>
       ) : (
-        <>
+        <div className="ar-page">
           <Section title="Laufend" aside={`${running.length}`}>
             <PlanList plans={running} locations={data.locations} members={members} />
           </Section>
@@ -83,7 +78,7 @@ function Recurring() {
               <div className="mt-3"><PlanList plans={ended} locations={data.locations} members={members} /></div>
             </details>
           )}
-        </>
+        </div>
       )}
     </>
   );
@@ -98,7 +93,7 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
         const paused = p.pausedUntil && new Date(p.pausedUntil) > now;
         return (
           <li key={p.id}>
-            <Link href={planHref(p)} className="flex items-center gap-3 px-3 py-3.5 hover:bg-selected">
+            <Link href={planHref(p)} className="group flex items-center gap-3 px-3 py-3.5 transition-colors duration-[120ms] hover:bg-selected">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Icon name={p.items.length ? kindIcon[p.kind] : "sync"} size={20} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16px] font-semibold leading-snug">{p.name}</span>
@@ -111,7 +106,7 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
               <span className={cx("tnum shrink-0 text-right text-[13.5px]", "text-muted")}>
                 {!p.active ? "beendet" : paused ? `bis ${fmtDate(p.pausedUntil!)}` : late ? `fällig seit ${fmtWhen(p.nextDueAt)}` : `nächstes Mal ${fmtWhen(p.nextDueAt)}`}
               </span>
-              <Icon name="chevron-right" size={16} className="shrink-0 text-muted" />
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
             </Link>
           </li>
         );
@@ -156,8 +151,8 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
                 </th>
                 {counts.map((c, i) => (
                   <td key={i} className="py-2 text-center">
-                    {c > 1 ? <span className="tnum inline-grid h-7 min-w-7 place-items-center rounded-md bg-selected px-1 text-[12.5px] font-semibold">{c}</span>
-                      : c === 1 ? <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" aria-label="einmal" /> : <span className="text-line" aria-hidden>·</span>}
+                    {c > 1 ? <span className="ar-dot tnum inline-grid h-7 min-w-7 place-items-center rounded-md bg-selected px-1 text-[12.5px] font-semibold" style={{ animationDelay: `${120 + i * 28}ms` }}>{c}</span>
+                      : c === 1 ? <span className="ar-dot inline-block h-2.5 w-2.5 rounded-full bg-primary" style={{ animationDelay: `${120 + i * 28}ms` }} aria-label="einmal" /> : <span className="text-line" aria-hidden>·</span>}
                   </td>
                 ))}
                 <td className="tnum py-2 pl-2 text-right">{hours(minutes)}</td>
@@ -169,7 +164,7 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
               <th scope="row" className="sticky left-0 bg-canvas pt-4 pr-3 text-left align-bottom font-semibold">Einsatz pro Monat<span className="block text-[12.5px] font-normal text-muted">Stunden, geschätzt</span></th>
               {totals.map((t, i) => (
                 <td key={i} className="px-1 pt-4 align-bottom">
-                  <span className="mx-auto flex h-20 w-6 items-end"><span className="block w-full rounded-t-sm bg-primary/80" style={{ height: `${(t / max) * 100}%` }} /></span>
+                  <span className="mx-auto flex h-20 w-6 items-end"><span className="ar-grow-y block w-full rounded-t-sm bg-primary/80" style={{ height: `${(t / max) * 100}%`, animationDelay: `${200 + i * 40}ms` }} /></span>
                   <span className="tnum mt-1 block text-center text-[12.5px]">{hours(t)}</span>
                 </td>
               ))}

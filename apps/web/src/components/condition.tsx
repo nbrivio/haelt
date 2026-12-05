@@ -2,6 +2,7 @@
 import { useId } from "react";
 import { conditionLabel, type Condition } from "@a-real/domain";
 import { cx, Icon, type IconName } from "./ui";
+import { Tick } from "./motion";
 
 /** Vier Farbkacheln wie beim Melden (ADR 0016). Die Farbe ordnet, das Wort entscheidet. */
 const meta: Record<Condition, { icon: IconName; hint: string; cls: string }> = {
@@ -26,10 +27,11 @@ export function ConditionPicker({ value, onChange, withUnknown = false, label = 
           const m = meta[c];
           const on = value === c;
           return (
-            <label key={c} className={cx("relative flex min-h-28 cursor-pointer flex-col items-start justify-between rounded-lg p-4 text-[#0A2724] transition-opacity duration-[120ms] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ar-ui-focus)]",
-              m.cls, c === "unknown" && "dark:text-stage-text", value && !on && "opacity-45", on && "ring-[3px] ring-inset ring-[#0A2724]", disabled && "cursor-not-allowed opacity-50")}>
+            <label key={c} className={cx("relative flex min-h-28 cursor-pointer flex-col items-start justify-between rounded-lg p-4 text-[#0A2724] ring-inset ring-[#0A2724] transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97] has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--ar-ui-focus)]",
+              m.cls, c === "unknown" && "dark:text-stage-text", value && !on && "opacity-45", on ? "ring-[3px]" : "ring-0", disabled && "cursor-not-allowed opacity-50")}>
               <input type="radio" name={name} value={c} checked={on} onChange={() => onChange(c)} className="sr-only" />
               <Icon name={m.icon} />
+              {on && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0A2724] text-white"><Tick size={16} delay={60} /></span>}
               <span>
                 <span className="block font-display text-[19px] font-medium leading-tight tracking-[-0.02em]">{conditionLabel[c]}</span>
                 <span className="mt-0.5 block text-[12.5px]">{m.hint}</span>

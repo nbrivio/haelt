@@ -93,7 +93,7 @@ function Areal() {
               const detail = detailOf(b);
               const inner = rooms(b.id);
               return (
-                <li key={b.id} id={`ort-${b.id}`} className={cx("scroll-mt-24 overflow-hidden rounded-lg border bg-surface", b.id === selectedId || r_in(b.id) ? "border-2 border-primary" : "border-line")}>
+                <li key={b.id} id={`ort-${b.id}`} className={cx("scroll-mt-24 overflow-hidden rounded-lg border bg-surface transition-[border-color,box-shadow] duration-[200ms] ease-[var(--ar-easing)]", b.id === selectedId || r_in(b.id) ? "border-primary shadow-[0_0_0_1px_var(--ar-ui-primary)]" : "border-line shadow-[0_0_0_0_var(--ar-ui-primary)]")}>
                   <div className="flex items-start gap-3 py-4 pl-4 pr-2">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ function Areal() {
                     {editBtn(b)}
                   </div>
                   <div className="flex flex-wrap gap-2 px-4 pb-4">
-                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[13.5px] font-semibold hover:bg-selected"><Mark size={20} />Im Plan zeigen</button>
+                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[13.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-selected active:scale-95"><Mark size={20} />Im Plan zeigen</button>
                     <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
                   </div>
                   {inner.length > 0 && (
