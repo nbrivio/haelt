@@ -3,6 +3,7 @@ import { useState } from "react";
 import { can, type Contact, type ContactDraft, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { Sheet } from "@/components/sheet";
+import { ArealTabs } from "@/components/section-tabs";
 import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader } from "@/components/ui";
 
 /**
@@ -19,6 +20,7 @@ export default function FirmenPage() {
   const waitingFor = (c: Contact) => data.orders.filter((o) => o.status === "blocked" && o.waitContactId === c.id);
   return (
     <>
+      <ArealTabs current="firmen" />
       <PageHeader title="Firmen" eyebrow="Fachfirmen und Ansprechpersonen">
         {may && <Button variant="primary" onClick={() => setEditing("neu")}><Icon name="plus" size={20} />Firma erfassen</Button>}
       </PageHeader>

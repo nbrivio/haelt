@@ -195,8 +195,10 @@ const lastMark = new Map<string, { x: number; w: number }>();
  * Umschalter mit gleitender Markierung (ADR 0029): die Markierung wandert zur Wahl, statt umzuspringen.
  * tone «stage» für die tiefgrüne Fläche oben.
  */
-export function Segmented<T extends string>({ label, value, options, onChange, hrefFor, tone = "paper", size = "md" }: {
+export function Segmented<T extends string>({ label, value, options, onChange, hrefFor, tone = "paper", size = "md", fill = false }: {
   label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange?(v: T): void; hrefFor?(v: T): string; tone?: "paper" | "stage"; size?: "sm" | "md";
+  /** Am Handy über die ganze Breite, alle Reiter gleich breit: nichts wird abgeschnitten, nichts muss geschoben werden. */
+  fill?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   // Letzte Lage pro Umschalter: nach einem Seitenwechsel startet die Markierung dort und gleitet zur neuen Wahl
@@ -212,11 +214,11 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
   }, [value, options.length, label]);
   const stage = tone === "stage";
   const cls = (on: boolean) => cx("relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-[200ms]",
-    size === "sm" ? "min-h-9 px-3.5 text-[13.5px]" : "min-h-10 px-4 text-[13.5px]",
+    size === "sm" ? "min-h-9 px-3.5 text-[13.5px]" : "min-h-10 px-4 text-[13.5px]", fill && "max-sm:flex-1 max-sm:justify-center max-sm:px-1",
     on ? (stage ? "text-[#0A2724]" : "text-on-primary") : stage ? "text-stage-muted hover:text-stage-text" : "text-muted hover:text-ink",
     on && !mark && (stage ? "bg-lime" : "bg-primary"));
   return (
-    <div ref={box} role="tablist" aria-label={label} className={cx("relative inline-flex shrink-0 gap-1 rounded-full border p-0.5", stage ? "border-stage-line" : "border-control bg-surface")}>
+    <div ref={box} role="tablist" aria-label={label} className={cx("relative shrink-0 rounded-full border p-0.5", fill ? "flex w-full gap-0 sm:inline-flex sm:w-auto sm:gap-1" : "inline-flex gap-1", stage ? "border-stage-line" : "border-control bg-surface")}>
       {mark && <span aria-hidden className={cx("absolute inset-y-0.5 left-0 rounded-full transition-[transform,width] duration-[260ms] ease-[var(--ar-easing)]", stage ? "bg-lime" : "bg-primary")} style={{ width: mark.w, transform: `translateX(${mark.x}px)` }} />}
       {options.map(([v, l]) => hrefFor
         ? <Link key={v} role="tab" aria-selected={value === v} href={hrefFor(v)} scroll={false} className={cls(value === v)}>{l}</Link>

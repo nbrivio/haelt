@@ -6,7 +6,8 @@ import { Icon, PageHeader, type IconName } from "@/components/ui";
 
 /**
  * Einstellungen (ADR 0030): alles, was man selten braucht, an einem Ort, nach Rolle.
- * Die Leitung richtet Team, Areal, Firmen und Meldungen von aussen ein; alle sehen ihr Gerät.
+ * Die Leitung richtet Team, Areal und Meldungen von aussen ein; alle sehen ihr Gerät.
+ * Firmen sind Arbeitsdaten und stehen beim Areal (ADR 0037).
  */
 export default function SettingsPage() {
   const { me, org } = useApp();
@@ -15,7 +16,6 @@ export default function SettingsPage() {
     { href: "/team", icon: "users", title: lead ? "Team und Abwesenheiten" : "Gerät und Abwesenheit", text: lead ? "Personen, Rollen, Vertretungen, Abgleich, dieses Gerät" : "Wer auf diesem Gerät arbeitet, Abgleich, Abwesenheit", show: true },
     { href: "/areal/verwalten", icon: "areal", title: "Areal verwalten", text: "Adresse, Gebäude, Aussenzonen, Räume und Plätze", show: can(me.role, "location.edit") },
     { href: "/areal/verwalten#absprunge", icon: "arrow-right", title: "Schnellzugriff fürs Team", text: "Links zu anderen Werkzeugen, die alle auf «Start» sehen", show: lead },
-    { href: "/firmen", icon: "user", title: "Firmen", text: "Fachfirmen und Ansprechpersonen für Aufträge", show: true },
     { href: "/areal/qr", icon: "qr", title: "Meldungen von aussen", text: "QR-Codes für Türen, damit Lehrpersonen ohne Konto melden", show: can(me.role, "location.qr") },
   ];
   return (
