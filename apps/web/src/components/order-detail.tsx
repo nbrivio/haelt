@@ -11,8 +11,15 @@ import { Erfolg } from "./motion";
 import { LocationPicker } from "./location-select";
 import { DateBox, TimeBox } from "./fields";
 
+/** Was nach dem eigenen Abschluss gezeigt wird. */
+export interface Finished { id: string; title: string; review: boolean; repeat: boolean }
+
 /** Ein Auftrag: nächster Schritt, Fakten, Verlauf. Ganze Seite auf dem Handy, rechte Spalte ab Tablet. */
-export function OrderDetail({ id, embedded = false, hideLocation = false, bare = false }: { id: string; embedded?: boolean; hideLocation?: boolean; /** «Heute»: Titel, Ort und Fälligkeit stehen schon auf der Fläche. */ bare?: boolean }) {
+export function OrderDetail({ id, embedded = false, hideLocation = false, bare = false, onFinished }: {
+  id: string; embedded?: boolean; hideLocation?: boolean; /** «Heute»: Titel, Ort und Fälligkeit stehen schon auf der Fläche. */ bare?: boolean;
+  /** Ab Tablet: der Auftrag verlässt nach dem Abschluss die Liste; die Seite zeigt den Erfolg dann an seiner Stelle. */
+  onFinished?(done: Finished): void;
+}) {
   const { repo, me, members, refresh, org } = useApp();
   const data = useData(async (r) => {
     const order = await r.order(id);
@@ -43,7 +50,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
       const photos = await Promise.all(files.map((f) => preparePhoto(f)));
       const res = await repo.transition(order.id, order.version, action, photos, me);
       if (res.ok) {
-        if ((action.type === "submit" || action.type === "complete" || action.type === "approve") && (res.value.status === "review" || res.value.status === "completed")) { navigator.vibrate?.(30); setJustDone(res.value.id); }
+        if ((action.type === "submit" || action.type === "complete" || action.type === "approve") && (res.value.status === "review" || res.value.status === "completed")) { navigator.vibrate?.(30); setJustDone(res.value.id); onFinished?.({ id: res.value.id, title: res.value.title, review: res.value.status === "review", repeat: !!res.value.repeat }); }
         refresh(); return true;
       }
       setError(res.message ?? transitionErrorLabel[res.error as TransitionError] ?? "Das hat nicht geklappt.");

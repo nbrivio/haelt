@@ -10,10 +10,10 @@ import { usePersisted } from "@/lib/persist";
 import { buildOpen, GROUPS, groupLabel, type OpenGroup } from "@/lib/open";
 import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
 import { OpenDetail } from "@/components/open-detail";
-import { OrderDetail } from "@/components/order-detail";
+import { OrderDetail, type Finished } from "@/components/order-detail";
 import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
-import { Roll, useFlip } from "@/components/motion";
+import { Erfolg, Roll, useFlip } from "@/components/motion";
 
 type Who = "all" | "mine";
 type Mode = "offen" | "erledigt";
@@ -43,6 +43,8 @@ function Offen() {
   const wipe = useDeleteEntry(data);
   const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me) : []), [data, members, me]);
   const flip = useFlip<HTMLDivElement>();
+  // Ab Tablet: abgeschlossen verlässt der Auftrag die Liste. Der Erfolg bleibt rechts stehen, bis die nächste Zeile gewählt wird.
+  const [finished, setFinished] = useState<Finished | null>(null);
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
 
@@ -50,6 +52,7 @@ function Offen() {
     const q = new URLSearchParams(params.toString());
     for (const [k, v] of Object.entries(patch)) if (v === null) q.delete(k); else q.set(k, v);
     const s = q.toString();
+    if ("sel" in patch) setFinished(null);
     router.replace(s ? `/offen?${s}` : "/offen", { scroll: false });
   };
   const now = new Date();
@@ -146,8 +149,10 @@ function Offen() {
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-8 lg:gap-8">
           <div ref={flip} className="relative min-w-0">{list}</div>
           <section aria-label="Gewählt" className="sticky top-[8.5rem] min-w-0 md:max-h-[calc(100dvh-9.5rem)] md:overflow-auto md:overscroll-contain md:pb-10 [scrollbar-width:thin]">
-            <OpenDetail entry={picked} issues={data.issues} plans={data.plans} locations={data.locations} busy={!!quick.busy}
-              onQuick={(e) => void quick.quickDone(e)} onDone={() => go({ sel: null })} />
+            {finished ? <FinishedPanel f={finished} next={picked?.title} onNext={() => go({ sel: picked?.key ?? null })} /> : (
+              <OpenDetail entry={picked} issues={data.issues} plans={data.plans} locations={data.locations} busy={!!quick.busy}
+                onQuick={(e) => void quick.quickDone(e)} onDone={() => go({ sel: null })} onFinished={setFinished} />
+            )}
           </section>
         </div>
       ) : (
@@ -155,6 +160,22 @@ function Offen() {
       )}
       {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
     </>
+  );
+}
+
+/** Rechte Spalte nach dem eigenen Abschluss (ADR 0040, Nachtrag 1.19): derselbe Moment wie auf dem Handy, dann weiter. */
+function FinishedPanel({ f, next, onNext }: { f: Finished; next?: string; onNext(): void }) {
+  return (
+    <div key={f.id} role="status" className="rounded-lg bg-stage p-6 text-stage-text lg:p-8">
+      <Erfolg size={56} className="mb-6" />
+      <p className="ar-in text-[13.5px] text-stage-muted" style={{ animationDelay: "180ms" }}>{f.review ? "Erledigt, zur Abnahme" : "Erledigt"}</p>
+      <h2 className="ar-in mt-1 font-display text-[28px] font-normal leading-[1.08] tracking-[-0.025em]" style={{ animationDelay: "240ms" }}>{f.title}</h2>
+      <p className="ar-in mt-3 text-[14.5px] text-stage-muted" style={{ animationDelay: "320ms" }}>{f.review ? "Die Leitung schaut es an." : f.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</p>
+      <div className="ar-in mt-7 flex flex-wrap gap-2" style={{ animationDelay: "400ms" }}>
+        {next && <button type="button" onClick={onNext} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-transform duration-[160ms] hover:bg-lime-hover active:scale-95"><span className="truncate">Weiter: {next}</span><Icon name="arrow-right" size={20} className="shrink-0" /></button>}
+        <Link href={`/auftraege/detail?id=${f.id}`} className="inline-flex min-h-12 items-center rounded-full px-4 text-[14.5px] font-semibold text-stage-text underline-offset-4 hover:underline">Ansehen</Link>
+      </div>
+    </div>
   );
 }
 

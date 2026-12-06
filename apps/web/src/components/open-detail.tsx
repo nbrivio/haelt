@@ -3,7 +3,7 @@ import Link from "next/link";
 import { can, scheduleLabel, type ControlPlan, type Issue, type Location } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import type { OpenEntry } from "@/lib/open";
-import { OrderDetail } from "@/components/order-detail";
+import { OrderDetail, type Finished } from "@/components/order-detail";
 import { IssueCard, isInbox } from "@/components/issues";
 import { cx, Empty, Icon, LinkButton } from "@/components/ui";
 
@@ -11,13 +11,13 @@ import { cx, Empty, Icon, LinkButton } from "@/components/ui";
  * Rechte Spalte auf «Offen» ab Tablet (ADR 0029): was links gewählt ist, ohne Seitenwechsel.
  * Auftrag mit allen Schritten, Meldung zum Sichten, wiederkehrende Arbeit und Nachbestellen kurz mit der nächsten Handlung.
  */
-export function OpenDetail({ entry, issues, plans, locations, onDone, onQuick, busy }: {
+export function OpenDetail({ entry, issues, plans, locations, onDone, onQuick, onFinished, busy }: {
   entry: OpenEntry | undefined; issues: Issue[]; plans: ControlPlan[]; locations: Location[];
-  onDone(): void; onQuick(e: OpenEntry): void; busy: boolean;
+  onDone(): void; onQuick(e: OpenEntry): void; onFinished?(f: Finished): void; busy: boolean;
 }) {
   const { me } = useApp();
   if (!entry) return <Empty title="Nichts gewählt" shape="03-steps">Links eine Zeile antippen.</Empty>;
-  if (entry.kind === "order") return <div key={entry.key} className="ar-in rounded-lg bg-surface p-4 lg:p-6"><OrderDetail key={entry.id} id={entry.id} embedded /></div>;
+  if (entry.kind === "order") return <div key={entry.key} className="ar-in rounded-lg bg-surface p-4 lg:p-6"><OrderDetail key={entry.id} id={entry.id} embedded onFinished={onFinished} /></div>;
   if (entry.kind === "issue") {
     const issue = issues.find((i) => i.id === entry.id);
     if (!issue) return null;

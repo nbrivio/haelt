@@ -9,6 +9,7 @@ import { RecurringForm } from "@/components/recurring-form";
 import { kindIcon } from "@/components/controls";
 import { BackLink, Button, Code, cx, Empty, Field, Icon, inputCls, LinkButton, listCls, Loading, Notice, Section } from "@/components/ui";
 import { DateBox } from "@/components/fields";
+import { Erfolg } from "@/components/motion";
 
 const toDraft = (p: ControlPlan): ControlPlanDraft => ({
   name: p.name, kind: p.kind, locationId: p.locationId, intervalDays: p.intervalDays, items: p.items, firstDueAt: p.nextDueAt,
@@ -26,7 +27,7 @@ function Detail() {
   const [note, setNote] = useState("");
   const [minutes, setMinutes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ tone: "info" | "danger"; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ tone: "info" | "danger"; text: string; done?: boolean } | null>(null);
   const [pauseDate, setPauseDate] = useState("");
 
   if (!data) return <Loading />;
@@ -46,7 +47,7 @@ function Detail() {
     const res = await f();
     setBusy(false);
     if (!res.ok) { setMsg({ tone: "danger", text: res.message ?? "Nicht gespeichert." }); return false; }
-    setMsg({ tone: "info", text: ok }); refresh(); return true;
+    setMsg({ tone: "info", text: ok, done: ok.startsWith("Erledigt") }); if (ok.startsWith("Erledigt")) navigator.vibrate?.(30); refresh(); return true;
   };
   const complete = async () => {
     if (minutesBad) return;
@@ -83,7 +84,15 @@ function Detail() {
         <h1 className="font-display text-[34px] font-normal leading-[1.05] tracking-[-0.03em] md:text-[42px]">{plan.name}</h1>
       </header>
 
-      {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
+      {msg?.done ? (
+        <div key={plan.version} role="status" className="mb-6 flex items-center gap-4">
+          <Erfolg size={48} tone="primary" />
+          <p className="ar-in min-w-0" style={{ animationDelay: "200ms" }}>
+            <span className="block font-display text-[22px] leading-tight tracking-[-0.02em]">Erledigt</span>
+            <span className="block text-[13.5px] text-muted">Nächster Termin {fmtDateTime(plan.nextDueAt)}.</span>
+          </p>
+        </div>
+      ) : msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[14.5px] sm:grid-cols-4">
         <div><dt className="text-[13.5px] text-muted">Nächstes Mal</dt><dd className={cx("tnum mt-0.5 font-semibold", late && "text-danger")}>{!plan.active ? "beendet" : paused ? `ausgesetzt bis ${fmtDate(plan.pausedUntil!)}` : late ? `seit ${fmtWhen(plan.nextDueAt)}` : fmtWhen(plan.nextDueAt)}</dd></div>

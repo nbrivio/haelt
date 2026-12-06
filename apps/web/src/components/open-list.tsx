@@ -6,7 +6,7 @@ import { useApp } from "@/lib/app";
 import type { OpenEntry } from "@/lib/open";
 import { cx, Icon } from "@/components/ui";
 import { SwipeRow } from "@/components/swipe";
-import { Ring, Tick } from "@/components/motion";
+import { Erfolg, Ring, Tick } from "@/components/motion";
 
 /** «Erledigt» in einem Tipp (ADR 0025), geteilt von «Offen» und «Start». */
 export function useQuickDone(data: { orders: WorkOrder[]; plans: ControlPlan[] } | null | undefined) {
@@ -116,8 +116,8 @@ export function UndoToast({ pending, failed, onUndo }: { pending: { title: strin
 export function DoneToast({ done }: { done: { title: string; href: string } | null }) {
   if (!done) return null;
   return (
-    <div role="status" className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-stage py-2 pl-5 pr-2 text-[14.5px] text-stage-text shadow-lg md:bottom-8">
-      <Tick size={20} className="text-lime" /><span className="truncate">«{done.title}» erledigt</span>
+    <div role="status" className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-stage py-2 pl-2 pr-2 text-[14.5px] text-stage-text shadow-lg md:bottom-8">
+      <Erfolg key={done.href} size={28} /><span className="truncate">«{done.title}» erledigt</span>
       <Link href={done.href} className="rounded-full px-3 py-2 font-semibold text-lime underline-offset-4 hover:underline">Ansehen</Link>
     </div>
   );
