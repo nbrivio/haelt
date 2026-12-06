@@ -53,7 +53,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
       ...(can(me.role, "control.plan") ? [{ id: "a-wiederkehrend", group: "Handeln", label: "Wiederkehrende Arbeit erfassen", icon: "sync" as const, href: "/wiederkehrend/neu", keywords: "rasen mähen wartung jährlich monatlich wöchentlich plan checkliste kontrolle" }] : []),
       ...(can(me.role, "site.configure") ? [{ id: "a-areal", group: "Handeln", label: "Areal einrichten", icon: "areal" as const, href: "/areal/einrichten", keywords: "gebäude adresse egid karte" }] : []),
       { id: "n-start", group: "Springen", label: "Start", meta: "Areal, Wetter, für dich offen", icon: "areal", href: "/", keywords: "home übersicht wetter areal" },
-      { id: "n-heute", group: "Springen", label: "Offen", meta: "Was ansteht", icon: "calendar", href: "/offen", keywords: "heute liste aufgaben" },
+      { id: "n-heute", group: "Springen", label: "Aufgaben", meta: "Was ansteht", icon: "calendar", href: "/offen", keywords: "heute liste offen" },
       { id: "n-anlaesse", group: "Springen", label: "Anlässe", meta: "Belegung, Vermietung", icon: "calendar", href: "/anlaesse", keywords: "events vermietung halle belegung elternabend turnier" },
       { id: "n-erledigt", group: "Springen", label: "Erledigt", meta: "Abgeschlossene Arbeit", icon: "check", href: "/offen?ansicht=erledigt", keywords: "aufträge verlauf erledigt pendenzen" },
       { id: "n-meldungen", group: "Springen", label: "Meldungen", icon: "message", href: "/meldungen", keywords: "tickets eingang" },

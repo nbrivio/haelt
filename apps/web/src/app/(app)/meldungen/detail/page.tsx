@@ -14,10 +14,10 @@ function IssueDetail() {
   const data = useData(async (r) => ({ issues: await r.issues(), locations: await r.locations() }));
   if (!data) return <Loading />;
   const issue = data.issues.find((i) => i.id === id);
-  if (!issue) return <Empty art="besen" title="Meldung nicht gefunden" action={<BackLink href="/offen">Zu Offen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
+  if (!issue) return <Empty art="besen" title="Meldung nicht gefunden" action={<BackLink href="/offen">Zu den Aufgaben</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty>;
   return (
     <>
-      <BackLink href="/offen">Offen</BackLink>
+      <BackLink href="/offen">Aufgaben</BackLink>
       <ul className="ar-in mt-4"><IssueCard issue={issue} locations={data.locations} triage={can(me.role, "issue.triage") && isInbox(issue)} open onDone={() => router.push("/offen")} /></ul>
     </>
   );

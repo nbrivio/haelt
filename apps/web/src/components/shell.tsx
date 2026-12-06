@@ -80,8 +80,8 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
           <Lockup org={site ?? org.name} demo={org.isDemo} />
           <nav aria-label="Hauptnavigation" className="hidden gap-7 text-[14.5px] md:flex">
             <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Start</Link>
-            <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Offen${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.open)}>
-              Offen{!!waiting && <span key={waiting} className="ar-pop tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
+            <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Aufgaben${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.open)}>
+              Aufgaben{!!waiting && <span key={waiting} className="ar-pop tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
             </Link>
             <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={link(at.areal)}>Areal</Link>
             <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={link(at.scan)}>Scannen</Link>
@@ -225,8 +225,8 @@ function Dock({ home }: { home: boolean }) {
     <nav aria-label="Hauptnavigation" className="fixed inset-x-0 bottom-0 z-[4000] border-t border-line bg-canvas px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 md:hidden print:hidden">
       <div className="mx-auto grid max-w-md grid-cols-5 items-center">
         <Link href="/" aria-current={at.home ? "page" : undefined} className={item(at.home)}><Mark size={22} />Start</Link>
-        <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Offen${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.open)}>
-          <Icon name="calendar" size={22} />Offen
+        <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Aufgaben${waiting ? `, ${waiting} warten auf dich` : ""}`} className={item(at.open)}>
+          <Icon name="calendar" size={22} />Aufgaben
           {!!waiting && <span key={waiting} className="ar-pop tnum absolute right-3 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-on-primary" aria-hidden>{waiting}</span>}
         </Link>
         <Link href="/meldungen/neu" aria-label="Melden" aria-current={at.report ? "page" : undefined} className="grid h-14 w-14 place-items-center justify-self-center rounded-full bg-primary text-on-primary transition-transform duration-[160ms] active:scale-90"><Icon name="plus" size={24} /></Link>

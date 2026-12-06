@@ -28,3 +28,7 @@ Mit «Start» (ADR 0028) gab es drei Listen für dieselbe Arbeit: «Für dich of
 ## Behoben
 
 - «Erledigt in einem Tipp» bei Aufträgen scheiterte, weil der Abschluss eine Bemerkung verlangt. Jetzt mit Bemerkung «Erledigt».
+
+## Nachtrag 1.18: «Offen» heisst «Aufgaben»
+
+Die Arbeitsliste heisst in Navigation, Seitentitel und allen Rückwegen «Aufgaben». Es muss nicht immer etwas offen sein, und auch kommende Arbeit gehört dazu. Der Umschalter auf der Seite bleibt «Offen | Erledigt», weil er den Zustand benennt. Die Adresse `/offen` bleibt, damit bestehende Links und Lesezeichen weiter gehen.

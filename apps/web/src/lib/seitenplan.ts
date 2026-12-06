@@ -19,7 +19,7 @@ const von = (seite: string, datei: string): Zuhause => ({ art: "von", seite, dat
 
 export const SEITENPLAN: Record<string, { titel: string; zuhause: Zuhause }> = {
   "/": { titel: "Start", zuhause: { art: "leiste" } },
-  "/offen": { titel: "Offen", zuhause: { art: "leiste" } },
+  "/offen": { titel: "Aufgaben", zuhause: { art: "leiste" } },
   "/areal": { titel: "Areal · Orte", zuhause: { art: "leiste" } },
   "/scan": { titel: "Scannen", zuhause: { art: "leiste" } },
   "/auswertung": { titel: "Bericht · Monat", zuhause: { art: "leiste" } },
@@ -54,8 +54,8 @@ export const SEITENPLAN: Record<string, { titel: string; zuhause: Zuhause }> = {
   "/login": { titel: "Anmelden", zuhause: { art: "aussen", grund: "Einstieg ohne Anmeldung" } },
   "/melden": { titel: "Meldung von aussen", zuhause: { art: "aussen", grund: "QR-Code an der Tür" } },
   "/melden/stand": { titel: "Stand einer Meldung", zuhause: von("/melden", "app/melden/page.tsx") },
-  "/auftraege": { titel: "Umleitung nach Offen", zuhause: { art: "aussen", grund: "alter Link (ADR 0029)" } },
-  "/meldungen": { titel: "Umleitung nach Offen", zuhause: { art: "aussen", grund: "alter Link (ADR 0029)" } },
+  "/auftraege": { titel: "Umleitung nach Aufgaben", zuhause: { art: "aussen", grund: "alter Link (ADR 0029)" } },
+  "/meldungen": { titel: "Umleitung nach Aufgaben", zuhause: { art: "aussen", grund: "alter Link (ADR 0029)" } },
   "/kontrollen": { titel: "Umleitung nach Wiederkehrend", zuhause: { art: "aussen", grund: "alter Link (ADR 0026)" } },
   "/kontrollen/neu": { titel: "Umleitung nach Wiederkehrend", zuhause: { art: "aussen", grund: "alter Link (ADR 0026)" } },
 };

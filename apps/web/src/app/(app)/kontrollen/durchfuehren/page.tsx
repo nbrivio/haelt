@@ -46,7 +46,7 @@ function Run() {
 
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   const { plan, locations, last } = data;
-  if (!plan) return <div className="p-4 md:p-8"><Empty title="Checkliste nicht gefunden" action={<BackLink href="/offen">Zu Offen</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty></div>;
+  if (!plan) return <div className="p-4 md:p-8"><Empty title="Checkliste nicht gefunden" action={<BackLink href="/offen">Zu den Aufgaben</BackLink>}>Auf diesem Gerät nicht vorhanden.</Empty></div>;
   if (!can(me.role, "control.run")) return <div className="p-4 md:p-8"><Empty title="Kontrollen führt die Hauswartung durch" action={<LinkButton href="/meldungen/neu" variant="primary">Melden</LinkButton>} /></div>;
 
   const items = plan.items;
@@ -119,7 +119,7 @@ function Run() {
             </ul>
           )}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/offen" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-lime px-8 text-[16px] font-semibold text-[#0A2724] hover:bg-lime-hover">Zurück zu Offen<Icon name="arrow-right" size={20} /></Link>
+            <Link href="/offen" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-lime px-8 text-[16px] font-semibold text-[#0A2724] hover:bg-lime-hover">Zurück zu den Aufgaben<Icon name="arrow-right" size={20} /></Link>
           </div>
         </div>
       </section>
@@ -131,7 +131,7 @@ function Run() {
       <section className="bg-stage px-5 pb-6 pt-3 text-stage-text md:px-10 md:pb-8">
         <div className="mx-auto max-w-3xl">
           <Link href="/offen" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[14.5px] text-stage-muted hover:text-stage-text">
-            <Icon name="arrow-right" size={20} className="rotate-180" />Offen
+            <Icon name="arrow-right" size={20} className="rotate-180" />Aufgaben
           </Link>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-stage-muted">
             <Code on>{locationCode(plan.locationId, locations)}</Code>

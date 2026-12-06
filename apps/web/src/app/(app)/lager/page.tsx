@@ -49,7 +49,7 @@ export default function LagerPage() {
       </PageHeader>
       {data.items.length === 0 ? (
         <Empty title="Noch kein Material" shape="07-zone" action={mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}>Erstes Material erfassen</Button>}>
-          WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erinnert «Offen».
+          WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erscheint «Nachbestellen» bei den Aufgaben.
         </Empty>
       ) : (
         <div ref={flip} className="relative">

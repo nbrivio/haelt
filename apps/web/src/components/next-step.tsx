@@ -97,7 +97,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
             )}
             {firm && (
               <div className="mt-3">
-                <p className="mb-2 text-[13.5px] text-muted">Zugesagt bis: danach steht der Auftrag wieder in «Offen» mit «nachfragen».</p>
+                <p className="mb-2 text-[13.5px] text-muted">Zugesagt bis: danach steht der Auftrag wieder unter «Aufgaben» mit «nachfragen».</p>
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Zugesagt bis">
                   {([["tomorrow", "Morgen"], ["week", "Bis Freitag"], ["next", "Nächste Woche"]] as const).map(([k, l]) => {
                     const v = k === "next" ? (() => { const d = new Date(dueAtFor("week", new Date(), dayEnd)!); d.setDate(d.getDate() + 7); return d.toISOString(); })() : dueAtFor(k, new Date(), dayEnd);

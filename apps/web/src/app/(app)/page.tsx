@@ -139,9 +139,9 @@ function Start() {
                 onPick={split ? () => router.push(`/offen?sel=${e.key}`) : undefined} onDelete={wipe.deletable(e) ? () => wipe.del(e) : undefined} />)}
             </ul>
           ) : (
-            <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Offen».</Empty></div>
+            <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Aufgaben».</Empty></div>
           )}
-          {forMe.length > 6 && <p className="mt-2 px-1 text-[13.5px] text-muted">und {forMe.length - 6} weitere unter «Offen»</p>}
+          {forMe.length > 6 && <p className="mt-2 px-1 text-[13.5px] text-muted">und {forMe.length - 6} weitere unter «Aufgaben»</p>}
         </section>
   );
 

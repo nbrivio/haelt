@@ -72,7 +72,7 @@ function Offen() {
       <div className="mx-auto max-w-6xl">
         <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <h1 key={mode} className="ar-in font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">{mode === "offen" ? "Offen" : "Erledigt"}</h1>
+          <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Aufgaben</h1>
           <div className="flex flex-wrap items-center gap-2">
             {lead && <Action icon="plus" tone="lime" label="Auftrag erfassen" href="/auftraege/neu" />}
             <Action icon="sync" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
