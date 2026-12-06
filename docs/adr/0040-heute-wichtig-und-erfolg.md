@@ -22,6 +22,10 @@ Statt mehrerer Kacheln gibt es eine einzige Tafel mit allen Hinweisen, eine Zeil
 
 Dasselbe Zeichen erscheint nach dem eigenen Abschluss eines Auftrags (über dem nächsten Schritt, nur direkt danach, nicht beim späteren Öffnen) und im Knopf «Gereinigt». Auf hellem Grund in Tiefgrün statt Lime. Dazu ein Telefon-Zeichen im Satz für «Anrufen».
 
+## Nachtrag 1.19: Erfolg ab Tablet
+
+Ab Tablet verlässt ein abgeschlossener Auftrag die Liste, und mit ihm verschwand das Detail rechts samt Erfolg. Jetzt bleibt rechts eine dunkle Fläche mit demselben Zeichen, «Erledigt» oder «Erledigt, zur Abnahme», und «Weiter» zur nächsten Zeile, bis eine andere Zeile gewählt wird. «Erledigt in einem Tipp» zeigt das Zeichen in der Meldung unten, wiederkehrende Arbeit ohne Checkliste über dem Formular.
+
 ## Folgen
 
 Neue Arten von Hinweisen kommen als weiterer Fall in `buildInsights` dazu und brauchen einen Platz in der Rangfolge.

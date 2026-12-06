@@ -4,7 +4,7 @@
 
 Technische Schreibweise: `a-real`. Designgrundlage: `_Design/a-real-brand-kit/BRAND-IDENTITY.md` (Tokens, Logos, Icons, Formen). Funktionales Briefing: Master Product Specification v2.0.
 
-## Stand (1.18, 06.12.2026)
+## Stand (1.19, 06.12.2026)
 
 Live unter a-real.ryse-solutions.ch (GitHub Pages, statischer Export), Server Supabase (ADR 0019).
 
@@ -24,6 +24,7 @@ Seit 1.3 dazugekommen:
 - **Öffnen und Schliessen, Anlässe, Bericht mit Zeichnungen** (ADR 0032 bis 0034), Löschen per Wischen.
 - **Sicherheit** (ADR 0031): Kontaktangaben verschlüsselt, Prüfpfad mit Hash-Kette.
 - **Bedienung** (ADR 0035 bis 0039): kleine Bewegungen, Formularfelder auf React Aria, Seitenplan, Aktionen im Seitenkopf als Zeichen.
+- **1.19, polieren statt ausbauen:** Erfolg auch ab Tablet und bei wiederkehrender Arbeit; «Areal» mit demselben Kopf wie «Aufgaben»; Demo mit einem halben Jahr Betrieb; Bericht und Monatsrapport mit Soll und Ist der wiederkehrenden Arbeit.
 - **Alles änderbar** (ADR 0041): Objekt, Auftrag und Firmen bearbeiten, Kontaktperson bei Firmen (Migration `20261206010000_kontaktperson.sql`).
 
 Ausgerollt (06.12.2026): alle acht Migrationen auf Supabase, Server-Funktionen `sync` und `melden` auf dem Stand von 1.17. Datenbanktests (`npm run test:db`) laufen lokal und in der Prüfung auf GitHub grün.

@@ -6,7 +6,8 @@ import { can, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
-import { cx, Empty, Icon, LinkButton, Loading, PageHeader, type IconName } from "@/components/ui";
+import { cx, Empty, Icon, LinkButton, Loading, type IconName } from "@/components/ui";
+import { Roll } from "@/components/motion";
 import { Action } from "@/components/action";
 import { AliasSheet } from "@/components/aliases";
 import { DEMO_WEATHER_POINT, sunPosition } from "@a-real/data";
@@ -21,7 +22,10 @@ const sourceLabel = (l: Location) => {
   return null;
 };
 
-/** Areal → Gebäude/Zone → Raum. Pro Gebäude eine Karte mit Räumen; Gebäude führen aufs Areal, Räume ins Inventar. */
+/**
+ * Areal → Gebäude/Zone → Raum. Pro Gebäude eine Karte mit Räumen; Gebäude führen aufs Areal, Räume ins Inventar.
+ * Seit 1.19 mit demselben dunklen Kopf wie «Aufgaben»: Titel, Zahlen, Zeichen rechts, die Bühne schliesst direkt an.
+ */
 function Areal() {
   const { me } = useApp();
   const data = useData(async (r) => ({ locations: await r.locations(), assets: await r.assets(), orders: await r.orders() }));
@@ -43,7 +47,7 @@ function Areal() {
     if (selectedId && picked !== undefined) document.getElementById(`ort-${selectedId}`)?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [selectedId, picked]);
   const select = (id: string | null) => { setPicked(id); if (ort) router.replace("/areal", { scroll: false }); };
-  if (!data) return <Loading />;
+  if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   const { locations, assets, orders } = data;
   const mayConfigure = can(me.role, "site.configure");
   const mayName = can(me.role, "location.name");
@@ -57,10 +61,15 @@ function Areal() {
   const subtree = (id: string): string[] => [id, ...kids(id).flatMap((k) => subtree(k.id))];
   const roots = kids(null);
 
+  const now = new Date();
+  const late = (o: (typeof orders)[number]) => !!o.dueAt && new Date(o.dueAt) < now;
   const stat = (l: Location) => {
     const ids = new Set(subtree(l.id));
-    return { a: assets.filter((x) => ids.has(x.locationId)).length, o: orders.filter((x) => ids.has(x.locationId) && !isTerminal(x)).length };
+    const open = orders.filter((x) => ids.has(x.locationId) && !isTerminal(x));
+    return { a: assets.filter((x) => ids.has(x.locationId)).length, o: open.length, late: open.filter(late).length };
   };
+  const places = roots.flatMap((r) => kids(r.id));
+  const allOpen = orders.filter((o) => !isTerminal(o));
   const detailOf = (l: Location) => [l.addresses[0], l.addresses.length > 1 ? `+ ${l.addresses.length - 1} ${l.addresses.length === 2 ? "weiterer Eingang" : "weitere Eingänge"}` : null,
     l.egid ? `EGID ${l.egid}` : l.type === "building" && l.geoSource === "manual" ? "ohne EGID" : null, sourceLabel(l)].filter(Boolean).join(" · ");
   const r_in = (bid: string) => !!ort && picked === undefined && subtree(bid).includes(ort) && bid === fromUrl;
@@ -68,23 +77,42 @@ function Areal() {
 
   return (
     <>
-      <ArealTabs current="orte" />
-      <PageHeader title="Areal" eyebrow={roots.length === 1 ? <span>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></span> : undefined}>
-        {mayConfigure && !roots.length && <LinkButton href="/areal/einrichten" variant="primary"><Icon name="plus" size={20} />Areal einrichten</LinkButton>}
-        {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="quiet" label="Orte bearbeiten" href="/areal/verwalten" />}
-      </PageHeader>
+      <section className="bg-stage px-5 pt-3 text-stage-text md:px-10">
+        <div className="mx-auto max-w-6xl">
+          <p className="text-[13.5px] text-stage-dim">{roots.length === 1 ? <>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></> : "\u00a0"}</p>
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Areal</h1>
+            <div className="flex flex-wrap items-center gap-2">
+              {mayConfigure && !roots.length && <Action icon="plus" tone="lime" label="Areal einrichten" href="/areal/einrichten" />}
+              {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="stage" label="Orte bearbeiten" href="/areal/verwalten" />}
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-6 md:pb-7">
+            <ArealTabs current="orte" tone="stage" className="max-md:w-full" />
+            {roots.length > 0 && (
+              <p className="tnum text-[14.5px] text-stage-muted">
+                {places.length} {places.length === 1 ? "Ort" : "Gebäude und Flächen"} · {allOpen.length > 0
+                  ? <Link href="/offen" className="text-stage-text underline decoration-stage-line underline-offset-4 hover:decoration-stage-text"><Roll value={allOpen.length} /> {allOpen.length === 1 ? "Auftrag" : "Aufträge"} offen</Link>
+                  : "nichts offen"}
+                {allOpen.some(late) && <> · <span className="text-stage-text"><Roll value={allOpen.filter(late).length} /> überfällig</span></>}
+              </p>
+            )}
+          </div>
+        </div>
+        {mainSite && staged && (
+          <div className="mx-auto max-w-6xl pb-2">
+            {/* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */}
+            <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selectedId} onSelect={(id) => select(id)} sky={null}
+              sun={sunPosition(mainSite.point ?? DEMO_WEATHER_POINT, new Date())} className="h-[320px] md:h-[440px]" />
+          </div>
+        )}
+      </section>
+      <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8">
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
           {mayConfigure ? "Adresse eingeben, Gebäude wählen, benennen." : "Die Leitung richtet das Areal ein."}
         </Empty>
       ) : <>
-      {mainSite && staged && (
-        <div className="mb-8 overflow-hidden rounded-lg bg-stage">
-          {/* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */}
-          <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selectedId} onSelect={(id) => select(id)} sky={null}
-            sun={sunPosition(mainSite.point ?? DEMO_WEATHER_POINT, new Date())} className="h-[340px] md:h-[440px]" />
-        </div>
-      )}
       {roots.map((site) => (
         <section key={site.id} className="mb-10" aria-label={site.name}>
           {roots.length > 1 && <h2 className="mb-3 text-[20px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[13.5px] font-normal text-muted">{site.code}</span></h2>}
@@ -104,7 +132,7 @@ function Areal() {
                       {detail && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{detail}</p>}
                     </div>
                     {s0.o > 0
-                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className="group tnum inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-surface-2 py-1 pl-3 pr-2 text-[12.5px] font-semibold text-ink transition-[background-color,transform] duration-[160ms] hover:bg-primary hover:text-on-primary active:scale-95">{s0.o} offen<Icon name="chevron-right" size={16} className="transition-transform duration-[120ms] group-hover:translate-x-0.5" /></Link>
+                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className={cx("group tnum inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full py-1 pl-3 pr-2 text-[12.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-primary hover:text-on-primary active:scale-95", s0.late ? "bg-danger/10 text-danger" : "bg-surface-2 text-ink")}>{s0.o} offen{s0.late ? ` · ${s0.late} überfällig` : ""}<Icon name="chevron-right" size={16} className="transition-transform duration-[120ms] group-hover:translate-x-0.5" /></Link>
                       : <span className="tnum shrink-0 px-2.5 py-1 text-[12.5px] font-semibold text-muted">0 offen</span>}
                     {editBtn(b)}
                   </div>
@@ -125,7 +153,7 @@ function Areal() {
                                 {aka(r) && <span className="block truncate text-[12.5px] text-muted">{aka(r)}</span>}
                               </span>
                             </Link>
-                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className="tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12.5px] font-semibold text-warning transition-colors duration-[120ms] hover:bg-selected">{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
+                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className={cx("tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12.5px] font-semibold transition-colors duration-[120ms] hover:bg-selected", sr.late ? "text-danger" : "text-ink")}>{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
                             {editBtn(r)}
                           </li>
                         );
@@ -139,6 +167,7 @@ function Areal() {
         </section>
       ))}
       </>}
+      </div>
       {editLoc && <AliasSheet key={editLoc.id} location={editLoc} onClose={() => setEditing(null)} />}
     </>
   );

@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <CommandProvider>
       <OfflineReady />
-      <Layer home={home} bleed={home || path === "/offen" || run}>{children}</Layer>
+      <Layer home={home} bleed={home || path === "/offen" || path === "/areal" || run}>{children}</Layer>
       {!run && <Dock home={home} />}
     </CommandProvider>
   );

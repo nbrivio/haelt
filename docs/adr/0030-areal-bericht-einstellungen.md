@@ -16,3 +16,7 @@ Neutrale Durchsicht nach 1.5: «Areal» war eine Schublade (Plan, Inventar, Lage
 - **Wiederkehrend ist der Plan:** Rhythmus und nächster Termin, ohne Rot. Dringendes zeigt nur «Offen».
 - **Ein Wort pro Sache:** «wiederkehrende Arbeit», «Checkliste», «Durchgang».
 - **Leere Seiten und Fehler** mit Szenen in Punktoptik (Besen, Leiter, Kaffee, Schaufel, Funkloch) und klaren, freundlichen Sätzen; nicht gefundene Seiten: «Hier muss gefegt werden».
+
+## Nachtrag 1.19: «Orte» mit dem Kopf von «Aufgaben»
+
+«Orte» bekommt denselben dunklen Kopf wie «Aufgaben»: Name der Anlage, grosser Titel, Zeichen rechts, darunter der Umschalter und die Zahlen (Gebäude und Flächen, offene Aufträge, überfällig). Die Bühne schliesst ohne Rahmen an. Überfälliges ist bei Gebäuden und Räumen rot, wie in der Liste der Aufgaben.
