@@ -45,7 +45,7 @@ function Rapport() {
         <section className="grid grid-cols-4 border-b border-[#0A272433] py-5">
           {[[r.orders.completed, "Aufträge erledigt", r.orders.avgDays !== null ? `Ø ${fmtNumber(r.orders.avgDays)} Tage` : ""],
             [r.orders.openAtEnd, r.current ? "offen" : "offen am Monatsende", r.orders.overdueAtEnd ? `${r.orders.overdueAtEnd} überfällig` : "keine überfällig"],
-            [r.controls.runs, "Kontrollen", `${r.controls.defects} Mängel`],
+            [r.controls.runs, "Kontrollen", [r.controls.planned ? `${r.controls.done} von ${r.controls.planned} geplant` : null, `${r.controls.defects} Mängel`].filter(Boolean).join(" · ")],
             [r.issues.total, "Meldungen", `${r.issues.hazards} Gefahr · ${r.issues.external} von aussen`]].map(([n, l, s]) => (
             <div key={String(l)} className="pr-3"><p className="tnum font-display text-[32px] font-light leading-none">{n}</p><p className="mt-1.5 text-[12px] font-semibold">{l}</p><p className="text-[11px]">{s}</p></div>
           ))}
@@ -53,7 +53,7 @@ function Rapport() {
 
         <Block title="Gefahrenmeldungen" empty="Keine Gefahrenmeldung in diesem Monat." rows={hazards.map((i) => [fmtDateTime(i.createdAt), `${locationCode(i.locationId, extra.locations)} ${locationPath(i.locationId, extra.locations)}`, i.description, i.status === "resolved" ? "erledigt" : i.status === "dismissed" ? "geschlossen" : "offen"])} head={["Wann", "Wo", "Was", "Stand"]} />
         <Block title="Offene Mängel (hoch und kritisch)" empty="Keine offenen Mängel." rows={openDefects.map((o) => [`${locationCode(o.locationId, extra.locations)}`, o.title, priorityLabel[o.priority], statusLabel[o.status]])} head={["Ort", "Auftrag", "Priorität", "Stand"]} />
-        <Block title="Kontrollen" empty="Keine Kontrolle durchgeführt." rows={r.controls.byPlan.map((p) => [p.name, `${p.runs} ×`, p.defects ? `${p.defects} Mängel` : "ohne Mangel"])} head={["Kontrolle", "Durchgänge", "Ergebnis"]} />
+        <Block title="Kontrollen" empty="Keine Kontrolle durchgeführt." rows={r.controls.byPlan.map((p) => [p.name, p.planned ? `${p.runs} von ${p.planned}` : `${p.runs} ×`, p.defects ? `${p.defects} Mängel` : "ohne Mangel"])} head={["Kontrolle", "Gemacht (Soll)", "Ergebnis"]} />
         <Block title="Meldungen nach Gebäude" empty="Keine Meldungen." rows={r.issues.byBuilding.map((b) => [b.code, b.name, String(b.count)])} head={["Code", "Gebäude", "Meldungen"]} />
         {r.winter.runs.length > 0 && <Block title="Winterdienst" empty="" rows={r.winter.runs.map((w) => [fmtDateTime(w.at), name(w.actorId), w.open ? `${w.open} Punkt(e) offen` : "geräumt und gestreut", w.salt !== null ? `${fmtNumber(w.salt)} ${w.unit ?? ""}` : "–"])} head={["Wann", "Wer", "Ergebnis", "Streumittel"]} />}
         {r.meters.length > 0 && <Block title="Zählerstände" empty="" rows={r.meters.map((m) => [m.label, m.to !== null ? `${fmtNumber(m.to)} ${m.unit ?? ""}` : "–", m.use !== null ? `${fmtNumber(m.use)} ${m.unit ?? ""}` : "–"])} head={["Zähler", "Stand", "Verbrauch"]} />}

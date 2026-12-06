@@ -194,6 +194,30 @@ export function occurrences(plan: Pick<ControlPlan, "nextDueAt" | "schedule" | "
   return out;
 }
 
+/**
+ * Ab wann eine wiederkehrende Arbeit gilt, im Takt ihrer Fälligkeit: Tag der Erfassung, Uhrzeit der Fälligkeit,
+ * bei Wochen derselbe Wochentag, bei Monaten und Jahren derselbe Tag im Monat. Grundlage für das Soll im Bericht.
+ */
+export function planAnchor(plan: Pick<ControlPlan, "createdAt" | "nextDueAt" | "schedule" | "intervalDays">): Date {
+  const due = new Date(plan.nextDueAt);
+  const d = new Date(plan.createdAt);
+  d.setHours(due.getHours(), due.getMinutes(), 0, 0);
+  const unit = plan.schedule?.unit ?? (plan.intervalDays === 7 ? "week" : "day");
+  if (unit === "week") while (d.getDay() !== due.getDay()) d.setDate(d.getDate() + 1);
+  if (unit === "month" || unit === "year") {
+    const day = Math.min(plan.schedule?.monthDay ?? due.getDate(), 28);
+    if (d.getDate() > day) d.setMonth(d.getMonth() + 1);
+    d.setDate(day);
+  }
+  return d > due ? due : d;
+}
+
+/** Soll: wie oft eine Arbeit zwischen from und to fällig war, gerechnet ab ihrem Beginn. Winterdienst gilt nach Bedarf, ohne Soll. */
+export function plannedRuns(plan: Pick<ControlPlan, "createdAt" | "nextDueAt" | "schedule" | "intervalDays" | "pausedUntil" | "active" | "kind">, from: Date, to: Date): number {
+  if (plan.kind === "winter") return 0;
+  return occurrences({ ...plan, nextDueAt: planAnchor(plan).toISOString() }, from, to).filter((d) => d < to).length;
+}
+
 /** Ungefähres Intervall in Tagen (für Anzeige und ältere Geräte). */
 export const scheduleDays = (s: Pick<Schedule, "unit" | "every">) => Math.min(366, s.every * ({ day: 1, week: 7, month: 30, year: 365 } as const)[s.unit]);
 

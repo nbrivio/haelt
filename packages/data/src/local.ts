@@ -7,6 +7,7 @@ import {
   type Store as EngineStore, type WorkOrder, type Write,
 } from "@a-real/domain";
 import { DEMO_ORG_ID, demoAliases, demoControlPlans, demoAssetEvents, demoAssets, demoIssues, demoLocations, demoMembers, demoOrders, demoOrg, demoExtras, demoV13, demoV14Locations, DEMO_SITE_ADDRESS, DEMO_SITE_POINT, demoHistory, demoEvents } from "./seed";
+import { demoVerlauf } from "./seed-verlauf";
 import type { Repository, ResultInput, StoredPhoto, SyncOperation } from "./types";
 
 const DB_VERSION = 5; // v5: Anlässe (ADR 0033)
@@ -87,6 +88,7 @@ export class LocalRepository implements Repository {
       if (!(await db.get("meta", "v14Seeded"))) await seedV14(db, now());
       if (!(await db.get("meta", "v14History"))) await seedHistory(db, now());
       if (!(await db.get("meta", "v17Events"))) await seedEvents(db, now());
+      if (!(await db.get("meta", "v119Verlauf"))) await seedVerlauf(db, now());
       return db;
     });
   }
@@ -408,6 +410,7 @@ async function seed(db: IDBPDatabase, now: Date) {
   await seedV14(db, now);
   await seedHistory(db, now);
   await seedEvents(db, now);
+  await seedVerlauf(db, now);
 }
 
 /**
@@ -487,6 +490,27 @@ async function seedHistory(db: IDBPDatabase, now: Date) {
     for (const e of h.events) if (!(await tx.objectStore("orderEvents").get(e.id))) await tx.objectStore("orderEvents").put(e);
   }
   await tx.objectStore("meta").put(true, "v14History");
+  await tx.done;
+}
+
+/**
+ * Version 1.19: ein halbes Jahr Betrieb (nur Demo), damit Bericht und Monatsrapport etwas zu zeigen haben.
+ * Die wiederkehrende Arbeit gilt ab Beginn des Verlaufs, damit Soll und Ist über dieselbe Zeit rechnen.
+ */
+async function seedVerlauf(db: IDBPDatabase, now: Date) {
+  const tx = db.transaction(["orders", "orderEvents", "issues", "controlRuns", "controlPlans", "stockItems", "stockMovements", "locations", "meta"], "readwrite");
+  if (((await tx.objectStore("locations").get("site")) as Location | undefined)?.orgId === DEMO_ORG_ID) {
+    const plans = (await tx.objectStore("controlPlans").getAll()) as ControlPlan[];
+    const stock = (await tx.objectStore("stockItems").getAll()) as StockItem[];
+    const v = demoVerlauf(now, plans, stock);
+    for (const p of plans) if (p.createdAt > v.planStart) await tx.objectStore("controlPlans").put({ ...p, createdAt: v.planStart });
+    for (const o of v.orders) await tx.objectStore("orders").put(o);
+    for (const e of v.events) await tx.objectStore("orderEvents").put(e);
+    for (const i of v.issues) await tx.objectStore("issues").put(i);
+    for (const r of v.runs) await tx.objectStore("controlRuns").put(r);
+    for (const m of v.movements) await tx.objectStore("stockMovements").put(m);
+  }
+  await tx.objectStore("meta").put(true, "v119Verlauf");
   await tx.done;
 }
 

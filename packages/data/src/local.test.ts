@@ -256,6 +256,7 @@ describe("Kontrollen", () => {
   });
   it("Durchgang macht aus Mängeln Aufträge (kritisch wo markiert) und setzt die nächste Fälligkeit", async () => {
     const plan = (await repo.controlPlans()).find((p) => p.kind === "playground")!;
+    const before = (await repo.controlRuns(plan.id)).length;
     const results = plan.items.map((it, i) => ({ itemId: it.id, result: i === 0 ? "defect" as const : i === 3 ? "defect" as const : "ok" as const, note: i === 0 ? "Glasscherben beim Rutschbahnende" : i === 3 ? "Netz am Kletterturm eingerissen" : null, photos: [] }));
     const { run, orders } = val(await repo.completeControl(plan.id, plan.version, results, care));
     expect(orders.map((o) => o.priority)).toEqual(["critical", "high"]);
@@ -263,7 +264,7 @@ describe("Kontrollen", () => {
     const after = (await repo.controlPlan(plan.id))!;
     expect(after.lastRunAt).toBe(run.finishedAt);
     expect(new Date(after.nextDueAt) > new Date()).toBe(true);
-    expect((await repo.controlRuns(plan.id))).toHaveLength(1);
+    expect((await repo.controlRuns(plan.id))).toHaveLength(before + 1);
     expect((await repo.outbox()).some((o) => o.touched.some((t) => t.startsWith("controlRun:")))).toBe(true);
     const stale = await repo.completeControl(plan.id, plan.version, results, care);
     expect(stale.ok ? null : stale.error).toBe("conflict");

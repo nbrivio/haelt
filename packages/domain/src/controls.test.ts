@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkResults, controlTemplates, DUTY_GROUPS, dutyCoverage, dueState, intervalLabel, nextDue } from "./controls";
+import { checkResults, controlTemplates, DUTY_GROUPS, dutyCoverage, dueState, intervalLabel, nextDue, plannedRuns, type ControlPlan } from "./controls";
 
 const plan = { items: [{ id: "a", text: "Punkt A" }, { id: "b", text: "Punkt B" }] };
 
@@ -58,4 +58,15 @@ describe("Fälligkeit", () => {
   it("Vorlagen haben Punkte und sinnvolle Intervalle", () => {
     for (const t of controlTemplates) { expect(t.items.length).toBeGreaterThan(2); expect(t.intervalDays).toBeGreaterThan(0); }
   });
+});
+
+describe("Soll der wiederkehrenden Arbeit", () => {
+  const plan = (schedule: ControlPlan["schedule"], kind: ControlPlan["kind"] = "work") => ({
+    createdAt: new Date(2026, 9, 20, 9).toISOString(), nextDueAt: new Date(2026, 11, 7, 7).toISOString(), schedule, intervalDays: 7, pausedUntil: null, active: true, kind,
+  });
+  const nov = [new Date(2026, 10, 1), new Date(2026, 11, 1)] as const;
+  it("wöchentlich am Wochentag der Fälligkeit", () => expect(plannedRuns(plan({ unit: "week", every: 1 }), ...nov)).toBe(5));
+  it("täglich nur werktags", () => expect(plannedRuns(plan({ unit: "day", every: 1, workdays: true }), ...nov)).toBe(21));
+  it("Winterdienst nach Bedarf, ohne Soll", () => expect(plannedRuns(plan({ unit: "day", every: 1 }, "winter"), ...nov)).toBe(0));
+  it("vor der Erfassung nichts", () => expect(plannedRuns(plan({ unit: "week", every: 1 }), new Date(2026, 8, 1), new Date(2026, 9, 1))).toBe(0));
 });

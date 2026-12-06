@@ -46,7 +46,7 @@ function Auswertung() {
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Figure trend={series((t) => t.completed)} labels={labels} k={data.month} href="/offen?ansicht=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
         <Figure trend={series((t) => t.open)} labels={labels} k={data.month} href="/offen" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} alert={r.orders.overdueAtEnd > 0} />
-        <Figure trend={series((t) => t.runs)} labels={labels} k={data.month} href="/wiederkehrend" n={r.controls.runs} label="Durchgänge wiederkehrender Arbeit" sub={r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln (${r.controls.defects})` : "ohne Mängel"} />
+        <Figure trend={series((t) => t.runs)} labels={labels} k={data.month} href="/wiederkehrend" n={r.controls.runs} label="Durchgänge wiederkehrender Arbeit" sub={[r.controls.planned ? `${r.controls.done} von ${r.controls.planned} geplant` : null, r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln` : "ohne Mängel"].filter(Boolean).join(" · ")} />
         <Figure trend={series((t) => t.issues)} labels={labels} k={data.month} href="/offen" n={r.issues.total} label="Meldungen" sub={[r.issues.hazards ? `${r.issues.hazards} Gefahr` : null, r.issues.external ? `${r.issues.external} von aussen` : null].filter(Boolean).join(" · ") || "keine Gefahr"} alert={r.issues.hazards > 0} />
       </dl>
 
@@ -67,11 +67,11 @@ function Auswertung() {
             </>
           )}
         </Section>
-        <Section title="Wiederkehrende Arbeit">
+        <Section title="Wiederkehrende Arbeit" aside={r.controls.minutesPlanned > 0 ? <span className="tnum text-[13.5px] text-muted" title="Ist: erfasste Minuten, sonst die Schätzung. Soll: fällige Durchgänge mal Schätzung.">Einsatz <span className="font-semibold text-ink">{hours(r.controls.minutesDone)}</span> von {hours(r.controls.minutesPlanned)} geplant</span> : undefined}>
           {r.controls.byPlan.length === 0 ? <p className="px-3 text-muted">Kein Durchgang in diesem Monat.</p> : (
             <ul className={listCls}>{r.controls.byPlan.map((p) => (
               <li key={p.planId} className="px-3 py-3">
-                <div className="flex items-center gap-3"><span className="min-w-0 flex-1 font-medium">{p.name}</span><span className="tnum text-[13.5px] text-muted">{p.runs} ×</span>
+                <div className="flex items-center gap-3"><span className="min-w-0 flex-1 font-medium">{p.name}</span><span className="tnum text-[13.5px] text-muted" title={p.planned ? `${p.runs} gemacht, ${p.planned} fällig` : undefined}>{p.planned ? <><span className={cx(p.runs < p.planned ? "font-semibold text-ink" : undefined)}>{p.runs}</span> von {p.planned}</> : `${p.runs} ×`}</span>
                   <span className={cx("tnum w-24 text-right text-[13.5px]", p.defects ? "font-semibold text-danger" : "text-muted")}>{p.defects ? `${p.defects} ${p.defects === 1 ? "Mangel" : "Mängel"}` : "ohne Mangel"}</span></div>
                 <div className="mt-1.5"><Takt days={r.days} marks={p.marks} label={`${p.name}: Durchgänge am ${p.marks.map((m) => `${m.day}.`).join(", ")}`} /></div>
               </li>
@@ -115,6 +115,9 @@ function Auswertung() {
     </>
   );
 }
+
+/** Stunden, auf halbe gerundet: «41,5 h». */
+const hours = (min: number) => `${fmtNumber(Math.round(min / 30) / 2)} h`;
 
 function Figure({ n, label, sub, href, alert, trend, labels, k }: { n: number; label: string; sub: ReactNode; href: string; alert?: boolean; trend: number[]; labels: string[]; k: string }) {
   return (

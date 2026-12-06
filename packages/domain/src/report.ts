@@ -1,4 +1,4 @@
-import type { ControlPlan, ControlRun } from "./controls";
+import { plannedRuns, type ControlPlan, type ControlRun } from "./controls";
 import type { Asset, Issue, IssueKind, Location, OrderEvent, TaskStatus, WorkOrder } from "./schemas";
 import type { StockItem, StockMovement } from "./operations";
 import { stockState } from "./operations";
@@ -17,7 +17,12 @@ export interface ReportInput {
 export interface MonthReport {
   from: string; to: string; label: string; current: boolean;
   orders: { created: number; completed: number; avgDays: number | null; openAtEnd: number; overdueAtEnd: number; critical: number };
-  controls: { runs: number; withDefects: number; defects: number; byPlan: { planId: string; name: string; runs: number; defects: number; marks: { day: number; defects: number }[] }[] };
+  controls: {
+    runs: number; withDefects: number; defects: number;
+    /** Soll und Ist: fällige Durchgänge bis heute bzw. Monatsende, Einsatz in Minuten (Ist: erfasst, sonst Schätzung). Ohne Winterdienst. */
+    planned: number; done: number; minutesPlanned: number; minutesDone: number;
+    byPlan: { planId: string; name: string; runs: number; planned: number; defects: number; marks: { day: number; defects: number }[] }[];
+  };
   issues: { total: number; hazards: number; external: number; byBuilding: { id: string; code: string; name: string; count: number }[]; byKind: { kind: IssueKind; count: number }[] };
   /** Ein Eintrag pro Kalendertag: was kam, was ging, was am Abend offen war. Tage nach heute sind leer (`future`). */
   days: ReportDay[];
@@ -76,13 +81,27 @@ export function monthReport(input: ReportInput, month: string, now = new Date())
   const planName = (id: string) => input.plans.find((p) => p.id === id)?.name ?? "Kontrolle";
   const byPlan = new Map<string, MonthReport["controls"]["byPlan"][number]>();
   for (const r of [...runs].sort((a, b) => a.finishedAt.localeCompare(b.finishedAt))) {
-    const x = byPlan.get(r.planId) ?? { planId: r.planId, name: planName(r.planId), runs: 0, defects: 0, marks: [] };
+    const x = byPlan.get(r.planId) ?? { planId: r.planId, name: planName(r.planId), runs: 0, planned: 0, defects: 0, marks: [] };
     const defects = r.results.filter((z) => z.result === "defect").length;
     x.runs++; x.defects += defects;
     const day = new Date(r.finishedAt).getDate();
     const mark = x.marks.find((m) => m.day === day);
     if (mark) mark.defects += defects; else x.marks.push({ day, defects });
     byPlan.set(r.planId, x);
+  }
+
+  // Soll und Ist der wiederkehrenden Arbeit (ohne Winterdienst, der nach Bedarf kommt)
+  const soll = { planned: 0, done: 0, minutesPlanned: 0, minutesDone: 0 };
+  for (const p of input.plans) {
+    const planned = plannedRuns(p, from, end);
+    const own = runs.filter((r) => r.planId === p.id);
+    if (p.kind !== "winter") {
+      soll.planned += planned; soll.done += Math.min(own.length, planned);
+      if (p.estimateMinutes) { soll.minutesPlanned += planned * p.estimateMinutes; soll.minutesDone += own.reduce((n, r) => n + (r.minutes ?? p.estimateMinutes!), 0); }
+    }
+    const x = byPlan.get(p.id);
+    if (x) x.planned = planned;
+    else if (planned > 0) byPlan.set(p.id, { planId: p.id, name: p.name, runs: 0, planned, defects: 0, marks: [] });
   }
 
   // Meldungen nach Gebäude
@@ -165,7 +184,7 @@ export function monthReport(input: ReportInput, month: string, now = new Date())
       overdueAtEnd: openAtEnd.filter((o) => o.dueAt && new Date(o.dueAt) < end).length,
       critical: input.orders.filter((o) => o.priority === "critical" && inMonth(o.createdAt)).length,
     },
-    controls: { runs: runs.length, withDefects: runs.filter((r) => r.results.some((x) => x.result === "defect")).length, defects: runs.reduce((n, r) => n + r.results.filter((x) => x.result === "defect").length, 0), byPlan: [...byPlan.values()].sort((a, b) => b.runs - a.runs) },
+    controls: { ...soll, runs: runs.length, withDefects: runs.filter((r) => r.results.some((x) => x.result === "defect")).length, defects: runs.reduce((n, r) => n + r.results.filter((x) => x.result === "defect").length, 0), byPlan: [...byPlan.values()].sort((a, b) => b.runs - a.runs || b.planned - a.planned) },
     issues: { total: issues.length, hazards: issues.filter((i) => i.hazard).length, external: issues.filter((i) => i.reporterId === EXTERNAL_MEMBER_ID).length, byBuilding: [...counts.values()].sort((a, b) => b.count - a.count), byKind: [...kinds].map(([kind, count]) => ({ kind, count })).sort((a, b) => b.count - a.count) },
     days: series,
     winter: { runs: winter },
