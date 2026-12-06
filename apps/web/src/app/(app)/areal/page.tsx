@@ -12,7 +12,7 @@ import { Action } from "@/components/action";
 import { AliasSheet } from "@/components/aliases";
 import { DEMO_WEATHER_POINT, sunPosition } from "@a-real/data";
 import { Buehne } from "@/components/home/buehne";
-import { ArealTabs } from "@/components/section-tabs";
+import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
 import { arealElements, arealPlan } from "@/lib/areal";
 
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
@@ -77,37 +77,24 @@ function Areal() {
 
   return (
     <>
-      <section className="bg-stage px-5 pt-3 text-stage-text md:px-10">
-        <div className="mx-auto max-w-6xl">
-          <p className="text-[13.5px] text-stage-dim">{roots.length === 1 ? <>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></> : "\u00a0"}</p>
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-            <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Areal</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              {mayConfigure && !roots.length && <Action icon="plus" tone="lime" label="Areal einrichten" href="/areal/einrichten" />}
-              {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="stage" label="Orte bearbeiten" href="/areal/verwalten" />}
-            </div>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-6 md:pb-7">
-            <ArealTabs current="orte" tone="stage" className="max-md:w-full" />
-            {roots.length > 0 && (
-              <p className="tnum text-[14.5px] text-stage-muted">
-                {places.length} {places.length === 1 ? "Ort" : "Gebäude und Flächen"} · {allOpen.length > 0
-                  ? <Link href="/offen" className="text-stage-text underline decoration-stage-line underline-offset-4 hover:decoration-stage-text"><Roll value={allOpen.length} /> {allOpen.length === 1 ? "Auftrag" : "Aufträge"} offen</Link>
-                  : "nichts offen"}
-                {allOpen.some(late) && <> · <span className="text-stage-text"><Roll value={allOpen.filter(late).length} /> überfällig</span></>}
-              </p>
-            )}
-          </div>
-        </div>
+      <ArealKopf current="orte" title="Areal" eyebrow={roots.length === 1 ? <>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></> : undefined}
+        actions={<>
+          {mayConfigure && !roots.length && <Action icon="plus" tone="lime" label="Areal einrichten" href="/areal/einrichten" />}
+          {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="stage" label="Orte bearbeiten" href="/areal/verwalten" />}
+        </>}
+        meta={roots.length > 0 && <>
+          {places.length} {places.length === 1 ? "Ort" : "Gebäude und Flächen"} · {allOpen.length > 0
+            ? <Link href="/offen" className="text-stage-text underline decoration-stage-line underline-offset-4 hover:decoration-stage-text"><Roll value={allOpen.length} /> {allOpen.length === 1 ? "Auftrag" : "Aufträge"} offen</Link>
+            : "nichts offen"}
+          {allOpen.some(late) && <> · <span className="text-stage-text"><Roll value={allOpen.filter(late).length} /> überfällig</span></>}
+        </>}>
         {mainSite && staged && (
-          <div className="mx-auto max-w-6xl pb-2">
-            {/* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */}
-            <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selectedId} onSelect={(id) => select(id)} sky={null}
-              sun={sunPosition(mainSite.point ?? DEMO_WEATHER_POINT, new Date())} className="h-[320px] md:h-[440px]" />
-          </div>
+          /* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */
+          <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selectedId} onSelect={(id) => select(id)} sky={null}
+            sun={sunPosition(mainSite.point ?? DEMO_WEATHER_POINT, new Date())} className="h-[320px] md:h-[440px]" />
         )}
-      </section>
-      <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8">
+      </ArealKopf>
+      <ArealInhalt>
       {roots.length === 0 ? (
         <Empty title="Noch kein Areal" shape="01-footprint" action={mayConfigure && <LinkButton href="/areal/einrichten" variant="primary">Areal einrichten</LinkButton>}>
           {mayConfigure ? "Adresse eingeben, Gebäude wählen, benennen." : "Die Leitung richtet das Areal ein."}
@@ -167,7 +154,7 @@ function Areal() {
         </section>
       ))}
       </>}
-      </div>
+      </ArealInhalt>
       {editLoc && <AliasSheet key={editLoc.id} location={editLoc} onClose={() => setEditing(null)} />}
     </>
   );

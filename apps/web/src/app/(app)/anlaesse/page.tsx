@@ -5,9 +5,9 @@ import { can, type AreaEvent } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { dayKey, dayLabel, EventLine, EventSheet } from "@/components/anlaesse";
 import { UndoToast, useUndoDelete } from "@/components/open-list";
-import { ArealTabs } from "@/components/section-tabs";
+import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
 import { SwipeRow } from "@/components/swipe";
-import { Empty, Loading, PageHeader } from "@/components/ui";
+import { Empty, Loading } from "@/components/ui";
 import { Action } from "@/components/action";
 import { useFlip } from "@/components/motion";
 
@@ -27,7 +27,7 @@ function Anlaesse() {
   const adding = params.get("neu") === "1";
   const may = can(me.role, "event.manage");
   const closeSheet = () => router.replace("/anlaesse", { scroll: false });
-  if (!data) return <Loading />;
+  if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
 
   const now = new Date();
   const all = data.events.filter((e) => e.id !== wipe.hidden);
@@ -43,10 +43,9 @@ function Anlaesse() {
 
   return (
     <>
-      <ArealTabs current="anlaesse" />
-      <PageHeader title="Anlässe" eyebrow="Belegung auf dem Areal">
-        {may && <Action icon="plus" label="Anlass erfassen" onClick={() => router.replace("/anlaesse?neu=1", { scroll: false })} />}
-      </PageHeader>
+      <ArealKopf current="anlaesse" title="Anlässe" eyebrow="Belegung auf dem Areal"
+        actions={may && <Action icon="plus" tone="lime" label="Anlass erfassen" onClick={() => router.replace("/anlaesse?neu=1", { scroll: false })} />} />
+      <ArealInhalt>
       <div ref={flip} className="relative">
       {list.length === 0 ? (
         past
@@ -74,6 +73,7 @@ function Anlaesse() {
       </div>
       {may && (adding || editing) && <EventSheet key={editing?.id ?? "neu"} event={editing} locations={data.locations} onClose={closeSheet} onDelete={del} />}
       <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} />
+      </ArealInhalt>
     </>
   );
 }

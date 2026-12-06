@@ -20,3 +20,5 @@ Neutrale Durchsicht nach 1.5: «Areal» war eine Schublade (Plan, Inventar, Lage
 ## Nachtrag 1.19: «Orte» mit dem Kopf von «Aufgaben»
 
 «Orte» bekommt denselben dunklen Kopf wie «Aufgaben»: Name der Anlage, grosser Titel, Zeichen rechts, darunter der Umschalter und die Zahlen (Gebäude und Flächen, offene Aufträge, überfällig). Die Bühne schliesst ohne Rahmen an. Überfälliges ist bei Gebäuden und Räumen rot, wie in der Liste der Aufgaben.
+
+Anlässe, Inventar, Lager und Firmen tragen denselben Kopf (`components/areal-kopf.tsx`), damit der Umschalter beim Wechsel an seinem Platz bleibt. Lager zeigt rechts, wie viel nachzubestellen ist.

@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
-import { ArealTabs } from "@/components/section-tabs";
+import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
 import { can, fmtNumber, stockState, stockStateLabel, type Location, type StockItem, type StockItemDraft } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { LocationPicker } from "@/components/location-select";
 import { Sheet } from "@/components/sheet";
-import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader, Section } from "@/components/ui";
+import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, Section } from "@/components/ui";
 import { Action } from "@/components/action";
 import { Roll, useFlip } from "@/components/motion";
 
@@ -19,7 +19,7 @@ export default function LagerPage() {
   const data = useData(async (r) => ({ items: await r.stockItems(), locations: await r.locations(), moves: await r.stockMovements() }));
   const [open, setOpen] = useState<StockItem | "neu" | null>(null);
   const flip = useFlip<HTMLDivElement>();
-  if (!data) return <Loading />;
+  if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   const mayEdit = can(me.role, "stock.edit");
   const low = data.items.filter((i) => stockState(i) !== "ok");
   const rest = data.items.filter((i) => stockState(i) === "ok");
@@ -43,10 +43,10 @@ export default function LagerPage() {
   };
   return (
     <>
-      <ArealTabs current="lager" />
-      <PageHeader title="Lager" eyebrow="Verbrauchsmaterial">
-        {mayEdit && <Action icon="plus" label="Material erfassen" onClick={() => setOpen("neu")} />}
-      </PageHeader>
+      <ArealKopf current="lager" title="Lager" eyebrow="Verbrauchsmaterial"
+        meta={data.items.length > 0 && (low.length > 0 ? <span className="text-stage-text"><Roll value={low.length} /> nachbestellen</span> : "alles vorrätig")}
+        actions={mayEdit && <Action icon="plus" tone="lime" label="Material erfassen" onClick={() => setOpen("neu")} />} />
+      <ArealInhalt>
       {data.items.length === 0 ? (
         <Empty title="Noch kein Material" shape="07-zone" action={mayEdit && <Button variant="primary" onClick={() => setOpen("neu")}>Erstes Material erfassen</Button>}>
           WC-Papier, Leuchtmittel, Streusalz, Abfallsäcke: Bestand und Mindestbestand. Unter dem Minimum erscheint «Nachbestellen» bei den Aufgaben.
@@ -59,6 +59,7 @@ export default function LagerPage() {
       )}
       {open === "neu" && <ItemSheet locations={data.locations} onClose={() => setOpen(null)} />}
       {open && open !== "neu" && <MoveSheet key={open.id} item={data.items.find((i) => i.id === open.id) ?? open} locations={data.locations} onClose={() => setOpen(null)} />}
+      </ArealInhalt>
     </>
   );
 }

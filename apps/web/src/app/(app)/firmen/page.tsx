@@ -3,8 +3,8 @@ import { useState } from "react";
 import { can, type Contact, type ContactDraft, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { Sheet } from "@/components/sheet";
-import { ArealTabs } from "@/components/section-tabs";
-import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice, PageHeader } from "@/components/ui";
+import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
+import { Button, cx, Empty, Field, Icon, inputCls, listCls, Loading, Notice } from "@/components/ui";
 import { Action } from "@/components/action";
 
 /**
@@ -15,16 +15,15 @@ export default function FirmenPage() {
   const { me } = useApp();
   const data = useData(async (r) => ({ contacts: await r.contacts(), locations: await r.locations(), orders: await r.orders() }));
   const [editing, setEditing] = useState<Contact | "neu" | null>(null);
-  if (!data) return <Loading />;
+  if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   const may = can(me.role, "contact.edit");
   const buildings = data.locations.filter((l) => (l.type === "building" || l.type === "zone") && !l.archivedAt);
   const waitingFor = (c: Contact) => data.orders.filter((o) => o.status === "blocked" && o.waitContactId === c.id);
   return (
     <>
-      <ArealTabs current="firmen" />
-      <PageHeader title="Firmen" eyebrow="Fachfirmen und Ansprechpersonen">
-        {may && <Action icon="plus" label="Firma erfassen" onClick={() => setEditing("neu")} />}
-      </PageHeader>
+      <ArealKopf current="firmen" title="Firmen" eyebrow="Fachfirmen und Ansprechpersonen"
+        actions={may && <Action icon="plus" tone="lime" label="Firma erfassen" onClick={() => setEditing("neu")} />} />
+      <ArealInhalt>
       {data.contacts.length === 0 ? (
         <Empty title="Noch keine Firmen" shape="02-corner" action={may && <Button variant="primary" onClick={() => setEditing("neu")}>Erste Firma erfassen</Button>}>
           Heizung, Elektriker, Lift, Turngeräte: wer wofür zuständig ist und wie man sie erreicht.
@@ -50,6 +49,7 @@ export default function FirmenPage() {
         </ul>
       )}
       {editing && <ContactSheet key={editing === "neu" ? "neu" : editing.id} contact={editing === "neu" ? null : editing} buildings={buildings} onClose={() => setEditing(null)} />}
+      </ArealInhalt>
     </>
   );
 }

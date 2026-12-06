@@ -30,7 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <CommandProvider>
       <OfflineReady />
-      <Layer home={home} bleed={home || path === "/offen" || path === "/areal" || run}>{children}</Layer>
+      <Layer home={home} bleed={home || path === "/offen" || arealBleed(path) || run}>{children}</Layer>
       {!run && <Dock home={home} />}
     </CommandProvider>
   );
@@ -245,3 +245,6 @@ export function Mark({ size = 24, className }: { size?: number; className?: stri
     </svg>
   );
 }
+
+/** Bereich Areal mit dunklem Kopf (ADR 0030, Nachtrag 1.19): die Seite zieht ihre Ränder selbst. */
+const arealBleed = (path: string) => ["/areal", "/anlaesse", "/inventar", "/lager", "/firmen"].includes(path);

@@ -1,12 +1,12 @@
 "use client";
 import { Suspense, useState, type ReactNode } from "react";
-import { ArealTabs } from "@/components/section-tabs";
+import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { can, replacement, replacementLabel, type Asset } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
 import { locationCode, locationPath } from "@/lib/format";
-import { BackLink, ConditionPill, Count, cx, Empty, Icon, inputCls, LinkButton, listCls, Loading, PageHeader, Segmented } from "@/components/ui";
+import { BackLink, ConditionPill, Count, cx, Empty, Icon, inputCls, LinkButton, listCls, Loading, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
 import { useFlip } from "@/components/motion";
 
@@ -28,7 +28,7 @@ function Inventory() {
   const [q, setQ] = useState("");
   const flip = useFlip<HTMLUListElement>();
   const data = useData(async (r) => ({ assets: await r.assets(), locations: await r.locations() }));
-  if (!data) return <Loading />;
+  if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
   const kids = (id: string): string[] => [id, ...data.locations.filter((l) => l.parentId === id).flatMap((l) => kids(l.id))];
   const scope = ort ? new Set(kids(ort)) : null;
   const place = ort ? data.locations.find((l) => l.id === ort) : undefined;
@@ -50,11 +50,10 @@ function Inventory() {
 
   return (
     <>
-      {!place && <ArealTabs current="inventar" />}
+      <ArealKopf current="inventar" title={place ? place.name : "Inventar"} eyebrow={place ? <>Inventar · <span className="font-mono text-[12.5px]">{place.code}</span></> : "Geräte, Mobiliar, Maschinen"}
+        actions={mayCreate && <Action icon="plus" tone="lime" label="Objekt erfassen" href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} />} />
+      <ArealInhalt>
       {place && <BackLink href={`/areal?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
-      <PageHeader title={place ? `Inventar · ${place.name}` : "Inventar"} eyebrow={place ? <span className="font-mono text-[12.5px]">{place.code}</span> : "Geräte, Mobiliar, Maschinen"}>
-        {mayCreate && <Action icon="plus" label="Objekt erfassen" href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} />}
-      </PageHeader>
 
       {data.assets.length > 0 && (
         <div className="mb-6 flex flex-col gap-3">
@@ -98,6 +97,7 @@ function Inventory() {
           Name, Ort, Etikett mit QR-Code.
         </Empty>
       )}
+      </ArealInhalt>
     </>
   );
 }
