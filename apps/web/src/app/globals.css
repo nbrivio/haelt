@@ -194,7 +194,7 @@ body {
 @keyframes ar-success-fill { 0% { opacity: 0; transform: scale(0.55); } 65% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
 @keyframes ar-success-ring { 0% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
 .ar-success-fill { animation: ar-success-fill 380ms var(--ar-easing) both; }
-.ar-success-ring { animation: ar-success-ring 700ms var(--ar-easing) 260ms both; }
+.ar-success-ring { opacity: 0; animation: ar-success-ring 700ms var(--ar-easing) 260ms forwards; }
 .ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
 .ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }

@@ -18,6 +18,10 @@ Der Wetterhinweis stand als einzelne Zeile unter dem Areal und ging unter. Was h
 
 Statt mehrerer Kacheln gibt es eine einzige Tafel mit allen Hinweisen, eine Zeile pro Hinweis. Ab Desktop steht sie links neben dem Areal auf derselben Fläche, das Areal füllt den Rest. Am Handy steht sie unter dem Titel mit drei Zeilen und «weitere».
 
+## Nachtrag 1.17.1: Erfolg auch am Auftrag und bei «Gereinigt»
+
+Dasselbe Zeichen erscheint nach dem eigenen Abschluss eines Auftrags (über dem nächsten Schritt, nur direkt danach, nicht beim späteren Öffnen) und im Knopf «Gereinigt». Auf hellem Grund in Tiefgrün statt Lime. Dazu ein Telefon-Zeichen im Satz für «Anrufen».
+
 ## Folgen
 
 Neue Arten von Hinweisen kommen als weiterer Fall in `buildInsights` dazu und brauchen einen Platz in der Rangfolge.

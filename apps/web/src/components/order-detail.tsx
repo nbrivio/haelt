@@ -7,6 +7,7 @@ import { fmtDateTime, isOverdue, locationCode, locationPath } from "@/lib/format
 import { preparePhoto } from "@/lib/photo";
 import { BackLink, Button, Card, cx, Empty, Facts, Field, Icon, inputCls, Notice, LateDot, Loading, PageHeader, Photo, PriorityPill, Section, StatusPill, Timeline } from "@/components/ui";
 import { NextStep } from "./next-step";
+import { Erfolg } from "./motion";
 import { LocationPicker } from "./location-select";
 import { DateBox, TimeBox } from "./fields";
 
@@ -22,6 +23,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  // Erfolg nur direkt nach dem eigenen Abschluss zeigen, nicht bei jedem Öffnen eines erledigten Auftrags
+  const [justDone, setJustDone] = useState<string | null>(null);
 
   // Ab Tablet: beim Wechsel in der Liste nicht den Stand des vorherigen Auftrags zeigen.
   if (data === undefined || (data && data.order.id !== id)) return <Loading />;
@@ -39,7 +42,10 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
     try {
       const photos = await Promise.all(files.map((f) => preparePhoto(f)));
       const res = await repo.transition(order.id, order.version, action, photos, me);
-      if (res.ok) { refresh(); return true; }
+      if (res.ok) {
+        if ((action.type === "submit" || action.type === "complete" || action.type === "approve") && (res.value.status === "review" || res.value.status === "completed")) { navigator.vibrate?.(30); setJustDone(res.value.id); }
+        refresh(); return true;
+      }
       setError(res.message ?? transitionErrorLabel[res.error as TransitionError] ?? "Das hat nicht geklappt.");
       return false;
     } catch {
@@ -67,6 +73,16 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[12.5px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
         <PriorityPill priority={order.priority} /><StatusPill status={order.status} />
       </PageHeader>}
+
+      {justDone === order.id && (order.status === "review" || order.status === "completed") && (
+        <div role="status" className="mb-6 flex items-center gap-4">
+          <Erfolg size={48} tone="primary" />
+          <p className="ar-in min-w-0" style={{ animationDelay: "200ms" }}>
+            <span className="block font-display text-[22px] leading-tight tracking-[-0.02em]">{order.status === "review" ? "Erledigt, zur Abnahme" : "Erledigt"}</span>
+            <span className="block text-[13.5px] text-muted">{order.status === "review" ? "Die Leitung schaut es an." : order.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</span>
+          </p>
+        </div>
+      )}
 
       {bare ? (
         <div className="mb-8 empty:hidden last:mb-0">
@@ -180,7 +196,7 @@ export function FirmLine({ contact: c }: { contact: Contact }) {
   return (
     <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
       <span><span className="font-semibold">{c.name}</span>{c.person ? <span className="text-muted"> · {c.person}</span> : null}{c.trade ? <span className="text-muted"> · {c.trade}</span> : null}</span>
-      {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 font-semibold hover:bg-selected"><Icon name="message" size={16} />Anrufen <span className="tnum font-normal text-muted">{c.phone}</span></a>}
+      {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 font-semibold hover:bg-selected"><Icon name="phone" size={16} />Anrufen <span className="tnum font-normal text-muted">{c.phone}</span></a>}
       {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{c.email}</a>}
     </p>
   );

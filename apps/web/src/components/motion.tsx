@@ -22,11 +22,12 @@ export function Tick({ size = 16, draw = true, delay, className }: { size?: numb
  * Erfolg nach getaner Arbeit: die Fläche kommt, der Haken zeichnet sich, ein Ring läuft einmal nach aussen.
  * Bewusst klein gehalten; es soll sich gut anfühlen, nicht ablenken.
  */
-export function Erfolg({ size = 64, className }: { size?: number; className?: string }) {
+export function Erfolg({ size = 64, tone = "lime", className }: { size?: number; /** «lime» auf der dunklen Fläche, «primary» auf hellem Grund. */ tone?: "lime" | "primary"; className?: string }) {
+  const on = tone === "lime";
   return (
-    <span className={cx("relative grid shrink-0 place-items-center text-[#0A2724]", className)} style={{ width: size, height: size }} aria-hidden>
-      <span className="ar-success-ring absolute inset-0 rounded-full border-2 border-lime" />
-      <span className="ar-success-fill absolute inset-0 rounded-full bg-lime" />
+    <span className={cx("relative grid shrink-0 place-items-center", on ? "text-[#0A2724]" : "text-on-primary", className)} style={{ width: size, height: size }} aria-hidden>
+      <span className={cx("ar-success-ring absolute inset-0 rounded-full border-2", on ? "border-lime" : "border-primary")} />
+      <span className={cx("ar-success-fill absolute inset-0 rounded-full", on ? "bg-lime" : "bg-primary")} />
       <Tick size={Math.round(size * 0.53)} delay={240} className="relative" />
     </span>
   );

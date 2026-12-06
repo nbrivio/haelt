@@ -10,7 +10,7 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 /* ── Icons: a—real Sprite, 24 × 24, Strich 1.8, currentColor ───────────────── */
 export type IconName =
   | "overview" | "areal" | "building" | "room" | "calendar" | "clock" | "work-order" | "checklist" | "maintenance"
-  | "inspection" | "playground" | "inventory" | "equipment" | "key" | "grounds" | "cleaning" | "rounds" | "message"
+  | "inspection" | "playground" | "inventory" | "equipment" | "key" | "grounds" | "cleaning" | "rounds" | "message" | "phone"
   | "alert" | "notification" | "users" | "user" | "report" | "export" | "camera" | "qr" | "pin" | "search" | "settings"
   | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync" | "trash";
 

@@ -7,7 +7,7 @@ import { useApp, useData } from "@/lib/app";
 import { fmtWhen, locationPath } from "@/lib/format";
 import { planHref } from "@/components/controls";
 import { BackLink, Code, cx, Empty, Icon, LinkButton, listCls, Loading, Notice, Section } from "@/components/ui";
-import { Ring, Roll, Tick } from "@/components/motion";
+import { Erfolg, Ring, Roll } from "@/components/motion";
 
 /**
  * Ort nach dem Scannen des Tür-QR (ADR 0038): das Kontrollblatt an der WC-Tür, digital.
@@ -73,9 +73,9 @@ function Place() {
           <button type="button" onClick={() => void cleaned()} disabled={busy || fresh || !mayClean}
             className={cx("flex min-h-24 w-full items-center gap-4 rounded-lg px-5 text-left transition-[background-color,color,transform] duration-[200ms] ease-[var(--ar-easing)] enabled:active:scale-[0.98]",
               fresh ? "bg-surface-2 text-ink" : "bg-primary text-on-primary disabled:opacity-60")}>
-            <span className={cx("grid h-14 w-14 shrink-0 place-items-center rounded-full", fresh ? "bg-primary text-on-primary" : "bg-on-primary/15")}>
-              {busy ? <Ring size={20} /> : fresh ? <Tick key={just ?? "ok"} size={30} /> : <Icon name="cleaning" />}
-            </span>
+            {fresh ? <Erfolg key={just ?? "ok"} size={56} tone="primary" /> : (
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-on-primary/15">{busy ? <Ring size={20} /> : <Icon name="cleaning" />}</span>
+            )}
             <span className="min-w-0 flex-1">
               <span className="block font-display text-[24px] leading-tight tracking-[-0.02em]">{fresh ? "Festgehalten" : "Gereinigt"}</span>
               <span className="block text-[13.5px] opacity-80">{fresh ? `${fmtWhen(last!.finishedAt)} · ${who(last!.actorId)}` : plan.items.map((i) => i.text.split(",")[0]).slice(0, 3).join(" · ")}</span>
