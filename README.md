@@ -62,7 +62,7 @@ Version 0.9 (Test mit Hauswarten): Handy zeigt «Heute» zuerst und das Areal au
 
 Seit 1.0-rc.1 ist «Heute» die Hauptseite (Rundgang nach Gebäude), das Areal ein eigener Ort mit Lageplan und 3D auf Wunsch (ADR 0014, ersetzt 0006).
 
-Navigation (Dock, immer beschriftet): Heute, Aufträge, Scannen, Areal und die Handlung «Melden»; Suchen im Kopf. Meldungen liegen als «Eingang» bei den Aufträgen. Inventar, Gebäude und Räume sowie Team über Suchen (⌘K) und über das Areal. Siehe ADR 0008. Farben und Masse nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
+Navigation (Dock, immer beschriftet): Start, Aufgaben, Melden (runde Hauptaktion in der Mitte), Scannen, Areal; Suchen im Kopf. Meldungen liegen bei den Aufgaben unter «Neu gemeldet». Inventar, Lager, Firmen und Anlässe beim Areal, Team und Gerät in den Einstellungen. Siehe ADR 0008 und 0042. Farben, Schriftgrössen und Bewegungsdauern nur über die Tokens in `apps/web/src/app/globals.css`, Icons nur aus dem Sprite über `<Icon name="…" />`.
 
 ## Demo-Daten
 

@@ -149,9 +149,9 @@ export function Profile({ className }: { className?: string }) {
         {n > 0 && <span className="hidden items-center gap-1 border-l border-stage-line pl-2 text-meta font-medium text-stage-muted md:flex"><Icon name="offline" size={16} /><span className="tnum">{n}</span></span>}
       </button>
       {open === "menu" && (
-        <Sheet title="Wer arbeitet" onClose={() => setOpen(null)}>
+        <Sheet title="Wer arbeitet?" onClose={() => setOpen(null)}>
           <div className="flex items-center gap-3 rounded-md bg-selected px-3 py-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime text-body font-semibold text-on-lime">{initials(me.displayName)}</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-stage text-body font-semibold text-stage-text">{initials(me.displayName)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-lead font-semibold">{me.displayName}</span>
               <span className="block text-small text-muted">{roleLabel[me.role]} · {team ? org.name : "arbeitet gerade"}</span>

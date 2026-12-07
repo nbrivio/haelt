@@ -136,7 +136,7 @@ function Offen() {
         </div>
       </div>
       {split ? (
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-6 lg:px-8 lg:gap-8">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] px-4 pb-16 pt-4 md:px-6 lg:px-8 lg:gap-8">
           <div ref={flip} className="relative min-w-0">{list}</div>
           <section aria-label="Gewählt" className="sticky top-[8.5rem] min-w-0 md:max-h-[calc(100dvh-9.5rem)] md:overflow-auto md:overscroll-contain md:pb-10 [scrollbar-width:thin]">
             {finished ? <FinishedPanel f={finished} next={picked?.title} onNext={() => go({ sel: picked?.key ?? null })} /> : (
@@ -247,7 +247,7 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
   );
   if (!split) return <div className="mx-auto max-w-4xl px-2 pb-28 pt-6 md:px-6 lg:px-8">{listEl}</div>;
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-6 md:px-6 lg:px-8 lg:gap-8">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] px-4 pb-16 pt-6 md:px-6 lg:px-8 lg:gap-8">
       {listEl}
       <section aria-label="Gewählt" className="sticky top-20 min-w-0 md:max-h-[calc(100dvh-6rem)] md:overflow-auto [scrollbar-width:thin]">
         {picked?.kind === "order"

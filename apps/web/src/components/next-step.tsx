@@ -179,7 +179,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
             <Button key={a} variant="quiet" disabled={busy} onClick={() => trigger(a)} className="min-h-11 text-small"><Icon name={icons[a]} size={20} />{a === "assign" ? "Übernehmen" : actionLabel[a]}</Button>
           ))}
           {secondary.includes("cancel") && (
-            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-small !text-danger hover:!bg-danger-soft">{actionLabel.cancel}</Button>
+            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-small !text-muted hover:!text-ink">{actionLabel.cancel}</Button>
           )}
         </div>
       )}

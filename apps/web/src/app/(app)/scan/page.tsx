@@ -145,7 +145,7 @@ function Scan() {
         <label htmlFor="scan-code" className="mb-1.5 block text-small font-medium">Oder Inventar-ID eingeben</label>
         <div className="flex gap-2">
           <input id="scan-code" className={`${inputCls} font-mono uppercase`} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="INV-0001" autoCapitalize="characters" spellCheck={false} inputMode="text" />
-          <Button type="submit" variant="primary" disabled={!manual.trim()}>Öffnen</Button>
+          <Button type="submit" variant={manual.trim() ? "primary" : "secondary"} disabled={!manual.trim()}>Öffnen</Button>
         </div>
       </form>
 
