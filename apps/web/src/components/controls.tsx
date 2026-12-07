@@ -19,13 +19,13 @@ export function ControlRow({ plan, locations, canRun, compact }: { plan: Control
   return (
     <li className="flex items-center gap-3 px-3 py-4">
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-semibold leading-snug">{plan.name}</span>
-        <span className="mt-1 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(plan.locationId, locations)}</span> · {locationPath(plan.locationId, locations)}{!compact && <> · {intervalLabel(plan.intervalDays)}</>}</span>
-        <span className={cx("mt-1 flex items-center gap-2 text-[13.5px]", urgent ? "text-ink" : "text-muted")}>{s === "overdue" && <LateDot />}{when}</span>
+        <span className="block text-lead font-semibold leading-snug">{plan.name}</span>
+        <span className="mt-1 block text-small text-muted"><span className="font-mono">{locationCode(plan.locationId, locations)}</span> · {locationPath(plan.locationId, locations)}{!compact && <> · {intervalLabel(plan.intervalDays)}</>}</span>
+        <span className={cx("mt-1 flex items-center gap-2 text-small", urgent ? "text-ink" : "text-muted")}>{s === "overdue" && <LateDot />}{when}</span>
       </span>
       {canRun && (
         <Link href={`/kontrollen/durchfuehren?id=${plan.id}`}
-          className={cx("inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-5 text-[14.5px] font-semibold transition-colors duration-[120ms]", urgent ? "bg-primary text-on-primary hover:bg-primary-hover" : "border border-control hover:bg-selected")}>
+          className={cx("inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-5 text-body font-semibold transition-colors duration-120", urgent ? "bg-primary text-on-primary hover:bg-primary-hover" : "border border-control hover:bg-selected")}>
           Starten<Icon name="arrow-right" size={16} />
         </Link>
       )}

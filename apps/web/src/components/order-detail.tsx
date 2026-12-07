@@ -77,7 +77,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
     <>
       {!embedded && <BackLink href="/offen">Aufgaben</BackLink>}
       {!bare && <PageHeader title={order.title}
-        eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-[12.5px]">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
+        eyebrow={hideLocation ? undefined : <Link href={`/areal?ort=${order.locationId}`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink" title="Auf dem Areal zeigen"><Icon name="pin" size={16} /><span className="whitespace-nowrap font-mono text-meta">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</Link>}>
         <PriorityPill priority={order.priority} /><StatusPill status={order.status} />
       </PageHeader>}
 
@@ -85,8 +85,8 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
         <div role="status" className="mb-6 flex items-center gap-4">
           <Erfolg size={48} tone="primary" />
           <p className="ar-in min-w-0" style={{ animationDelay: "200ms" }}>
-            <span className="block font-display text-[22px] leading-tight tracking-[-0.02em]">{order.status === "review" ? "Erledigt, zur Abnahme" : "Erledigt"}</span>
-            <span className="block text-[13.5px] text-muted">{order.status === "review" ? "Die Leitung schaut es an." : order.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</span>
+            <span className="block font-display text-title leading-tight tracking-[-0.02em]">{order.status === "review" ? "Erledigt, zur Abnahme" : "Erledigt"}</span>
+            <span className="block text-small text-muted">{order.status === "review" ? "Die Leitung schaut es an." : order.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</span>
           </p>
         </div>
       )}
@@ -104,7 +104,7 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
       )}
 
       {doneForMe && (
-        <Link href="/offen" className="mb-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary">
+        <Link href="/offen" className="mb-8 inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-body font-semibold text-on-primary">
           Zurück zu den Aufgaben<Icon name="arrow-right" size={20} />
         </Link>
       )}
@@ -116,10 +116,10 @@ export function OrderDetail({ id, embedded = false, hideLocation = false, bare =
           ["Fällig", <span key="d" className="tnum inline-flex items-center gap-2">{late && <LateDot />}{order.dueAt ? `${late ? "seit " : ""}${fmtDateTime(order.dueAt)}` : "Kein Termin"}</span>],
           ...(asset ? [["Objekt", <Link key="a" className="underline decoration-line underline-offset-4 hover:decoration-ink" href={`/inventar/objekt?id=${asset.id}`}>{asset.name}</Link>] as [string, React.ReactNode]] : []),
         ]} />
-        {order.blockedReason && <p className="mt-5 text-[14.5px]"><span className="font-semibold text-danger">Blockiert:</span> {order.blockedReason}{order.waitUntil ? <span className="text-muted"> · zugesagt bis {fmtDateTime(order.waitUntil)}</span> : null}</p>}
+        {order.blockedReason && <p className="mt-5 text-body"><span className="font-semibold text-danger">Blockiert:</span> {order.blockedReason}{order.waitUntil ? <span className="text-muted"> · zugesagt bis {fmtDateTime(order.waitUntil)}</span> : null}</p>}
         {firm && <FirmLine contact={firm} />}
-        {order.completionSummary && <p className="mt-5 text-[14.5px]"><span className="font-semibold">Ergebnis:</span> {order.completionSummary}</p>}
-        {order.reviewedById && <p className="mt-1 text-[13.5px] text-muted">Geprüft von {name(order.reviewedById)}</p>}
+        {order.completionSummary && <p className="mt-5 text-body"><span className="font-semibold">Ergebnis:</span> {order.completionSummary}</p>}
+        {order.reviewedById && <p className="mt-1 text-small text-muted">Geprüft von {name(order.reviewedById)}</p>}
         {order.repeat && (
           <RepeatLine repeat={order.repeat} editable={can(me.role, "issue.triage") && order.status !== "completed" && order.status !== "cancelled"} onStop={() => void setRepeat(null)} />
         )}
@@ -151,7 +151,7 @@ function EditOrder({ order, locations, dayEnd, onClose }: { order: WorkOrder; lo
   const [at, setAt] = useState(local(order.dueAt));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const chip = (on: boolean) => cx("inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 text-[13.5px] font-medium transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected");
+  const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-small font-medium transition-colors duration-120", on ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected");
   const save = async () => {
     setBusy(true); setError(null);
     // Unveränderter Termin bleibt auf die Sekunde gleich, damit im Verlauf nichts Falsches steht
@@ -162,20 +162,20 @@ function EditOrder({ order, locations, dayEnd, onClose }: { order: WorkOrder; lo
   };
   return (
     <form className="motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (title.trim()) void save(); }}>
-      <h2 className="mb-5 font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">Auftrag bearbeiten</h2>
+      <h2 className="mb-5 font-display text-title font-medium leading-tight tracking-[-0.02em]">Auftrag bearbeiten</h2>
       {error && <Notice tone="danger">{error}</Notice>}
-      <Field label="Was ist zu tun?"><input className={cx(inputCls, "text-[16px]")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus /></Field>
+      <Field label="Was ist zu tun?"><input className={cx(inputCls, "text-lead")} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required autoFocus /></Field>
       <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo?" />
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[13.5px] font-medium">Bis wann?</legend>
+        <legend className="mb-1.5 text-small font-medium">Bis wann?</legend>
         <div className="flex max-w-md flex-wrap items-center gap-2">
           <DateBox ariaLabel="Datum" className="!mb-0 min-w-0 flex-[3]" value={at.slice(0, 10)} onChange={(d) => setAt(d ? `${d}T${at.slice(11, 16) || dayEnd}` : "")} />
           <TimeBox ariaLabel="Zeit" className="!mb-0 min-w-0 flex-[2]" value={at.slice(11, 16)} onChange={(t) => at.slice(0, 10) && setAt(`${at.slice(0, 10)}T${t || dayEnd}`)} />
-          {at && <button type="button" className="min-h-10 rounded-full px-3 text-[13.5px] font-semibold text-muted hover:text-ink" onClick={() => setAt("")}>Ohne Termin</button>}
+          {at && <button type="button" className="min-h-10 rounded-full px-3 text-small font-semibold text-muted hover:text-ink" onClick={() => setAt("")}>Ohne Termin</button>}
         </div>
       </fieldset>
       <fieldset className="mb-6">
-        <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
+        <legend className="mb-1.5 text-small font-medium">Wie dringend?</legend>
         <div className="flex flex-wrap gap-1.5">
           {(["low", "normal", "high", "critical"] as const).map((p) => (
             <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)} className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-on-lime")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
@@ -201,7 +201,7 @@ export function sortContacts(contacts: Contact[], locationId: string, locations:
 /** Firma mit Anruf in einem Tipp. */
 export function FirmLine({ contact: c }: { contact: Contact }) {
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
       <span><span className="font-semibold">{c.name}</span>{c.person ? <span className="text-muted"> · {c.person}</span> : null}{c.trade ? <span className="text-muted"> · {c.trade}</span> : null}</span>
       {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control px-4 font-semibold hover:bg-selected"><Icon name="phone" size={16} />Anrufen <span className="tnum font-normal text-muted">{c.phone}</span></a>}
       {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{c.email}</a>}
@@ -215,7 +215,7 @@ export function FirmLine({ contact: c }: { contact: Contact }) {
  */
 function RepeatLine({ repeat, editable, onStop }: { repeat: Repeat; editable: boolean; onStop(): void }) {
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-body">
       <span className="inline-flex items-center gap-2"><Icon name="repeat" size={16} />Wiederholt sich {repeatLabel(repeat)}</span>
       {editable && <button type="button" onClick={onStop} className="min-h-11 font-semibold underline underline-offset-4">Nicht mehr wiederholen</button>}
       <Link href="/wiederkehrend/neu" className="min-h-11 content-center text-muted underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>

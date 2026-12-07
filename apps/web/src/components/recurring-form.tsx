@@ -24,7 +24,7 @@ const WORK: { name: string; schedule: Schedule; minutes: number }[] = [
   { name: "Filter Lüftung wechseln", schedule: { unit: "month", every: 6 }, minutes: 60 },
 ];
 
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-small font-semibold transition-colors duration-120", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 let seq = 0;
 const newId = () => `p${Date.now().toString(36)}${(seq++).toString(36)}`;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -116,11 +116,11 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
 
       {!plan && (
         <fieldset className="mb-6">
-          <legend className="mb-2 text-[13.5px] font-medium">Häufig</legend>
+          <legend className="mb-2 text-small font-medium">Häufig</legend>
           <div className="flex flex-wrap gap-1.5">
             {WORK.map((w) => <button key={w.name} type="button" aria-pressed={name === w.name} className={chip(name === w.name)} onClick={() => usesWork(w)}>{w.name}</button>)}
           </div>
-          <p className="mb-2 mt-4 text-[13.5px] font-medium">Kontrolle mit Checkliste</p>
+          <p className="mb-2 mt-4 text-small font-medium">Kontrolle mit Checkliste</p>
           <div className="flex flex-wrap gap-1.5">
             {controlTemplates.filter((t) => !t.duty || t.key === tpl?.key).map((t) => (
               <button key={t.key} type="button" aria-pressed={name === t.name} className={chip(name === t.name)} onClick={() => usesTemplate(t)}>
@@ -128,7 +128,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
               </button>
             ))}
           </div>
-          <p className="mt-3 text-[13.5px] text-muted">Spielplatz, Brandschutz, Wasser, Sporthalle: <Link href="/wiederkehrend?v=pflichten" className="font-semibold text-ink underline underline-offset-4">Vorlagen für Prüfpflichten</Link></p>
+          <p className="mt-3 text-small text-muted">Spielplatz, Brandschutz, Wasser, Sporthalle: <Link href="/wiederkehrend?v=pflichten" className="font-semibold text-ink underline underline-offset-4">Vorlagen für Prüfpflichten</Link></p>
           {tpl?.duty && <Notice>Vorschlag nach {tpl.duty.basis}. Rhythmus und Punkte an eure Anlage anpassen; massgebend bleiben Norm, Hersteller und Fachstelle.</Notice>}
         </fieldset>
       )}
@@ -144,19 +144,19 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
       )}
 
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[13.5px] font-medium">Wie oft?</legend>
+        <legend className="mb-1.5 text-small font-medium">Wie oft?</legend>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[14.5px]">alle</span>
+          <span className="text-body">alle</span>
           <span className="inline-flex items-center rounded-full border border-control bg-surface">
-            <button type="button" aria-label="weniger" onClick={() => setEvery(Math.max(1, every - 1))} className="grid h-11 w-11 place-items-center rounded-full text-[18px] hover:bg-selected">−</button>
+            <button type="button" aria-label="weniger" onClick={() => setEvery(Math.max(1, every - 1))} className="grid h-11 w-11 place-items-center rounded-full text-title hover:bg-selected">−</button>
             <input inputMode="numeric" aria-label="Anzahl" value={every} onChange={(e) => setEvery(Math.min(52, Math.max(1, Number(e.target.value.replace(/\D/g, "")) || 1)))}
-              className="tnum w-10 bg-transparent text-center text-[16px] font-semibold outline-none" />
-            <button type="button" aria-label="mehr" onClick={() => setEvery(Math.min(52, every + 1))} className="grid h-11 w-11 place-items-center rounded-full text-[18px] hover:bg-selected">+</button>
+              className="tnum w-10 bg-transparent text-center text-lead font-semibold outline-none" />
+            <button type="button" aria-label="mehr" onClick={() => setEvery(Math.min(52, every + 1))} className="grid h-11 w-11 place-items-center rounded-full text-title hover:bg-selected">+</button>
           </span>
           <span role="radiogroup" aria-label="Einheit" className="inline-flex rounded-full border border-control bg-surface p-0.5">
             {UNITS.map(([u, one, many]) => (
               <button key={u} type="button" role="radio" aria-checked={unit === u} onClick={() => setUnit(u)}
-                className={cx("min-h-10 rounded-full px-3.5 text-[13.5px] font-semibold", unit === u ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}>{every === 1 ? one : many}</button>
+                className={cx("min-h-10 rounded-full px-3.5 text-small font-semibold", unit === u ? "bg-primary text-on-primary" : "text-muted hover:text-ink")}>{every === 1 ? one : many}</button>
             ))}
           </span>
         </div>
@@ -165,7 +165,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
         )}
         <CheckBox className="mt-1" checked={!!season} onChange={(on) => setSeason(on ? [4, 10] : null)}>Nur in einer Saison</CheckBox>
         {season && (
-          <div className="mt-1 flex flex-wrap items-center gap-2 pl-8 text-[14.5px]">
+          <div className="mt-1 flex flex-wrap items-center gap-2 pl-8 text-body">
             von
             <SelectBox compact ariaLabel="Saison von" value={String(season[0])} onChange={(v) => setSeason([Number(v), season[1]])} options={MONTHS.map((m, i) => ({ id: String(i + 1), label: m }))} />
             bis
@@ -178,14 +178,14 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
         <DateBox label={plan ? "Nächstes Mal" : "Erstes Mal"} error={tried ? problems.date : null} value={date} onChange={setDate} />
         <TimeBox label="Uhrzeit" value={time} onChange={setTime} />
       </div>
-      <p className="-mt-3 mb-5 rounded-md bg-surface px-3 py-2.5 text-[13.5px]">
+      <p className="-mt-3 mb-5 rounded-md bg-surface px-3 py-2.5 text-small">
         <Icon name="repeat" size={16} className="mr-1.5 inline align-[-3px] text-muted" />
         {scheduleLabel(schedule)[0]!.toUpperCase() + scheduleLabel(schedule).slice(1)}
         {!problems.date && <>, {unit === "week" ? `am ${due.toLocaleDateString("de-CH", { weekday: "long" })}` : unit === "day" ? "jeweils" : unit === "month" || unit === "year" ? `am ${due.getDate()}.${unit === "year" ? ` ${MONTHS[due.getMonth()]}` : ""}` : ""} um {time || "07:00"}</>}
       </p>
 
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[13.5px] font-medium">Einsatz</legend>
+        <legend className="mb-1.5 text-small font-medium">Einsatz</legend>
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Field label="Aufwand pro Mal" hint={mins && !problems.minutes ? minutesLabel(mins) : "In Minuten, für den Jahresplan."} error={tried ? problems.minutes : null}>
             <input inputMode="numeric" className={cx(inputCls, "tnum")} value={minutes} onChange={(e) => setMinutes(e.target.value)} placeholder="z. B. 90" />
@@ -203,17 +203,17 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
           <ul className="mt-2 overflow-hidden rounded-lg bg-surface">
             {items.map((it, n) => (
               <li key={it.id} className="flex items-center gap-2 border-t border-line px-3 py-2 first:border-t-0">
-                <span className="w-6 shrink-0 text-center font-mono text-[12.5px] text-muted">{n + 1}</span>
-                <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none focus-visible:underline" value={it.text} aria-label={`Punkt ${n + 1}`}
+                <span className="w-6 shrink-0 text-center font-mono text-meta text-muted">{n + 1}</span>
+                <input className="min-h-11 min-w-0 flex-1 bg-transparent text-body outline-none focus-visible:underline" value={it.text} aria-label={`Punkt ${n + 1}`}
                   onChange={(e) => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, text: e.target.value } : y)))} />
                 <button type="button" aria-pressed={it.type === "number"} title="Zahl erfassen (Zählerstand, Menge) statt OK / Mangel"
                   onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, type: y.type === "number" ? "check" : "number" } : y)))}
-                  className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.type === "number" ? "bg-selected text-ink" : "text-muted hover:bg-selected")}>
+                  className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-micro font-semibold", it.type === "number" ? "bg-selected text-ink" : "text-muted hover:bg-selected")}>
                   <span className="font-mono">123</span><span className="hidden sm:inline">{it.type === "number" && it.unit ? it.unit : "Zahl"}</span>
                 </button>
                 <button type="button" aria-pressed={!!it.critical} title="Sicherheitsrelevant: Mangel wird ein kritischer Auftrag"
                   onClick={() => setItems((x) => x.map((y) => (y.id === it.id ? { ...y, critical: !y.critical } : y)))}
-                  className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold", it.critical ? "bg-danger/10 text-danger" : "text-muted hover:bg-selected")}>
+                  className={cx("inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-2.5 text-micro font-semibold", it.critical ? "bg-danger/10 text-danger" : "text-muted hover:bg-selected")}>
                   <Icon name="alert" size={16} /><span className="hidden sm:inline">{it.critical ? "kritisch" : "normal"}</span>
                 </button>
                 <button type="button" aria-label={`Punkt ${n + 1} entfernen`} onClick={() => setItems((x) => x.filter((y) => y.id !== it.id))}
@@ -222,13 +222,13 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
             ))}
             <li className="flex items-center gap-2 border-t border-line px-3 py-2 first:border-t-0">
               <Icon name="plus" size={20} className="ml-0.5 text-muted" />
-              <input className="min-h-11 min-w-0 flex-1 bg-transparent text-[14.5px] outline-none placeholder:text-muted" value={extra} placeholder="Punkt ergänzen"
+              <input className="min-h-11 min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-muted" value={extra} placeholder="Punkt ergänzen"
                 onChange={(e) => setExtra(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addItem(); } }} />
-              <Button variant="quiet" onClick={addItem} disabled={extra.trim().length < 3} className="min-h-11 text-[13.5px]">Hinzufügen</Button>
+              <Button variant="quiet" onClick={addItem} disabled={extra.trim().length < 3} className="min-h-11 text-small">Hinzufügen</Button>
             </li>
           </ul>
         )}
-        {tried && problems.items && <p role="alert" className="mt-1.5 text-[13.5px] font-medium text-danger">{problems.items}</p>}
+        {tried && problems.items && <p role="alert" className="mt-1.5 text-small font-medium text-danger">{problems.items}</p>}
       </fieldset>
 
       <div className="flex flex-wrap gap-2">

@@ -16,16 +16,16 @@ export function OrderRow({ order, locations, members, href, current, compact }: 
   const when = overdue ? `fällig seit ${fmtWhen(order.dueAt!)}` : order.dueAt && !isTerminal(order) ? `fällig ${fmtWhen(order.dueAt)}` : null;
   return (
     <li className={cx(current && "bg-selected")}>
-      <Link href={href ?? `/auftraege/detail?id=${order.id}`} aria-current={current || undefined} scroll={!compact} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
+      <Link href={href ?? `/auftraege/detail?id=${order.id}`} aria-current={current || undefined} scroll={!compact} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-120 hover:bg-selected">
         <span className="min-w-0 flex-1">
-          <span className="block text-[16px] font-semibold leading-snug">{order.title}</span>
-          <span className="mt-1 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</span>
-          <span className={cx("mt-1 flex flex-wrap items-center gap-x-2 text-[13.5px]", critical ? "font-semibold text-danger" : "text-muted")}>
+          <span className="block text-lead font-semibold leading-snug">{order.title}</span>
+          <span className="mt-1 block text-small text-muted"><span className="font-mono">{locationCode(order.locationId, locations)}</span> · {locationPath(order.locationId, locations)}</span>
+          <span className={cx("mt-1 flex flex-wrap items-center gap-x-2 text-small", critical ? "font-semibold text-danger" : "text-muted")}>
             {critical ? <Icon name="alert" size={16} /> : overdue ? <LateDot /> : null}
             {[critical ? "Gefahr" : order.priority === "high" && !isTerminal(order) ? "Hoch" : null, when, statusLabel[order.status], owner, order.repeat && !isTerminal(order) ? repeatLabel(order.repeat) : null].filter(Boolean).join(" · ")}
           </span>
         </span>
-        <Icon name="chevron-right" size={20} className="shrink-0 text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+        <Icon name="chevron-right" size={20} className="shrink-0 text-muted transition-transform duration-120 group-hover:translate-x-0.5" />
       </Link>
     </li>
   );

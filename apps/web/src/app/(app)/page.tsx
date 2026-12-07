@@ -16,7 +16,7 @@ import { SkyGlyph, Wetter } from "@/components/home/wetter";
 import { Absprunge } from "@/components/home/absprunge";
 import { EventsPeek } from "@/components/anlaesse";
 import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
-import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
+import { asideLink, cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 import { Roll, useFlip } from "@/components/motion";
 import { Sheet } from "@/components/sheet";
 
@@ -84,7 +84,7 @@ function Start() {
             <Buehne plan={staged.plan} schematic={staged.schematic} elements={elements} selectedId={selected} onSelect={setSelected} sky={sky} sun={sun}
               className={phone ? "h-[260px]" : "mt-2 h-[440px] lg:h-[500px]"} />
           ) : (
-            <div className="mx-5 my-6 rounded-lg border border-dashed border-stage-line p-6 text-[14.5px] text-stage-muted md:mx-0">
+            <div className="mx-5 my-6 rounded-lg border border-dashed border-stage-line p-6 text-body text-stage-muted md:mx-0">
               Die Gebäude sind noch nicht verortet. {can(me.role, "site.configure") && <Link href="/areal/verwalten" className="font-semibold text-lime underline underline-offset-4">Areal verwalten</Link>}
             </div>
           )}
@@ -94,12 +94,12 @@ function Start() {
           {sel ? (
             <div key={sel.id} className="ar-in border-t border-stage-line pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-on-lime">{sel.code}</span>
-                <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{sel.name}</h2>
-                <span className="tnum text-[13.5px] text-stage-muted">{sel.status.open ? `${sel.status.open} offen${sel.status.overdue ? ` · ${sel.status.overdue} überfällig` : ""}` : "nichts offen"}</span>
+                <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-micro text-on-lime">{sel.code}</span>
+                <h2 className="text-title font-semibold tracking-[-0.01em]">{sel.name}</h2>
+                <span className="tnum text-small text-stage-muted">{sel.status.open ? `${sel.status.open} offen${sel.status.overdue ? ` · ${sel.status.overdue} überfällig` : ""}` : "nichts offen"}</span>
                 <span className="ml-auto flex gap-1">
-                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[13.5px] font-semibold text-on-lime hover:bg-lime-hover">In Aufgaben<Icon name="arrow-right" size={16} /></Link>
-                  <Link href={`/areal?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[13.5px] font-semibold hover:bg-stage-2">Im Areal</Link>
+                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-small font-semibold text-on-lime hover:bg-lime-hover">In Aufgaben<Icon name="arrow-right" size={16} /></Link>
+                  <Link href={`/areal?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-small font-semibold hover:bg-stage-2">Im Areal</Link>
                   <button type="button" onClick={() => setSelected(null)} aria-label="Auswahl aufheben" className="grid h-11 w-11 place-items-center rounded-full text-stage-muted hover:bg-stage-2 hover:text-stage-text"><Icon name="close" size={20} /></button>
                 </span>
               </div>
@@ -107,10 +107,10 @@ function Start() {
                 <ul className="mt-2 grid gap-x-8 md:grid-cols-2">
                   {selEntries.slice(0, 4).map((e) => (
                     <li key={e.key}>
-                      <Link href={e.href} className="flex min-h-11 items-center gap-3 border-b border-stage-line text-[14.5px] hover:text-lime">
-                        <span className={cx("tnum w-20 shrink-0 text-[12.5px]", e.late ? "text-late" : "text-stage-dim")}>{e.danger && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-hazard align-middle" />}{e.when ?? "–"}</span>
+                      <Link href={e.href} className="flex min-h-11 items-center gap-3 border-b border-stage-line text-body hover:text-lime">
+                        <span className={cx("tnum w-20 shrink-0 text-meta", e.late ? "text-late" : "text-stage-dim")}>{e.danger && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-hazard align-middle" />}{e.when ?? "–"}</span>
                         <span className="min-w-0 flex-1 truncate">{e.title}</span>
-                        <span className="hidden truncate font-mono text-[12px] text-stage-dim sm:block">{e.place && e.place !== sel.name ? e.place : e.code}</span>
+                        <span className="hidden truncate font-mono text-micro text-stage-dim sm:block">{e.place && e.place !== sel.name ? e.place : e.code}</span>
                       </Link>
                     </li>
                   ))}
@@ -124,8 +124,8 @@ function Start() {
   const forMeEl = (
         <section aria-labelledby="fuer-dich-h" className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen</h2>
-            <Link href="/offen" className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold hover:underline">Alle Aufgaben · <Roll value={total} className="tnum" /><Icon name="chevron-right" size={16} /></Link>
+            <h2 id="fuer-dich-h" className="text-small font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen</h2>
+            <Link href="/offen" className={asideLink}>Alle Aufgaben · <Roll value={total} className="tnum" /><Icon name="chevron-right" size={16} /></Link>
           </div>
           {forMe.length ? (
             <ul ref={flip} className="relative mt-1 border-t border-line">
@@ -136,7 +136,7 @@ function Start() {
             <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Aufgaben».</Empty></div>
           )}
           {(forMe.length > 6 || doneToday > 0) && (
-            <p className="mt-2 flex min-h-11 flex-wrap items-center gap-x-4 px-1 text-[13.5px] text-muted">
+            <p className="mt-2 flex min-h-11 flex-wrap items-center gap-x-4 px-1 text-small text-muted">
               {doneToday > 0 && <Link href="/offen?ansicht=erledigt" className="ar-pop inline-flex items-center gap-1.5 font-semibold text-ink hover:underline"><Icon name="check" size={16} className="text-success" />Heute <Roll value={doneToday} className="tnum" /> erledigt</Link>}
               {forMe.length > 6 && <span>und {forMe.length - 6} weitere unter «Aufgaben»</span>}
             </p>
@@ -150,16 +150,16 @@ function Start() {
         <div className="mx-auto max-w-6xl px-4 pt-4 md:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
-              <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
-              <h1 className="mt-2 truncate pb-[0.12em] font-display text-[34px] font-normal leading-[1.08] tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
+              <p className="text-small capitalize text-stage-dim">{date}</p>
+              <h1 className="mt-2 truncate pb-[0.12em] font-display text-h1 font-normal leading-[1.08] tracking-[-0.03em] md:text-hero">{site.name}</h1>
             </div>
             {weather && (
               /* Wetter steht einmal auf Start (Audit 1.18, Nr. 8): jetzt im Kopf, die Prognose auf Tipp */
               <button type="button" onClick={() => setForecast(true)} aria-haspopup="dialog" className="ar-in group -mx-2 flex items-center gap-3 rounded-md px-2 pb-0.5 text-left transition-colors duration-120 hover:bg-stage-2"
                 aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}. Prognose zeigen`}>
                 <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" live />
-                <span className="tnum font-display text-[38px] leading-none tracking-[-0.03em]"><Roll value={Math.round(weather.now.temp)} />°</span>
-                <span className="text-[13.5px] leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
+                <span className="tnum font-display text-h1 leading-none tracking-[-0.03em]"><Roll value={Math.round(weather.now.temp)} />°</span>
+                <span className="text-small leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
                 <Icon name="chevron-right" size={16} className="text-stage-dim transition-transform duration-120 group-hover:translate-x-0.5" />
               </button>
             )}

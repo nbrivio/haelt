@@ -45,9 +45,9 @@ function AssetDetail() {
       <BackLink href={`/inventar?ort=${asset.locationId}`}>Inventar · {locations.find((l) => l.id === asset.locationId)?.name}</BackLink>
       <PageHeader title={asset.name}
         eyebrow={<Link href={`/areal?ort=${asset.locationId}`} title="Auf dem Areal zeigen" className="inline-flex min-h-9 items-center gap-1.5 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
-          <Icon name="pin" size={16} /><span className="font-mono text-[12.5px]">{locationCode(asset.locationId, locations)}</span> · {place}
+          <Icon name="pin" size={16} /><span className="font-mono text-meta">{locationCode(asset.locationId, locations)}</span> · {place}
         </Link>}>
-        {life && <span className={cx("text-[13.5px]", life.state === "due" ? "font-semibold" : "text-muted")}>{replacementLabel(life)}</span>}
+        {life && <span className={cx("text-small", life.state === "due" ? "font-semibold" : "text-muted")}>{replacementLabel(life)}</span>}
         <ConditionPill condition={asset.condition} />
       </PageHeader>
 
@@ -61,7 +61,7 @@ function AssetDetail() {
 
           {orders.length > 0 && (
             <Card className="!p-0">
-              <h2 className="px-4 pb-2 pt-4 text-[13.5px] font-medium text-muted md:px-6">Offene Aufträge</h2>
+              <h2 className="px-4 pb-2 pt-4 text-small font-medium text-muted md:px-6">Offene Aufträge</h2>
               <ul>
                 {orders.map((o) => (
                   <li key={o.id} className="border-t border-line">
@@ -78,22 +78,22 @@ function AssetDetail() {
           <Card>
             {editing ? <Edit asset={asset} locations={locations} onClose={() => setEditing(false)} /> : <>
             <Facts items={[
-              ["Inventar-ID", <span key="t" className="font-mono text-[14.5px]">{asset.assetTag}</span>],
+              ["Inventar-ID", <span key="t" className="font-mono text-body">{asset.assetTag}</span>],
               ["Kategorie", asset.category],
               ["Zuletzt beurteilt", asset.assessedAt ? fmtDate(asset.assessedAt) : <span key="a" className="font-normal text-muted">Noch nie</span>],
-              ["Seriennummer", asset.serialNumber ? <span key="s" className="font-mono text-[13.5px]">{asset.serialNumber}</span> : <span key="s" className="font-normal text-muted">Nicht erfasst</span>],
+              ["Seriennummer", asset.serialNumber ? <span key="s" className="font-mono text-small">{asset.serialNumber}</span> : <span key="s" className="font-normal text-muted">Nicht erfasst</span>],
               ["Hersteller", asset.manufacturer ?? <span key="h" className="font-normal text-muted">Nicht erfasst</span>],
               ["Anschaffung", asset.acquiredYear != null ? <span key="y" className="tnum">{asset.acquiredYear}</span> : <span key="y" className="font-normal text-muted">Nicht erfasst</span>],
               ["Nutzungsdauer", asset.lifespanYears != null ? <span key="l" className="tnum">{asset.lifespanYears} Jahre{until ? ` · bis ${until}` : ""}</span> : <span key="l" className="font-normal text-muted">Nicht erfasst</span>],
             ]} />
-            {asset.notes && <p className="mt-5 whitespace-pre-line border-t border-line pt-4 text-[14.5px] leading-relaxed"><span className="mb-1 block text-[13.5px] font-medium text-muted">Notiz</span>{asset.notes}</p>}
+            {asset.notes && <p className="mt-5 whitespace-pre-line border-t border-line pt-4 text-body leading-relaxed"><span className="mb-1 block text-small font-medium text-muted">Notiz</span>{asset.notes}</p>}
             {mayAssess && <Button variant="quiet" className="-ml-3 mt-3" onClick={() => setEditing(true)}><Icon name="edit" size={20} />Angaben bearbeiten</Button>}
             </>}
           </Card>
         </div>
 
         <Card className="flex flex-col items-start gap-4 self-start">
-          <h2 className="text-[13.5px] font-medium text-muted">Etikett</h2>
+          <h2 className="text-small font-medium text-muted">Etikett</h2>
           {/* Inventaretikett: Signet, echte Inventar-ID, echter QR-Code, lesbare Bezeichnung */}
           <div className="print-area flex w-[300px] max-w-full items-stretch gap-4 rounded-md border border-line bg-white p-4 text-print-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,8 +101,8 @@ function AssetDetail() {
             <div className="flex min-w-0 flex-col">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logos/mark-ground.svg" alt="a—real" width={24} height={24} />
-              <p className="mt-auto font-mono text-[17px] font-medium leading-tight">{asset.assetTag}</p>
-              <p className="line-clamp-2 text-[12px] leading-snug">{asset.name}</p>
+              <p className="mt-auto font-mono text-lead font-medium leading-tight">{asset.assetTag}</p>
+              <p className="line-clamp-2 text-micro leading-snug">{asset.name}</p>
             </div>
           </div>
           <Button onClick={() => window.print()}><Icon name="export" size={20} />Etikett drucken</Button>
@@ -142,7 +142,7 @@ function Edit({ asset, locations, onClose }: { asset: Asset; locations: Location
   };
   return (
     <form className="motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <h2 className="mb-5 font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">Angaben bearbeiten</h2>
+      <h2 className="mb-5 font-display text-title font-medium leading-tight tracking-[-0.02em]">Angaben bearbeiten</h2>
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="grid gap-x-3 sm:grid-cols-2">
         <Field label="Name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} required maxLength={160} autoFocus /></Field>
@@ -185,8 +185,8 @@ function Assess({ asset }: { asset: Asset }) {
   return (
     <Card>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-[20px] font-medium leading-tight tracking-[-0.02em]">Zustand</h2>
-        <span className="tnum text-[13.5px] text-muted">{asset.assessedAt ? `beurteilt ${fmtDate(asset.assessedAt)}` : "nie beurteilt"}</span>
+        <h2 className="font-display text-title font-medium leading-tight tracking-[-0.02em]">Zustand</h2>
+        <span className="tnum text-small text-muted">{asset.assessedAt ? `beurteilt ${fmtDate(asset.assessedAt)}` : "nie beurteilt"}</span>
       </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {saved && !pick && (

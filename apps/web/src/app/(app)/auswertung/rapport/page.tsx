@@ -31,7 +31,7 @@ function Rapport() {
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
-      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-print-ink shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none">
+      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-print-ink border border-print-ink/10 print:border-0 print:max-w-none print:p-0 print:shadow-none">
         <header className="flex items-start justify-between border-b-2 border-print-ink pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Monatsrapport Hauswartung</p>

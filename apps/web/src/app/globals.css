@@ -123,7 +123,18 @@
   --font-display: var(--ar-font-display);
   --font-mono: var(--ar-font-mono);
   --font-weight-semibold: 600;
-  /* Ecken 4 px, Aktionen als Pille. */
+  /* Schriftskala (System 2.1): elf Stufen, sonst keine Grössen. Zeilenhöhe erbt, wie bisher. Druckseiten haben eigene Grössen. */
+  --text-micro: 12px;
+  --text-meta: 12.5px;
+  --text-small: 13.5px;
+  --text-body: 14.5px;
+  --text-lead: 16px;
+  --text-title: 20px;
+  --text-h3: 24px;
+  --text-h2: 30px;
+  --text-h1: 38px;
+  --text-hero: 48px;
+  --text-giant: 62px;
   --radius-sm: 4px;
   --radius-md: 4px;
   --radius-lg: 4px;
@@ -159,26 +170,26 @@ body {
 @keyframes ar-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 @keyframes ar-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(24px); } }
 @keyframes ar-toast { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
-/* Szenen auf leeren Seiten: Besen wischt, Staub tanzt, Dampf steigt, Lampe flackert */
+/* Szenen auf leeren Seiten: Besen wischt, Staub tanzt, Dampf steigt, Lampe flackert. Ein paar Mal, dann ist Ruhe (System 2.1). */
 @keyframes ar-swing { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
 @keyframes ar-drift { 0%, 100% { transform: translate(0, 0); opacity: 0.9; } 50% { transform: translate(-6px, -5px); opacity: 0.45; } }
 @keyframes ar-steam { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
 @keyframes ar-flicker { 0%, 100% { opacity: 1; } 46% { opacity: 1; } 48% { opacity: 0.25; } 50% { opacity: 1; } 53% { opacity: 0.4; } 55% { opacity: 1; } }
-.ar-swing { animation: ar-swing 2.4s var(--ar-easing) infinite; transform-box: view-box; }
-.ar-drift { animation: ar-drift 3.2s ease-in-out infinite; }
-.ar-steam { animation: ar-steam 2.6s ease-out infinite; }
-.ar-flicker { animation: ar-flicker 4s linear infinite; }
+.ar-swing { animation: ar-swing 2.4s var(--ar-easing) 3; transform-box: view-box; }
+.ar-drift { animation: ar-drift 3.2s ease-in-out 3; }
+.ar-steam { animation: ar-steam 2.6s ease-out 3; }
+.ar-flicker { animation: ar-flicker 4s linear 2; }
 /* Öffnen und Schliessen (ADR 0032): Blätter gleiten hinaus, wie sie hereinkommen; Seiten blenden weich über */
 @keyframes ar-out { to { opacity: 0; } }
 @keyframes ar-sheet-in { from { opacity: 0; transform: translateY(24px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes ar-sheet-out { to { opacity: 0; transform: translateY(24px) scale(0.985); } }
 @keyframes ar-page { from { opacity: 0; } to { opacity: 1; } }
 .ar-page { animation: ar-page 200ms var(--ar-easing) both; }
-.ar-in { animation: ar-in 260ms var(--ar-easing) both; }
+.ar-in { animation: ar-in 320ms var(--ar-easing) both; }
 /* Erledigt (ADR 0035): erst zeichnet sich der Haken und der Titel wird gestrichen, dann gleitet die Zeile weg; das Nachrücken übernimmt useFlip mit den echten Höhen */
 .ar-leave { animation: ar-leave 200ms var(--ar-easing) 320ms forwards; pointer-events: none; }
-.ar-pop { animation: ar-pop 260ms var(--ar-easing) both; }
-.ar-toast { animation: ar-toast 240ms var(--ar-easing) both, ar-out 260ms var(--ar-easing) 4.7s forwards; }
+.ar-pop { animation: ar-pop 320ms var(--ar-easing) both; }
+.ar-toast { animation: ar-toast 200ms var(--ar-easing) both, ar-out 320ms var(--ar-easing) 4.7s forwards; }
 /* Kleine Bewegungen (ADR 0035) */
 @keyframes ar-strike { from { background-size: 0 1.5px; } to { background-size: 100% 1.5px; } }
 @keyframes ar-nudge { 0%, 100% { transform: none; } 22% { transform: translateX(-5px); } 48% { transform: translateX(4px); } 74% { transform: translateX(-2px); } }
@@ -190,8 +201,8 @@ body {
 @keyframes ar-sway { 0%, 100% { transform: translateX(-0.5px); } 50% { transform: translateX(0.6px); } }
 @keyframes ar-open { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 @keyframes ar-open-clip { from, 99% { overflow: hidden; } to { overflow: visible; } }
-.ar-open { display: grid; animation: ar-open 260ms var(--ar-easing) both; }
-.ar-open > * { animation: ar-open-clip 260ms linear both; }
+.ar-open { display: grid; animation: ar-open 320ms var(--ar-easing) both; }
+.ar-open > * { animation: ar-open-clip 320ms linear both; }
 @keyframes ar-scan { 0%, 100% { transform: translateY(0); opacity: 0.25; } 50% { transform: translateY(var(--ar-scan, 180px)); opacity: 0.9; } }
 .ar-scan { animation: ar-scan 2.6s ease-in-out infinite; }
 .ar-grow-down { transform-origin: top; animation: ar-grow-y 520ms var(--ar-easing) 120ms both; }
@@ -199,17 +210,17 @@ body {
 @keyframes ar-popover { from { opacity: 0; transform: translateY(var(--ar-pop-y, -6px)) scale(0.98); } to { opacity: 1; transform: none; } }
 .ar-popover { transform-origin: var(--trigger-anchor-point, top); }
 .ar-popover[data-placement^="top"] { --ar-pop-y: 6px; }
-.ar-popover[data-entering] { animation: ar-popover 170ms var(--ar-easing) both; }
+.ar-popover[data-entering] { animation: ar-popover 200ms var(--ar-easing) both; }
 .ar-popover[data-exiting] { animation: ar-popover 120ms var(--ar-easing) reverse both; }
 /* Erfolg (ADR 0040): Fläche kommt, Haken zeichnet sich, ein Ring läuft einmal nach aussen. Danach steht alles still. */
 @keyframes ar-success-fill { 0% { opacity: 0; transform: scale(0.55); } 65% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
 @keyframes ar-success-ring { 0% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.75); } }
 .ar-success-fill { animation: ar-success-fill 380ms var(--ar-easing) both; }
 .ar-success-ring { opacity: 0; animation: ar-success-ring 700ms var(--ar-easing) 260ms forwards; }
-.ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 240ms var(--ar-easing) 40ms both; }
-.ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 260ms var(--ar-easing) 90ms forwards; }
+.ar-tick { stroke-dasharray: 1; --ar-len: 1; animation: ar-draw 200ms var(--ar-easing) 40ms both; }
+.ar-strike { background: linear-gradient(currentColor, currentColor) no-repeat 0 56% / 0 1.5px; animation: ar-strike 200ms var(--ar-easing) 90ms forwards; }
 .ar-nudge { animation: ar-nudge 320ms var(--ar-easing) both; }
-.ar-roll-in { display: inline-block; animation: ar-roll-in 260ms var(--ar-easing) both; }
+.ar-roll-in { display: inline-block; animation: ar-roll-in 200ms var(--ar-easing) both; }
 .ar-roll-out { display: inline-block; animation: ar-roll-out 200ms var(--ar-easing) both; }
 /* Wetter von jetzt: Sonne dreht langsam, Wolken wiegen, Regen und Schnee fallen. Nur beim grossen Zeichen. */
 .ar-sky-turn { transform-box: view-box; animation: ar-turn 48s linear infinite; }
@@ -224,14 +235,14 @@ body {
 @keyframes ar-ping { 0% { transform: scale(1); opacity: 0.5; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
 .ar-grow-y { transform-origin: bottom; animation: ar-grow-y 420ms var(--ar-easing) both; }
 .ar-grow-x { transform-origin: left; animation: ar-grow-x 520ms var(--ar-easing) both; }
-.ar-dot { animation: ar-dot 280ms var(--ar-easing) both; }
+.ar-dot { animation: ar-dot 320ms var(--ar-easing) both; }
 .ar-wipe { animation: ar-wipe 780ms var(--ar-easing) 120ms both; }
-.ar-ping { animation: ar-ping 2.4s var(--ar-easing) 1s infinite; }
+.ar-ping { animation: ar-ping 2.4s var(--ar-easing) 1s 3; }
 /* Fläche unter der Linie in Punktoptik: Punkte bleiben rund, egal wie breit die Zeichnung ist */
 .ar-dotfill { background-image: radial-gradient(circle, currentColor 1px, transparent 1.4px); background-size: 7px 7px; background-position: 0 100%; opacity: 0.42; }
 /* Wechsel Hell/Dunkel: Farben gleiten statt zu springen (nur während des Wechsels) */
 .ar-theme-switch, .ar-theme-switch *, .ar-theme-switch *::before, .ar-theme-switch *::after {
-  transition: background-color 280ms var(--ar-easing), color 280ms var(--ar-easing), border-color 280ms var(--ar-easing), fill 280ms var(--ar-easing) !important;
+  transition: background-color 320ms var(--ar-easing), color 320ms var(--ar-easing), border-color 320ms var(--ar-easing), fill 320ms var(--ar-easing) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

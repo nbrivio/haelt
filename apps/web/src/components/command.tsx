@@ -99,25 +99,25 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
   return (
     <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-stage/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Suchen und springen" onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-lg border border-stage bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
+        className="w-full max-w-xl overflow-hidden rounded-lg border border-stage bg-surface motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Icon name="search" className="text-muted" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Ort, Auftrag, Objekt …" enterKeyHint="go"
             role="combobox" aria-expanded aria-controls={listId} aria-activedescendant={flat[active] ? `${listId}-${flat[active]!.id}` : undefined}
-            className="h-16 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted focus-visible:outline-none"
+            className="h-16 min-w-0 flex-1 bg-transparent text-lead outline-none placeholder:text-muted focus-visible:outline-none"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, flat.length - 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
               else if (e.key === "Enter") { e.preventDefault(); go(flat[active]); }
               else if (e.key === "Escape") onClose();
             }} />
-          <kbd className="hidden rounded-sm border border-line px-1.5 py-0.5 font-mono text-[12px] text-muted sm:block">esc</kbd>
+          <kbd className="hidden rounded-sm border border-line px-1.5 py-0.5 font-mono text-micro text-muted sm:block">esc</kbd>
         </div>
         <div id={listId} role="listbox" className="max-h-[60vh] overflow-auto py-2">
-          {flat.length === 0 && <p className="px-5 py-6 text-[14.5px] text-muted">Nichts gefunden für «{q.trim()}».</p>}
+          {flat.length === 0 && <p className="px-5 py-6 text-body text-muted">Nichts gefunden für «{q.trim()}».</p>}
           {groups.map(({ g, list }) => (
             <div key={g} role="group" aria-label={g}>
-              <p className="px-5 pb-1 pt-3 text-[12px] font-semibold text-muted">{g}</p>
+              <p className="px-5 pb-1 pt-3 text-micro font-semibold text-muted">{g}</p>
               {list.map((i) => {
                 const n = flat.indexOf(i);
                 return (
@@ -127,7 +127,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
                     <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-stage text-lime" : "bg-stage-text text-stage dark:bg-surface-2 dark:text-ink")}><Icon name={i.icon} size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{i.label}</span>
-                      {i.meta && <span className="block truncate text-[12.5px] text-muted">{i.meta}</span>}
+                      {i.meta && <span className="block truncate text-meta text-muted">{i.meta}</span>}
                     </span>
                     {n === active && <Icon name="arrow-right" size={20} className="text-muted" />}
                   </div>

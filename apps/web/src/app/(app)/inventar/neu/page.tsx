@@ -48,11 +48,11 @@ export default function NewAssetPage() {
       {error && <Notice tone="danger">{error}</Notice>}
       <Field label="Name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Leiter, 3-teilig" required autoFocus /></Field>
       <fieldset className="mb-5">
-        <legend className="mb-1.5 text-[13.5px] font-medium">Kategorie</legend>
+        <legend className="mb-1.5 text-small font-medium">Kategorie</legend>
         <div className="mb-2 flex flex-wrap gap-1.5">
           {CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}
-              className={cx("inline-flex min-h-10 items-center rounded-full border px-3 text-[13.5px] font-medium transition-colors duration-[120ms]", category === c ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected")}>{c}</button>
+              className={cx("inline-flex min-h-10 items-center rounded-full border px-3 text-small font-medium transition-colors duration-120", category === c ? "border-primary bg-primary text-on-primary" : "border-line bg-surface hover:bg-selected")}>{c}</button>
           ))}
         </div>
         <input className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="oder eigene Kategorie" aria-label="Eigene Kategorie" list="ar-categories" required />

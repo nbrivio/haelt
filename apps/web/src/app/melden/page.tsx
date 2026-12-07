@@ -70,8 +70,8 @@ function Form() {
         <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={88} height={25} />
         {where && where !== "error" && (
           <div className="mt-8">
-            <p className="flex items-center gap-3 text-[14.5px] text-stage-muted"><span className="rounded-sm bg-lime px-2 py-1 font-mono text-[12.5px] leading-none text-on-lime">{where.code}</span>{where.org}</p>
-            <h1 className="mt-4 font-display text-[35px] font-normal leading-none tracking-[-0.03em]">{where.name}{where.building && <> <span className="font-light italic text-stage-dim">{where.building}</span></>}</h1>
+            <p className="flex items-center gap-3 text-body text-stage-muted"><span className="rounded-sm bg-lime px-2 py-1 font-mono text-meta leading-none text-on-lime">{where.code}</span>{where.org}</p>
+            <h1 className="mt-4 font-display text-h1 font-normal leading-none tracking-[-0.03em]">{where.name}{where.building && <> <span className="font-light italic text-stage-dim">{where.building}</span></>}</h1>
           </div>
         )}
       </header>
@@ -79,65 +79,65 @@ function Form() {
     </main>
   );
 
-  if (!meldenReady) return shell(<p className="text-[16px]">Meldungen sind hier noch nicht eingerichtet.</p>);
-  if (!t || where === null) return shell(<><h1 className="font-display text-[27px] leading-tight">Dieser QR-Code ist nicht gültig</h1><p className="mt-3 text-[16px] text-muted">Bitte direkt beim Hauswart melden.</p></>);
+  if (!meldenReady) return shell(<p className="text-lead">Meldungen sind hier noch nicht eingerichtet.</p>);
+  if (!t || where === null) return shell(<><h1 className="font-display text-h2 leading-tight">Dieser QR-Code ist nicht gültig</h1><p className="mt-3 text-lead text-muted">Bitte direkt beim Hauswart melden.</p></>);
   if (where === undefined) return shell(<p aria-busy="true" className="text-muted">Lädt …</p>);
-  if (where === "error") return shell(<><h1 className="font-display text-[27px] leading-tight">Keine Verbindung</h1><p className="mt-3 text-[16px] text-muted">Melden geht nur mit Netz. Bitte nochmals versuchen.</p></>);
+  if (where === "error") return shell(<><h1 className="font-display text-h2 leading-tight">Keine Verbindung</h1><p className="mt-3 text-lead text-muted">Melden geht nur mit Netz. Bitte nochmals versuchen.</p></>);
 
   if (done) {
     return shell(
       <div className="motion-safe:animate-[ar-rise_240ms_cubic-bezier(0.2,0,0,1)]">
         <p className="ar-pop grid h-14 w-14 place-items-center rounded-full bg-lime text-on-lime"><Tick size={30} delay={220} /></p>
-        <h2 className="mt-6 font-display text-[30px] font-normal leading-tight tracking-[-0.02em]">Danke, ist angekommen.</h2>
-        <p className="mt-3 text-[16px] text-muted">Die Hauswartung sieht die Meldung jetzt. Den Stand kannst du hier verfolgen; am besten den Link speichern.</p>
-        <Link href={`/melden/stand?s=${done}`} className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-[16px] font-semibold text-on-primary">Stand ansehen<Icon name="arrow-right" size={20} /></Link>
-        <button type="button" onClick={() => { setDone(null); setKind(null); setText(""); setFile(null); }} className="ml-2 mt-8 inline-flex min-h-14 items-center rounded-full px-5 text-[16px] font-semibold underline underline-offset-4">Noch etwas melden</button>
+        <h2 className="mt-6 font-display text-h2 font-normal leading-tight tracking-[-0.02em]">Danke, ist angekommen.</h2>
+        <p className="mt-3 text-lead text-muted">Die Hauswartung sieht die Meldung jetzt. Den Stand kannst du hier verfolgen; am besten den Link speichern.</p>
+        <Link href={`/melden/stand?s=${done}`} className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-lead font-semibold text-on-primary">Stand ansehen<Icon name="arrow-right" size={20} /></Link>
+        <button type="button" onClick={() => { setDone(null); setKind(null); setText(""); setFile(null); }} className="ml-2 mt-8 inline-flex min-h-14 items-center rounded-full px-5 text-lead font-semibold underline underline-offset-4">Noch etwas melden</button>
       </div>,
     );
   }
 
   return shell(
     <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-      <h2 className="font-display text-[24px] font-medium tracking-[-0.02em]">Was ist los?</h2>
+      <h2 className="font-display text-h3 font-medium tracking-[-0.02em]">Was ist los?</h2>
       <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Art der Meldung">
         {KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
-            className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-on-lime ring-inset ring-on-lime transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
+            className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-on-lime ring-inset ring-on-lime transition-[opacity,box-shadow,transform] duration-200 ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
             <Icon name={k.icon} />
             {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-on-lime text-white"><Tick size={16} delay={60} /></span>}
-            <span><span className="block text-[16px] font-semibold">{issueKindLabel[k.id]}</span><span className="block text-[12.5px] opacity-75">{k.hint}</span></span>
+            <span><span className="block text-lead font-semibold">{issueKindLabel[k.id]}</span><span className="block text-meta opacity-75">{k.hint}</span></span>
           </button>
         ))}
       </div>
       {kind === "hazard" && (
-        <Reveal><p role="note" className="mt-4 rounded-md border-2 border-danger p-4 text-[14.5px]">
+        <Reveal><p role="note" className="mt-4 rounded-md border-2 border-danger p-4 text-body">
           <span className="font-semibold">Akute Gefahr?</span> Bereich absichern und die Hauswartung direkt anrufen. Bei Feuer 118, Unfall 144, Polizei 117. Diese Meldung ersetzt keinen Notruf.
         </p></Reveal>
       )}
       <label className="mt-6 block">
-        <span className="mb-1.5 block text-[14.5px] font-semibold">Kurz beschreiben</span>
+        <span className="mb-1.5 block text-body font-semibold">Kurz beschreiben</span>
         <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="z. B. Beamer im Zimmer startet nicht"
-          className="block w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] placeholder:text-muted" />
+          className="block w-full rounded-md border border-control bg-surface px-3 py-2.5 text-lead placeholder:text-muted" />
       </label>
       <label className="mt-5 flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-dashed border-control px-4 hover:bg-selected">
         {file ? <Tick key="ok" size={24} className="text-success" /> : <Icon name="camera" />}
-        <span className="min-w-0 flex-1"><span className="block font-semibold">{file ? "Foto gewählt" : "Foto hinzufügen"}</span><span className="block text-[12.5px] text-muted">freiwillig · keine Personen fotografieren</span></span>
-        {file && <button type="button" onClick={(e) => { e.preventDefault(); setFile(null); }} className="text-[13.5px] font-semibold underline">Entfernen</button>}
+        <span className="min-w-0 flex-1"><span className="block font-semibold">{file ? "Foto gewählt" : "Foto hinzufügen"}</span><span className="block text-meta text-muted">freiwillig · keine Personen fotografieren</span></span>
+        {file && <button type="button" onClick={(e) => { e.preventDefault(); setFile(null); }} className="text-small font-semibold underline">Entfernen</button>}
         <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       </label>
       <label className="mt-5 block">
-        <span className="mb-1.5 block text-[14.5px] font-semibold">Wer meldet? <span className="font-normal text-muted">freiwillig, für Rückfragen</span></span>
+        <span className="mb-1.5 block text-body font-semibold">Wer meldet? <span className="font-normal text-muted">freiwillig, für Rückfragen</span></span>
         <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="z. B. Frau Huber, 3. Klasse" autoComplete="name"
-          className="block min-h-12 w-full rounded-md border border-control bg-surface px-3 py-2.5 text-[16px] placeholder:text-muted" />
+          className="block min-h-12 w-full rounded-md border border-control bg-surface px-3 py-2.5 text-lead placeholder:text-muted" />
       </label>
       {/* Nur für Programme: unsichtbar, nicht fokussierbar */}
       <input tabIndex={-1} aria-hidden autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} name="website" className="absolute left-[-9999px] h-px w-px opacity-0" />
       {error && <p role="alert" className="mt-5 font-semibold text-danger">{errors[error]}</p>}
-      <button type="submit" disabled={!ready || busy} className="mt-8 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-8 text-[18px] font-semibold text-on-primary transition-[opacity,transform] duration-[160ms] active:scale-[0.98] disabled:opacity-50 sm:w-auto sm:min-w-72">
+      <button type="submit" disabled={!ready || busy} className="mt-8 inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-primary px-8 text-title font-semibold text-on-primary transition-[opacity,transform] duration-120 active:scale-[0.98] disabled:opacity-50 sm:w-auto sm:min-w-72">
         {busy ? "Wird gesendet …" : "Melden"}{busy ? <Ring size={20} /> : <Icon name="arrow-right" size={20} />}
       </button>
-      <p className="mt-4 text-[12.5px] text-muted">Gespeichert werden Ort, Text, Foto und (falls angegeben) dein Name. Die Hauswartung sieht die Meldung; sonst niemand.</p>
-      <p className="mt-6 border-t border-line pt-4 text-[12.5px] text-muted">Vom Team der Hauswartung oder Reinigung? <Link href={`/scan?c=${encodeURIComponent(t)}`} className="font-semibold text-ink underline underline-offset-4">In a—real öffnen</Link></p>
+      <p className="mt-4 text-meta text-muted">Gespeichert werden Ort, Text, Foto und (falls angegeben) dein Name. Die Hauswartung sieht die Meldung; sonst niemand.</p>
+      <p className="mt-6 border-t border-line pt-4 text-meta text-muted">Vom Team der Hauswartung oder Reinigung? <Link href={`/scan?c=${encodeURIComponent(t)}`} className="font-semibold text-ink underline underline-offset-4">In a—real öffnen</Link></p>
     </form>,
   );
 }

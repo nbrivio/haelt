@@ -36,12 +36,12 @@ export default function FirmenPage() {
             return (
               <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-4">
                 <span className="min-w-0 flex-1 basis-60">
-                  <span className="block text-[16px] font-semibold leading-snug">{c.name}</span>
-                  <span className="mt-0.5 block text-[13.5px] text-muted">{[c.person, c.trade, where ? <span key="w" className="font-mono">{where}</span> : "alle Gebäude"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}</span>
-                  {wait.length > 0 && <span className="mt-1 block text-[13.5px] font-semibold">{wait.length === 1 ? `1 Auftrag wartet: ${wait[0]!.title}` : `${wait.length} Aufträge warten`}</span>}
+                  <span className="block text-lead font-semibold leading-snug">{c.name}</span>
+                  <span className="mt-0.5 block text-small text-muted">{[c.person, c.trade, where ? <span key="w" className="font-mono">{where}</span> : "alle Gebäude"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}</span>
+                  {wait.length > 0 && <span className="mt-1 block text-small font-semibold">{wait.length === 1 ? `1 Auftrag wartet: ${wait[0]!.title}` : `${wait.length} Aufträge warten`}</span>}
                 </span>
-                {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary"><Icon name="phone" size={20} />Anrufen<span className="tnum font-normal opacity-75">{c.phone}</span></a>}
-                {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-12 items-center rounded-full border border-control px-4 text-[14.5px] font-semibold hover:bg-selected">E-Mail</a>}
+                {c.phone && <a href={`tel:${c.phone.replace(/[^+0-9]/g, "")}`} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-body font-semibold text-on-primary"><Icon name="phone" size={20} />Anrufen<span className="tnum font-normal opacity-75">{c.phone}</span></a>}
+                {c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-12 items-center rounded-full border border-control px-4 text-body font-semibold hover:bg-selected">E-Mail</a>}
                 {may && <button type="button" onClick={() => setEditing(c)} aria-label={`${c.name} bearbeiten`} className="grid h-12 w-12 place-items-center rounded-full text-muted hover:bg-selected hover:text-ink"><Icon name="edit" size={20} /></button>}
               </li>
             );
@@ -87,12 +87,12 @@ function ContactSheet({ contact, buildings, onClose }: { contact: Contact | null
         </div>
         {buildings.length > 0 && (
           <fieldset className="mb-5">
-            <legend className="mb-2 text-[14.5px] font-semibold">Zuständig für <span className="font-normal text-muted">leer = alle</span></legend>
+            <legend className="mb-2 text-body font-semibold">Zuständig für <span className="font-normal text-muted">leer = alle</span></legend>
             <div className="flex flex-wrap gap-1.5">
               {buildings.map((b) => (
                 <button key={b.id} type="button" aria-pressed={d.locationIds.includes(b.id)} onClick={() => toggle(b.id)}
-                  className={cx("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold", d.locationIds.includes(b.id) ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>
-                  <span className="font-mono text-[12px] font-normal">{b.code}</span>{b.name}
+                  className={cx("inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-small font-semibold", d.locationIds.includes(b.id) ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected")}>
+                  <span className="font-mono text-micro font-normal">{b.code}</span>{b.name}
                 </button>
               ))}
             </div>

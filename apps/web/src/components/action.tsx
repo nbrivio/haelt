@@ -14,9 +14,9 @@ const tones: Record<Tone, string> = {
   lime: "bg-lime text-on-lime hover:bg-lime-hover",
   stage: "border border-stage-line text-stage-text hover:bg-stage-2",
 };
-const base = "group relative inline-grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-[160ms] ease-[var(--ar-easing)] active:scale-90";
+const base = "group relative inline-grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-120 ease-[var(--ar-easing)] active:scale-90";
 const Tip = ({ label }: { label: string }) => (
-  <span aria-hidden className="pointer-events-none absolute right-0 top-[calc(100%+8px)] z-30 translate-y-[-4px] whitespace-nowrap rounded-md bg-stage px-2.5 py-1.5 text-[12.5px] font-semibold text-stage-text opacity-0 shadow-[0_8px_24px_rgb(10_39_36/0.25)] transition-[opacity,transform] duration-[140ms] ease-[var(--ar-easing)] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:delay-300">{label}</span>
+  <span aria-hidden className="pointer-events-none absolute right-0 top-[calc(100%+8px)] z-30 translate-y-[-4px] whitespace-nowrap rounded-md bg-stage px-2.5 py-1.5 text-meta font-semibold text-stage-text opacity-0 transition-[opacity,transform] duration-120 ease-[var(--ar-easing)] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:delay-300">{label}</span>
 );
 
 export function Action({ icon, label, href, onClick, tone = "primary", className }: { icon: IconName; label: string; href?: string; onClick?(): void; tone?: Tone; className?: string }) {

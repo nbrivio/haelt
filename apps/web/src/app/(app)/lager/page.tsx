@@ -28,14 +28,14 @@ export default function LagerPage() {
     const last = data.moves.find((m) => m.itemId === i.id);
     return (
       <li key={i.id} data-flip={i.id} className="bg-canvas">
-        <button type="button" onClick={() => setOpen(i)} className="flex min-h-16 w-full items-center gap-4 px-3 py-3 text-left transition-colors duration-[120ms] hover:bg-selected">
+        <button type="button" onClick={() => setOpen(i)} className="flex min-h-16 w-full items-center gap-4 px-3 py-3 text-left transition-colors duration-120 hover:bg-selected">
           <span className="min-w-0 flex-1">
-            <span className="block text-[16px] font-semibold leading-snug">{i.name}</span>
-            <span className="mt-0.5 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(i.locationId, data.locations)}</span> · mind. {fmtNumber(i.minQuantity)} {i.unit}{last ? ` · ${fmtWhen(last.createdAt)}` : ""}</span>
+            <span className="block text-lead font-semibold leading-snug">{i.name}</span>
+            <span className="mt-0.5 block text-small text-muted"><span className="font-mono">{locationCode(i.locationId, data.locations)}</span> · mind. {fmtNumber(i.minQuantity)} {i.unit}{last ? ` · ${fmtWhen(last.createdAt)}` : ""}</span>
           </span>
           <span className="shrink-0 text-right">
-            <span className={cx("tnum block font-display text-[29px] font-light leading-none transition-colors duration-[260ms]", st !== "ok" && "font-normal")}><Roll value={fmtNumber(i.quantity)} rank={i.quantity} /></span>
-            <span className={cx("mt-1 block text-[12.5px]", st === "ok" ? "text-muted" : "font-semibold text-ink")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
+            <span className={cx("tnum block font-display text-h2 font-light leading-none transition-colors duration-320", st !== "ok" && "font-normal")}><Roll value={fmtNumber(i.quantity)} rank={i.quantity} /></span>
+            <span className={cx("mt-1 block text-meta", st === "ok" ? "text-muted" : "font-semibold text-ink")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
           </span>
         </button>
       </li>
@@ -86,17 +86,17 @@ function MoveSheet({ item, locations, onClose }: { item: StockItem; locations: L
     <Sheet title={item.name} onClose={onClose}>
       <div className="px-2 pt-1">
         {error && <Notice tone="danger">{error}</Notice>}
-        <p className="text-[13.5px] text-muted">{locationPath(item.locationId, locations)} · mind. {fmtNumber(item.minQuantity)} {item.unit}</p>
-        <p className="tnum mt-2 font-display text-[42px] font-light leading-none">{fmtNumber(item.quantity)} <span className="font-sans text-[16px] text-muted">{item.unit}</span></p>
+        <p className="text-small text-muted">{locationPath(item.locationId, locations)} · mind. {fmtNumber(item.minQuantity)} {item.unit}</p>
+        <p className="tnum mt-2 font-display text-hero font-light leading-none">{fmtNumber(item.quantity)} <span className="font-sans text-lead text-muted">{item.unit}</span></p>
         <div className="mt-5 flex items-center gap-2" aria-label="Menge">
-          <button type="button" onClick={() => setAmount(Math.max(1, amount - 1))} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px] transition-[background-color,transform] duration-[120ms] hover:bg-selected active:scale-90" aria-label="Weniger">−</button>
-          <span className="tnum min-w-16 text-center font-display text-[29px]"><Roll value={amount} /></span>
-          <button type="button" onClick={() => setAmount(amount + 1)} className="grid h-12 w-12 place-items-center rounded-full border border-control text-[20px] transition-[background-color,transform] duration-[120ms] hover:bg-selected active:scale-90" aria-label="Mehr">+</button>
-          {[5, 10].map((q) => <button key={q} type="button" onClick={() => setAmount(q)} aria-pressed={amount === q} className={cx("ml-1 min-h-11 rounded-full border px-3 text-[13.5px] font-semibold transition-[background-color,border-color,color,transform] duration-[160ms] active:scale-95", amount === q ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected")}>{q}</button>)}
+          <button type="button" onClick={() => setAmount(Math.max(1, amount - 1))} className="grid h-12 w-12 place-items-center rounded-full border border-control text-title transition-[background-color,transform] duration-120 hover:bg-selected active:scale-90" aria-label="Weniger">−</button>
+          <span className="tnum min-w-16 text-center font-display text-h2"><Roll value={amount} /></span>
+          <button type="button" onClick={() => setAmount(amount + 1)} className="grid h-12 w-12 place-items-center rounded-full border border-control text-title transition-[background-color,transform] duration-120 hover:bg-selected active:scale-90" aria-label="Mehr">+</button>
+          {[5, 10].map((q) => <button key={q} type="button" onClick={() => setAmount(q)} aria-pressed={amount === q} className={cx("ml-1 min-h-11 rounded-full border px-3 text-small font-semibold transition-[background-color,border-color,color,transform] duration-120 active:scale-95", amount === q ? "border-primary bg-primary text-on-primary" : "border-control hover:bg-selected")}>{q}</button>)}
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <Button variant="primary" disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "take", amount, null, me))} className="min-h-14 text-[16px] active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> entnommen</Button>
-          <Button disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "add", amount, null, me))} className="min-h-14 text-[16px] active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> ergänzt</Button>
+          <Button variant="primary" disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "take", amount, null, me))} className="min-h-14 text-lead active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> entnommen</Button>
+          <Button disabled={busy} onClick={() => void act(() => repo.moveStock(item.id, "add", amount, null, me))} className="min-h-14 text-lead active:scale-[0.98] [transition-property:background-color,transform]"><Roll value={amount} className="tnum" /> ergänzt</Button>
         </div>
         {mayEdit && (
           <div className="mt-6 border-t border-line pt-4">
@@ -140,7 +140,7 @@ function ItemSheet({ item, locations, onClose }: { item?: StockItem; locations: 
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Was"><input className={inputCls} value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="z. B. WC-Papier" data-autofocus /></Field>
         <div className="mb-5 flex flex-wrap gap-1.5">
-          {["Stk.", "Rollen", "kg", "l", "Pack."].map((u) => <button key={u} type="button" aria-pressed={d.unit === u} onClick={() => setD({ ...d, unit: u })} className={cx("min-h-11 rounded-full border px-3.5 text-[13.5px] font-semibold", d.unit === u ? "border-primary bg-primary text-on-primary" : "border-control")}>{u}</button>)}
+          {["Stk.", "Rollen", "kg", "l", "Pack."].map((u) => <button key={u} type="button" aria-pressed={d.unit === u} onClick={() => setD({ ...d, unit: u })} className={cx("min-h-11 rounded-full border px-3.5 text-small font-semibold", d.unit === u ? "border-primary bg-primary text-on-primary" : "border-control")}>{u}</button>)}
         </div>
         <div className="grid grid-cols-2 gap-3">
           {!item && <Field label="Bestand jetzt"><input className={inputCls} inputMode="decimal" value={d.quantity} onChange={(e) => setD({ ...d, quantity: e.target.value })} placeholder="0" /></Field>}

@@ -6,7 +6,7 @@ import { can, DUTY_GROUPS, dutyCoverage, fmtNumber, minutesLabel, occurrences, s
 import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
-import { cx, Empty, Icon, LateDot, LinkButton, listCls, Loading, Section, Segmented } from "@/components/ui";
+import { asideLink, cx, Empty, Icon, LateDot, LinkButton, listCls, Loading, Section, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
 import { KopfInhalt, StageKopf } from "@/components/stage-kopf";
 
@@ -68,9 +68,9 @@ function Recurring() {
                         <Icon name={defects ? "alert" : "check"} size={20} className={defects ? "text-warning" : "text-success"} />
                         <span className="min-w-0 flex-1">
                           <span className="block font-semibold">{plan?.name ?? "Arbeit"}</span>
-                          <span className="block text-[13.5px] text-muted">{fmtDateTime(r.finishedAt)} · {members.find((m) => m.id === r.actorId)?.displayName}{r.minutes ? ` · ${minutesLabel(r.minutes)}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
+                          <span className="block text-small text-muted">{fmtDateTime(r.finishedAt)} · {members.find((m) => m.id === r.actorId)?.displayName}{r.minutes ? ` · ${minutesLabel(r.minutes)}` : ""}{r.note ? ` · ${r.note}` : ""}</span>
                         </span>
-                        <span className="shrink-0 text-[13.5px] text-muted">{defects ? `${defects} ${defects === 1 ? "Mangel" : "Mängel"}` : open ? `${open} offen` : r.results.length ? "ohne Mangel" : "erledigt"}</span>
+                        <span className="shrink-0 text-small text-muted">{defects ? `${defects} ${defects === 1 ? "Mangel" : "Mängel"}` : open ? `${open} offen` : r.results.length ? "ohne Mangel" : "erledigt"}</span>
                       </Link>
                     </li>
                   );
@@ -80,7 +80,7 @@ function Recurring() {
           )}
           {ended.length > 0 && (
             <details className="mb-8">
-              <summary className="cursor-pointer px-1 text-[14.5px] font-semibold text-muted">Beendet ({ended.length})</summary>
+              <summary className="cursor-pointer px-1 text-body font-semibold text-muted">Beendet ({ended.length})</summary>
               <div className="mt-3"><PlanList plans={ended} locations={data.locations} members={members} /></div>
             </details>
           )}
@@ -103,19 +103,19 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
         const whenEl = <>{late && !paused && <LateDot />}{when}</>;
         return (
           <li key={p.id}>
-            <Link href={planHref(p)} className="group flex items-center gap-3 px-3 py-3.5 transition-colors duration-[120ms] hover:bg-selected">
+            <Link href={planHref(p)} className="group flex items-center gap-3 px-3 py-3.5 transition-colors duration-120 hover:bg-selected">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Icon name={p.items.length ? kindIcon[p.kind] : "repeat"} size={20} /></span>
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 block text-[16px] font-semibold leading-snug">{p.name}</span>
-                <span className={cx("mt-0.5 flex items-center gap-1.5 text-[13.5px] sm:hidden", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
-                <span className="mt-0.5 block truncate text-[13.5px] text-muted">
-                  <span className="font-mono text-[12.5px]">{locationCode(p.locationId, locations)}</span> · {scheduleLabel(p.schedule, p.intervalDays)}
+                <span className="line-clamp-2 block text-lead font-semibold leading-snug">{p.name}</span>
+                <span className={cx("mt-0.5 flex items-center gap-1.5 text-small sm:hidden", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
+                <span className="mt-0.5 block truncate text-small text-muted">
+                  <span className="font-mono text-meta">{locationCode(p.locationId, locations)}</span> · {scheduleLabel(p.schedule, p.intervalDays)}
                   {p.estimateMinutes ? ` · ≈ ${minutesLabel(p.estimateMinutes)}` : ""} · {p.ownerId ? members.find((m) => m.id === p.ownerId)?.displayName ?? "–" : "Team"}
                   {p.items.length ? ` · ${p.items.length} Punkte` : ""}
                 </span>
               </span>
-              <span className={cx("tnum hidden shrink-0 items-center gap-1.5 text-right text-[13.5px] sm:flex", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
-              <Icon name="chevron-right" size={16} className="shrink-0 text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+              <span className={cx("tnum hidden shrink-0 items-center gap-1.5 text-right text-small sm:flex", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
+              <Icon name="chevron-right" size={16} className="shrink-0 text-muted transition-transform duration-120 group-hover:translate-x-0.5" />
             </Link>
           </li>
         );
@@ -133,7 +133,7 @@ function Duties({ plans, locations, canPlan }: { plans: ControlPlan[]; locations
   const done = cov.filter((c) => c.plans.length > 0).length;
   return (
     <>
-      <p className="mb-6 max-w-2xl text-[14.5px] text-muted">
+      <p className="mb-6 max-w-2xl text-body text-muted">
         <span className="font-semibold text-ink"><span className="tnum">{done}</span> von <span className="tnum">{cov.length}</span> eingerichtet.</span>{" "}
         Vorschläge für eine Schulanlage. Rhythmus und Punkte passt ihr an; massgebend bleiben Norm, Hersteller und die zuständige Fachstelle.
       </p>
@@ -146,24 +146,24 @@ function Duties({ plans, locations, canPlan }: { plans: ControlPlan[]; locations
                 <li key={t.key} className="ar-in flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-4" style={{ animationDelay: `${i * 30}ms` }}>
                   <span className={cx("grid h-10 w-10 shrink-0 place-items-center rounded-full", on ? "bg-primary text-on-primary" : "bg-surface-2 text-muted")}><Icon name={on ? "check" : kindIcon[t.kind]} size={20} /></span>
                   <span className="min-w-0 flex-1 basis-64">
-                    <span className="block text-[16px] font-semibold leading-snug">{t.name}</span>
-                    <span className="mt-0.5 block text-[13.5px] text-muted">{t.duty.why}</span>
-                    <span className="mt-1 block text-[12.5px] text-muted">
+                    <span className="block text-lead font-semibold leading-snug">{t.name}</span>
+                    <span className="mt-0.5 block text-small text-muted">{t.duty.why}</span>
+                    <span className="mt-1 block text-meta text-muted">
                       <span className="font-semibold text-ink">{t.duty.by === "firm" ? "Fachfirma" : "Selbst"}</span> · {scheduleLabel(t.schedule ? { ...t.schedule, monthDay: null, seasonFrom: null, seasonTo: null, workdays: null } : null, t.intervalDays)} · {t.duty.basis}
                     </span>
                   </span>
                   {on ? (
-                    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right text-[13.5px]">
+                    <span className="flex shrink-0 flex-col items-end gap-0.5 text-right text-small">
                       {ps.slice(0, 2).map((p) => (
                         <Link key={p.id} href={planHref(p)} className="font-semibold underline underline-offset-4">
-                          <span className="font-mono text-[12.5px] font-normal text-muted">{locationCode(p.locationId, locations)}</span> nächstes Mal {fmtWhen(p.nextDueAt)}
+                          <span className="font-mono text-meta font-normal text-muted">{locationCode(p.locationId, locations)}</span> nächstes Mal {fmtWhen(p.nextDueAt)}
                         </Link>
                       ))}
                       {ps.length > 2 && <span className="text-muted">und {ps.length - 2} weitere</span>}
                     </span>
                   ) : canPlan ? (
-                    <LinkButton href={`/wiederkehrend/neu?vorlage=${t.key}`} variant="secondary" className="min-h-11 shrink-0 text-[13.5px]"><Icon name="plus" size={20} />Einrichten</LinkButton>
-                  ) : <span className="shrink-0 text-[13.5px] text-muted">fehlt</span>}
+                    <LinkButton href={`/wiederkehrend/neu?vorlage=${t.key}`} variant="secondary" className="min-h-11 shrink-0 text-small"><Icon name="plus" size={20} />Einrichten</LinkButton>
+                  ) : <span className="shrink-0 text-small text-muted">fehlt</span>}
                 </li>
               );
             })}
@@ -193,11 +193,11 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
   return (
     <section>
       <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <table className="w-full min-w-[760px] border-collapse text-[13.5px]">
+        <table className="w-full min-w-[760px] border-collapse text-small">
           <thead>
             <tr className="border-b border-line text-muted">
               <th scope="col" className="sticky left-0 bg-canvas py-2 pr-3 text-left font-medium">Arbeit</th>
-              {months.map((m) => <th key={m.toISOString()} scope="col" className="w-11 py-2 text-center font-medium">{MONTH[m.getMonth()]}{m.getMonth() === 0 ? <span className="block text-[11px] font-normal">{m.getFullYear()}</span> : null}</th>)}
+              {months.map((m) => <th key={m.toISOString()} scope="col" className="w-11 py-2 text-center font-medium">{MONTH[m.getMonth()]}{m.getMonth() === 0 ? <span className="block text-micro font-normal">{m.getFullYear()}</span> : null}</th>)}
               <th scope="col" className="w-16 py-2 pl-2 text-right font-medium">Std.</th>
             </tr>
           </thead>
@@ -206,11 +206,11 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
               <tr key={p.id} className="border-b border-line">
                 <th scope="row" className="sticky left-0 max-w-56 bg-canvas py-2 pr-3 text-left font-normal">
                   <Link href={planHref(p)} className="block truncate font-semibold hover:underline">{p.name}</Link>
-                  <span className="block truncate text-[12.5px] text-muted"><span className="font-mono">{locationCode(p.locationId, locations)}</span> · {scheduleLabel(p.schedule, p.intervalDays)}</span>
+                  <span className="block truncate text-meta text-muted"><span className="font-mono">{locationCode(p.locationId, locations)}</span> · {scheduleLabel(p.schedule, p.intervalDays)}</span>
                 </th>
                 {counts.map((c, i) => (
                   <td key={i} className="py-2 text-center">
-                    {c > 1 ? <span className="ar-dot tnum inline-grid h-7 min-w-7 place-items-center rounded-md bg-selected px-1 text-[12.5px] font-semibold" style={{ animationDelay: `${120 + i * 28}ms` }}>{c}</span>
+                    {c > 1 ? <span className="ar-dot tnum inline-grid h-7 min-w-7 place-items-center rounded-md bg-selected px-1 text-meta font-semibold" style={{ animationDelay: `${120 + i * 28}ms` }}>{c}</span>
                       : c === 1 ? <span className="ar-dot inline-block h-2.5 w-2.5 rounded-full bg-primary" style={{ animationDelay: `${120 + i * 28}ms` }} aria-label="einmal" /> : <span className="text-line" aria-hidden>·</span>}
                   </td>
                 ))}
@@ -220,11 +220,11 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" className="sticky left-0 bg-canvas pt-4 pr-3 text-left align-bottom font-semibold">Einsatz pro Monat<span className="block text-[12.5px] font-normal text-muted">Stunden, geschätzt</span></th>
+              <th scope="row" className="sticky left-0 bg-canvas pt-4 pr-3 text-left align-bottom font-semibold">Einsatz pro Monat<span className="block text-meta font-normal text-muted">Stunden, geschätzt</span></th>
               {totals.map((t, i) => (
                 <td key={i} className="px-1 pt-4 align-bottom">
                   <span className="mx-auto flex h-20 w-6 items-end"><span className="ar-grow-y block w-full rounded-t-sm bg-primary/80" style={{ height: `${(t / max) * 100}%`, animationDelay: `${200 + i * 40}ms` }} /></span>
-                  <span className="tnum mt-1 block text-center text-[12.5px]">{hours(t)}</span>
+                  <span className="tnum mt-1 block text-center text-meta">{hours(t)}</span>
                 </td>
               ))}
               <td className="tnum pt-4 pl-2 text-right align-bottom font-semibold">{hours(totals.reduce((a, b) => a + b, 0))}</td>
@@ -232,7 +232,7 @@ function YearPlan({ plans, locations }: { plans: ControlPlan[]; locations: Locat
           </tfoot>
         </table>
       </div>
-      <p className="mt-4 text-[13.5px] text-muted"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary align-middle" aria-hidden />einmal im Monat, Zahl: so oft. {missing > 0 ? `${missing} ${missing === 1 ? "Arbeit hat" : "Arbeiten haben"} noch keinen Aufwand und ${missing === 1 ? "fehlt" : "fehlen"} in den Stunden.` : ""}</p>
+      <p className="mt-4 text-small text-muted"><span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary align-middle" aria-hidden />einmal im Monat, Zahl: so oft. {missing > 0 ? `${missing} ${missing === 1 ? "Arbeit hat" : "Arbeiten haben"} noch keinen Aufwand und ${missing === 1 ? "fehlt" : "fehlen"} in den Stunden.` : ""}</p>
       <div className="mt-4"><LinkButton href="/export" variant="quiet"><Icon name="export" size={20} />Als Excel oder PDF</LinkButton></div>
     </section>
   );
@@ -248,8 +248,8 @@ function WinterProof({ plans, runs: all, locations }: { plans: ControlPlan[]; ru
   if (!winter.length) return null;
   const runs = all.filter((r) => winter.some((p) => p.id === r.planId)).slice(0, 6);
   return (
-    <Section title="Winterdienst" aside={<Link href="/auswertung/winterdienst" className="font-semibold text-ink underline underline-offset-4">Nachweis</Link>}>
-      {runs.length === 0 ? <p className="px-3 text-[14.5px] text-muted">Noch kein Einsatz festgehalten. Jeder abgeschlossene Winterdienst steht hier mit Zeit und Person.</p> : (
+    <Section title="Winterdienst" aside={<Link href="/auswertung/winterdienst" className={asideLink}>Nachweis<Icon name="chevron-right" size={16} /></Link>}>
+      {runs.length === 0 ? <p className="px-3 text-body text-muted">Noch kein Einsatz festgehalten. Jeder abgeschlossene Winterdienst steht hier mit Zeit und Person.</p> : (
         <ul className={listCls}>
           {runs.map((r) => {
             const plan = winter.find((p) => p.id === r.planId)!;
@@ -261,9 +261,9 @@ function WinterProof({ plans, runs: all, locations }: { plans: ControlPlan[]; ru
                 <Icon name={open ? "alert" : "check"} size={20} className={open ? "text-danger" : "text-success"} />
                 <span className="min-w-0 flex-1">
                   <span className="tnum block font-semibold">{fmtDateTime(r.finishedAt)}</span>
-                  <span className="block text-[13.5px] text-muted">{members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, locations)}</span>
+                  <span className="block text-small text-muted">{members.find((m) => m.id === r.actorId)?.displayName} · {locationPath(r.locationId, locations)}</span>
                 </span>
-                <span className="tnum shrink-0 text-[13.5px]">{open ? `${open} offen` : "geräumt und gestreut"}{salt?.value !== undefined && salt.value !== null ? ` · ${fmtNumber(salt.value)} ${unit ?? ""}` : ""}</span>
+                <span className="tnum shrink-0 text-small">{open ? `${open} offen` : "geräumt und gestreut"}{salt?.value !== undefined && salt.value !== null ? ` · ${fmtNumber(salt.value)} ${unit ?? ""}` : ""}</span>
               </li>
             );
           })}

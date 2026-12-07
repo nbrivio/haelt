@@ -15,18 +15,18 @@ import { Tick } from "@/components/motion";
  */
 
 const LOCALE = "de-CH";
-const labelCls = "mb-1.5 block text-[13.5px] font-medium";
+const labelCls = "mb-1.5 block text-small font-medium";
 /** Rahmen eines Felds: gleich hoch wie die Textfelder, mit weichem Ring beim Fokus. */
-export const boxCls = "flex min-h-12 w-full items-center rounded-md border border-control bg-surface text-[16px] text-ink transition-[border-color,box-shadow] duration-[160ms] ease-[var(--ar-easing)]";
+export const boxCls = "flex min-h-12 w-full items-center rounded-md border border-control bg-surface text-lead text-ink transition-[border-color,box-shadow] duration-120 ease-[var(--ar-easing)]";
 const boxState = "data-[hovered]:border-ink/60 data-[focus-within]:border-primary data-[focus-within]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ar-ui-primary)_16%,transparent)] data-[invalid]:border-danger";
 const segCls = "tnum rounded-[4px] px-px py-0.5 caret-transparent outline-none data-[type=literal]:px-0 data-[type=literal]:text-muted data-[placeholder]:text-muted data-[focused]:bg-primary data-[focused]:text-on-primary";
-const iconBtn = "grid h-12 w-12 shrink-0 place-items-center rounded-md text-muted outline-none transition-[color,transform] duration-[120ms] data-[hovered]:text-ink data-[pressed]:scale-90 data-[focus-visible]:text-ink data-[focus-visible]:shadow-[inset_0_0_0_2px_var(--ar-ui-focus)]";
-const popCls = "ar-popover rounded-[14px] border border-line bg-surface text-ink shadow-[0_18px_48px_rgb(10_39_36/0.22)]";
-const optCls = "group flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-[15px] outline-none transition-colors duration-[100ms] data-[focused]:bg-selected data-[pressed]:bg-selected data-[selected]:font-semibold";
+const iconBtn = "grid h-12 w-12 shrink-0 place-items-center rounded-md text-muted outline-none transition-[color,transform] duration-120 data-[hovered]:text-ink data-[pressed]:scale-90 data-[focus-visible]:text-ink data-[focus-visible]:shadow-[inset_0_0_0_2px_var(--ar-ui-focus)]";
+const popCls = "ar-popover rounded-lg border border-line bg-surface text-ink";
+const optCls = "group flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body outline-none transition-colors duration-120 data-[focused]:bg-selected data-[pressed]:bg-selected data-[selected]:font-semibold";
 
 function Under({ hint, error }: { hint?: ReactNode; error?: string | null }) {
-  if (error) return <span role="alert" className="mt-1.5 block text-[13.5px] font-medium text-danger">{error}</span>;
-  return hint ? <span className="mt-1.5 block text-[12.5px] text-muted">{hint}</span> : null;
+  if (error) return <span role="alert" className="mt-1.5 block text-small font-medium text-danger">{error}</span>;
+  return hint ? <span className="mt-1.5 block text-meta text-muted">{hint}</span> : null;
 }
 
 interface Base { label?: string; ariaLabel?: string; hint?: ReactNode; error?: string | null; className?: string }
@@ -68,17 +68,17 @@ export function DateBox({ value, onChange, min, label, ariaLabel, hint, error, c
               <>
                 <Calendar focusedValue={focus} onFocusChange={setFocus} aria-label={label ?? ariaLabel ?? "Datum"}>
                   <header className="flex items-center gap-1 pb-2 pl-2">
-                    <Heading className="flex-1 font-display text-[19px] tracking-[-0.02em]" />
+                    <Heading className="flex-1 font-display text-title tracking-[-0.02em]" />
                     <Button slot="previous" className={cx(iconBtn, "h-10 w-10 rounded-full data-[hovered]:bg-selected")}><Icon name="chevron-right" size={20} className="rotate-180" /></Button>
                     <Button slot="next" className={cx(iconBtn, "h-10 w-10 rounded-full data-[hovered]:bg-selected")}><Icon name="chevron-right" size={20} /></Button>
                   </header>
                   <div ref={grid}>
                     <CalendarGrid weekdayStyle="short" className="border-separate border-spacing-0">
-                      <CalendarGridHeader>{(d) => <CalendarHeaderCell className="h-8 w-11 text-[11.5px] font-medium text-muted">{d}</CalendarHeaderCell>}</CalendarGridHeader>
+                      <CalendarGridHeader>{(d) => <CalendarHeaderCell className="h-8 w-11 text-micro font-medium text-muted">{d}</CalendarHeaderCell>}</CalendarGridHeader>
                       <CalendarGridBody>
                         {(date) => (
                           <CalendarCell date={date} className={cx(
-                            "tnum relative mx-auto grid h-10 w-10 cursor-default place-items-center rounded-full text-[14.5px] outline-none transition-[background-color,color,transform] duration-[120ms]",
+                            "tnum relative mx-auto grid h-10 w-10 cursor-default place-items-center rounded-full text-body outline-none transition-[background-color,color,transform] duration-120",
                             "data-[outside-month]:invisible data-[disabled]:text-muted/50 data-[hovered]:bg-selected data-[pressed]:scale-90",
                             "data-[selected]:bg-primary data-[selected]:font-semibold data-[selected]:text-on-primary data-[focus-visible]:shadow-[0_0_0_2px_var(--ar-ui-surface),0_0_0_4px_var(--ar-ui-focus)]",
                             isWeekend(date, LOCALE) && "text-muted data-[selected]:text-on-primary")}>
@@ -97,7 +97,7 @@ export function DateBox({ value, onChange, min, label, ariaLabel, hint, error, c
                 <div className="mt-2 flex flex-wrap gap-1.5 border-t border-line pt-3">
                   {quick.map(([l, d]) => (
                     <Button key={l} onPress={() => { set(d); close(); }} isDisabled={!!min && d.toString() < min}
-                      className={cx("min-h-9 rounded-full border px-3 text-[13px] font-semibold outline-none transition-[background-color,border-color,transform] duration-[120ms] data-[pressed]:scale-95 data-[disabled]:opacity-40 data-[focus-visible]:border-primary",
+                      className={cx("min-h-9 rounded-full border px-3 text-small font-semibold outline-none transition-[background-color,border-color,transform] duration-120 data-[pressed]:scale-95 data-[disabled]:opacity-40 data-[focus-visible]:border-primary",
                         v && d.compare(v) === 0 ? "border-primary bg-primary text-on-primary" : "border-control data-[hovered]:bg-selected")}>{l}</Button>
                   ))}
                 </div>
@@ -169,9 +169,9 @@ export function SelectBox({ value, onChange, options, placeholder = "Wählen", l
       {label && <Label className={labelCls}>{label}</Label>}
       <Button className={cx(boxCls, "cursor-default gap-2 pl-3 pr-2 text-left outline-none data-[hovered]:border-ink/60 data-[pressed]:border-primary data-[focus-visible]:border-primary data-[focus-visible]:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ar-ui-primary)_16%,transparent)]", "group", compact && "w-auto", error && "border-danger")}>
         <SelectValue className="min-w-0 flex-1 truncate data-[placeholder]:text-muted">
-          {({ isPlaceholder }) => { const o = options.find((x) => x.id === value); return isPlaceholder || !o ? placeholder : <>{o.code && <span className="mr-2.5 font-mono text-[13px] text-muted">{o.code}</span>}{o.label}</>; }}
+          {({ isPlaceholder }) => { const o = options.find((x) => x.id === value); return isPlaceholder || !o ? placeholder : <>{o.code && <span className="mr-2.5 font-mono text-small text-muted">{o.code}</span>}{o.label}</>; }}
         </SelectValue>
-        <Icon name="chevron-right" size={20} className="shrink-0 rotate-90 text-muted transition-transform duration-[160ms] ease-[var(--ar-easing)] group-aria-expanded:-rotate-90" />
+        <Icon name="chevron-right" size={20} className="shrink-0 rotate-90 text-muted transition-transform duration-120 ease-[var(--ar-easing)] group-aria-expanded:-rotate-90" />
       </Button>
       <Under hint={hint} error={error} />
       <Popover offset={6} className={cx(popCls, "min-w-[var(--trigger-width)] max-w-[min(92vw,28rem)]")}>
@@ -180,8 +180,8 @@ export function SelectBox({ value, onChange, options, placeholder = "Wählen", l
             <ListBoxItem key={key(o.id)} id={key(o.id)} textValue={o.code ? `${o.code} ${o.label}` : o.label} className={optCls}>
               {({ isSelected }) => (
                 <>
-                  {o.code && <span className="w-14 shrink-0 font-mono text-[12.5px] font-normal text-muted">{o.code}</span>}
-                  <span className="min-w-0 flex-1"><span className="block truncate">{o.label}</span>{o.hint && <span className="block truncate text-[12.5px] font-normal text-muted">{o.hint}</span>}</span>
+                  {o.code && <span className="w-14 shrink-0 font-mono text-meta font-normal text-muted">{o.code}</span>}
+                  <span className="min-w-0 flex-1"><span className="block truncate">{o.label}</span>{o.hint && <span className="block truncate text-meta font-normal text-muted">{o.hint}</span>}</span>
                   {isSelected ? <Tick className="text-primary" /> : <span className="w-4" />}
                 </>
               )}
@@ -196,8 +196,8 @@ export function SelectBox({ value, onChange, options, placeholder = "Wählen", l
 /** Häkchen mit gezeichnetem Haken. */
 export function CheckBox({ checked, onChange, children, className }: { checked: boolean; onChange(v: boolean): void; children: ReactNode; className?: string }) {
   return (
-    <Checkbox isSelected={checked} onChange={onChange} className={cx("group flex min-h-11 cursor-default items-center gap-3 text-[14.5px]", className)}>
-      <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] border-[1.5px] border-control bg-surface text-on-primary transition-[background-color,border-color,transform] duration-[160ms] ease-[var(--ar-easing)] group-data-[hovered]:border-ink/60 group-data-[pressed]:scale-90 group-data-[selected]:border-primary group-data-[selected]:bg-primary group-data-[focus-visible]:shadow-[0_0_0_2px_var(--ar-ui-surface),0_0_0_4px_var(--ar-ui-focus)]">
+    <Checkbox isSelected={checked} onChange={onChange} className={cx("group flex min-h-11 cursor-default items-center gap-3 text-body", className)}>
+      <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-sm border-[1.5px] border-control bg-surface text-on-primary transition-[background-color,border-color,transform] duration-120 ease-[var(--ar-easing)] group-data-[hovered]:border-ink/60 group-data-[pressed]:scale-90 group-data-[selected]:border-primary group-data-[selected]:bg-primary group-data-[focus-visible]:shadow-[0_0_0_2px_var(--ar-ui-surface),0_0_0_4px_var(--ar-ui-focus)]">
         {checked && <Tick size={16} />}
       </span>
       <span>{children}</span>

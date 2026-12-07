@@ -61,8 +61,8 @@ export function Wetter({ weather, error, now = new Date(), bare }: { weather: We
   if (!weather) {
     return (
       <section aria-labelledby="wetter-h" className="min-w-0">
-        <h2 id="wetter-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Wetter</h2>
-        <p className="mt-3 text-[14.5px] text-muted">{error ?? "Wird geladen …"}</p>
+        <h2 id="wetter-h" className="text-small font-semibold uppercase tracking-[0.08em] text-muted">Wetter</h2>
+        <p className="mt-3 text-body text-muted">{error ?? "Wird geladen …"}</p>
       </section>
     );
   }
@@ -77,8 +77,8 @@ export function Wetter({ weather, error, now = new Date(), bare }: { weather: We
   return (
     <section aria-labelledby="wetter-h" className="ar-page min-w-0">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="wetter-h" className={cx("text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted", bare && "sr-only")}>Wetter</h2>
-        {today?.sunrise && <p className="tnum font-mono text-[12px] text-muted">Sonne {time(today.sunrise)}–{time(today.sunset)}</p>}
+        <h2 id="wetter-h" className={cx("text-small font-semibold uppercase tracking-[0.08em] text-muted", bare && "sr-only")}>Wetter</h2>
+        {today?.sunrise && <p className="tnum font-mono text-micro text-muted">Sonne {time(today.sunrise)}–{time(today.sunset)}</p>}
       </div>
       {hours.length > 0 && (
         <div className="mt-3 overflow-x-auto [&::-webkit-scrollbar]:hidden">
@@ -87,14 +87,14 @@ export function Wetter({ weather, error, now = new Date(), bare }: { weather: We
               const dots = Math.min(6, Math.ceil((h.precipMm / maxMm) * 6 - 0.001));
               return (
                 <li key={h.time} className="flex flex-col items-center gap-1.5 text-center">
-                  <span className={cx("tnum font-mono text-[11.5px]", i === 0 ? "font-semibold text-ink" : "text-muted")}>{i === 0 ? "Jetzt" : hour(h.time)}</span>
+                  <span className={cx("tnum font-mono text-micro", i === 0 ? "font-semibold text-ink" : "text-muted")}>{i === 0 ? "Jetzt" : hour(h.time)}</span>
                   <SkyGlyph sky={h.sky} night={!h.isDay} size={22} className={h.isDay ? "text-ink" : "text-muted"} />
-                  <span className="tnum text-[13.5px] font-semibold">{Math.round(h.temp)}°</span>
+                  <span className="tnum text-small font-semibold">{Math.round(h.temp)}°</span>
                   <span className="flex h-8 flex-col-reverse items-center gap-[3px]" aria-label={h.precipMm > 0 ? `${h.precipMm.toFixed(1)} mm` : "trocken"}>
                     {Array.from({ length: Math.max(dots, 0) }, (_, k) => <span key={k} className="ar-dot h-[3px] w-[3px] rounded-full bg-primary" style={{ animationDelay: `${160 + i * 28 + k * 36}ms` }} />)}
                     {dots === 0 && <span className="h-[3px] w-[3px] rounded-full bg-line" />}
                   </span>
-                  <span className="tnum text-[11px] text-muted">{h.precipChance != null && h.precipChance >= 20 ? `${h.precipChance}%` : " "}</span>
+                  <span className="tnum text-micro text-muted">{h.precipChance != null && h.precipChance >= 20 ? `${h.precipChance}%` : " "}</span>
                 </li>
               );
             })}
@@ -106,7 +106,7 @@ export function Wetter({ weather, error, now = new Date(), bare }: { weather: We
           const a = ((d.tMin - lo) / span) * 100, b = ((d.tMax - lo) / span) * 100;
           const zero = lo < 0 && hi > 0 ? ((0 - lo) / span) * 100 : null;
           return (
-            <li key={d.date} className="grid grid-cols-[5.5rem_1.75rem_2.25rem_minmax(0,1fr)_2.25rem_4.5rem] items-center gap-2 border-b border-line py-2 text-[14.5px]">
+            <li key={d.date} className="grid grid-cols-[5.5rem_1.75rem_2.25rem_minmax(0,1fr)_2.25rem_4.5rem] items-center gap-2 border-b border-line py-2 text-body">
               <span className={cx("truncate", i === 0 && "font-semibold")}>{dayName(d.date, i)}</span>
               <SkyGlyph sky={d.sky} size={22} />
               <span className="tnum text-right text-muted">{Math.round(d.tMin)}°</span>
@@ -116,14 +116,14 @@ export function Wetter({ weather, error, now = new Date(), bare }: { weather: We
                 <span className={cx("ar-grow-x absolute inset-y-0 rounded-full", d.tMin <= 0 ? "bg-control" : "bg-primary")} style={{ left: `${a}%`, width: `${Math.max(3, b - a)}%`, animationDelay: `${140 + i * 55}ms` }} />
               </span>
               <span className="tnum font-semibold">{Math.round(d.tMax)}°</span>
-              <span className="tnum truncate text-right text-[12.5px] text-muted">
+              <span className="tnum truncate text-right text-meta text-muted">
                 {d.snowCm >= 0.5 ? `${Math.round(d.snowCm)} cm` : d.precipMm >= 0.2 ? `${d.precipMm.toFixed(d.precipMm < 10 ? 1 : 0)} mm` : skyLabel[d.sky] === "Sonnig" ? "trocken" : "–"}
               </span>
             </li>
           );
         })}
       </ul>
-      <p className="mt-2 text-[11.5px] text-muted">{WEATHER_ATTRIBUTION}</p>
+      <p className="mt-2 text-micro text-muted">{WEATHER_ATTRIBUTION}</p>
     </section>
   );
 }

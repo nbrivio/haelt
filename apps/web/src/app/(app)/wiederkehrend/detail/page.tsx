@@ -60,8 +60,8 @@ function Detail() {
   if (edit) {
     return (
       <>
-        <button type="button" onClick={() => setEdit(false)} className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] text-muted hover:text-ink"><Icon name="arrow-left" size={16} />{plan.name}</button>
-        <h1 className="mb-6 font-display text-[29px] tracking-[-0.02em]">Ändern</h1>
+        <button type="button" onClick={() => setEdit(false)} className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-body text-muted hover:text-ink"><Icon name="arrow-left" size={16} />{plan.name}</button>
+        <h1 className="mb-6 font-display text-h2 tracking-[-0.02em]">Ändern</h1>
         <RecurringForm plan={plan} locations={locations.filter((l) => !l.archivedAt || l.id === plan.locationId)} assets={assets} members={members} saveLabel="Speichern" onCancel={() => setEdit(false)}
           onSave={async (draft) => {
             const res = await repo.updateControlPlan(plan.id, plan.version, draft, plan.active, me);
@@ -77,34 +77,34 @@ function Detail() {
     <div className="max-w-3xl">
       <BackLink href="/wiederkehrend">Wiederkehrend</BackLink>
       <header className="mb-6 mt-1">
-        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
+        <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
           <Code>{locationCode(plan.locationId, locations)}</Code>{locationPath(plan.locationId, locations)}
           <span className="inline-flex items-center gap-1"><Icon name={plan.items.length ? kindIcon[plan.kind] : "repeat"} size={16} />{plan.items.length ? `Kontrolle · ${plan.items.length} Punkte` : "Arbeit"}</span>
         </p>
-        <h1 className="font-display text-[34px] font-normal leading-[1.05] tracking-[-0.03em] md:text-[42px]">{plan.name}</h1>
+        <h1 className="font-display text-h1 font-normal leading-[1.05] tracking-[-0.03em] md:text-hero">{plan.name}</h1>
       </header>
 
       {msg?.done ? (
         <div key={plan.version} role="status" className="mb-6 flex items-center gap-4">
           <Erfolg size={48} tone="primary" />
           <p className="ar-in min-w-0" style={{ animationDelay: "200ms" }}>
-            <span className="block font-display text-[22px] leading-tight tracking-[-0.02em]">Erledigt</span>
-            <span className="block text-[13.5px] text-muted">Nächster Termin {fmtDateTime(plan.nextDueAt)}.</span>
+            <span className="block font-display text-title leading-tight tracking-[-0.02em]">Erledigt</span>
+            <span className="block text-small text-muted">Nächster Termin {fmtDateTime(plan.nextDueAt)}.</span>
           </p>
         </div>
       ) : msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
-      <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[14.5px] sm:grid-cols-4">
-        <div><dt className="text-[13.5px] text-muted">Nächstes Mal</dt><dd className={cx("tnum mt-0.5 flex items-center gap-2 font-semibold")}>{late && <span className="h-2 w-2 rounded-full bg-late" aria-hidden />}{!plan.active ? "beendet" : paused ? `ausgesetzt bis ${fmtDate(plan.pausedUntil!)}` : late ? `seit ${fmtWhen(plan.nextDueAt)}` : fmtWhen(plan.nextDueAt)}</dd></div>
-        <div><dt className="text-[13.5px] text-muted">Wie oft</dt><dd className="mt-0.5 font-semibold">{scheduleLabel(plan.schedule, plan.intervalDays)}</dd></div>
-        <div><dt className="text-[13.5px] text-muted">Aufwand</dt><dd className="mt-0.5 font-semibold">{plan.estimateMinutes ? `≈ ${minutesLabel(plan.estimateMinutes)}` : "–"}</dd></div>
-        <div><dt className="text-[13.5px] text-muted">Wer</dt><dd className="mt-0.5 font-semibold">{plan.ownerId ? members.find((m) => m.id === plan.ownerId)?.displayName ?? "–" : "Team"}</dd></div>
-        {asset && <div className="col-span-2"><dt className="text-[13.5px] text-muted">Objekt</dt><dd className="mt-0.5 font-semibold"><Link href={`/inventar/objekt?id=${asset.id}`} className="underline underline-offset-4">{asset.name}</Link></dd></div>}
+      <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-body sm:grid-cols-4">
+        <div><dt className="text-small text-muted">Nächstes Mal</dt><dd className={cx("tnum mt-0.5 flex items-center gap-2 font-semibold")}>{late && <span className="h-2 w-2 rounded-full bg-late" aria-hidden />}{!plan.active ? "beendet" : paused ? `ausgesetzt bis ${fmtDate(plan.pausedUntil!)}` : late ? `seit ${fmtWhen(plan.nextDueAt)}` : fmtWhen(plan.nextDueAt)}</dd></div>
+        <div><dt className="text-small text-muted">Wie oft</dt><dd className="mt-0.5 font-semibold">{scheduleLabel(plan.schedule, plan.intervalDays)}</dd></div>
+        <div><dt className="text-small text-muted">Aufwand</dt><dd className="mt-0.5 font-semibold">{plan.estimateMinutes ? `≈ ${minutesLabel(plan.estimateMinutes)}` : "–"}</dd></div>
+        <div><dt className="text-small text-muted">Wer</dt><dd className="mt-0.5 font-semibold">{plan.ownerId ? members.find((m) => m.id === plan.ownerId)?.displayName ?? "–" : "Team"}</dd></div>
+        {asset && <div className="col-span-2"><dt className="text-small text-muted">Objekt</dt><dd className="mt-0.5 font-semibold"><Link href={`/inventar/objekt?id=${asset.id}`} className="underline underline-offset-4">{asset.name}</Link></dd></div>}
       </dl>
 
       {plan.active && canRun && (
         plan.items.length ? (
-          <div className="mb-8"><LinkButton href={`/kontrollen/durchfuehren?id=${plan.id}`} variant="primary" className="min-h-14 px-7 text-[16px]"><Icon name="checklist" size={20} />Checkliste öffnen</LinkButton></div>
+          <div className="mb-8"><LinkButton href={`/kontrollen/durchfuehren?id=${plan.id}`} variant="primary" className="min-h-14 px-7 text-lead"><Icon name="checklist" size={20} />Checkliste öffnen</LinkButton></div>
         ) : (
           <section aria-label="Erledigen" className="mb-8 rounded-lg bg-surface p-4 md:p-5">
             <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_150px]">
@@ -128,15 +128,15 @@ function Detail() {
               <Button variant="secondary" disabled={busy} onClick={() => void pause(null)}>Fortsetzen</Button>
             ) : (
               <details className="relative">
-                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border border-control bg-surface px-5 text-[14.5px] font-semibold hover:bg-selected">Aussetzen</summary>
-                <div className="absolute left-0 z-10 mt-2 w-72 rounded-lg border border-line bg-canvas p-3 shadow-lg">
-                  <p className="mb-2 text-[13.5px] text-muted">Ferien, Umbau, Schliessung. Termine bis dahin fallen weg.</p>
+                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border border-control bg-surface px-5 text-body font-semibold hover:bg-selected">Aussetzen</summary>
+                <div className="absolute left-0 z-10 mt-2 w-72 rounded-lg border border-line bg-canvas p-3">
+                  <p className="mb-2 text-small text-muted">Ferien, Umbau, Schliessung. Termine bis dahin fallen weg.</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {PAUSE.map(([d, l]) => <Button key={d} variant="secondary" className="min-h-10 px-3.5 text-[13.5px]" onClick={() => void pause(inDays(d))}>{l}</Button>)}
+                    {PAUSE.map(([d, l]) => <Button key={d} variant="secondary" className="min-h-10 px-3.5 text-small" onClick={() => void pause(inDays(d))}>{l}</Button>)}
                   </div>
                   <div className="mt-3 flex gap-2">
                     <DateBox ariaLabel="Ausgesetzt bis" className="!mb-0 min-w-0 flex-1" value={pauseDate} onChange={setPauseDate} min={new Date().toLocaleDateString("sv-SE")} />
-                    <Button variant="primary" disabled={!pauseDate} className="min-h-12 px-4 text-[13.5px]" onClick={() => void pause(new Date(`${pauseDate}T00:00`))}>Bis dann</Button>
+                    <Button variant="primary" disabled={!pauseDate} className="min-h-12 px-4 text-small" onClick={() => void pause(new Date(`${pauseDate}T00:00`))}>Bis dann</Button>
                   </div>
                 </div>
               </details>
@@ -152,7 +152,7 @@ function Detail() {
         <Section title="Punkte" aside={`${plan.items.length}`}>
           <ol className={listCls}>
             {plan.items.map((it, n) => (
-              <li key={it.id} className="flex gap-3 px-3 py-2.5 text-[14.5px]">
+              <li key={it.id} className="flex gap-3 px-3 py-2.5 text-body">
                 <span className="tnum w-6 shrink-0 text-muted">{n + 1}</span>
                 <span className="min-w-0 flex-1">{it.text}{it.type === "number" ? <span className="text-muted"> · Zahl{it.unit ? ` in ${it.unit}` : ""}</span> : null}</span>
                 {it.critical && <Icon name="alert" size={16} label="Sicherheit" className="mt-0.5 text-danger" />}
@@ -163,7 +163,7 @@ function Detail() {
       )}
 
       <Section title="Verlauf" aside={runs.length ? `${runs.length}` : undefined}>
-        {runs.length === 0 ? <p className="px-3 text-[14.5px] text-muted">Noch nie erledigt.</p> : (
+        {runs.length === 0 ? <p className="px-3 text-body text-muted">Noch nie erledigt.</p> : (
           <ul className={listCls}>
             {runs.slice(0, 20).map((r) => {
               const defects = r.results.filter((x) => x.result === "defect").length;
@@ -173,10 +173,10 @@ function Detail() {
                   <Icon name={defects ? "alert" : "check"} size={20} className={cx("mt-0.5", defects ? "text-warning" : "text-success")} />
                   <span className="min-w-0 flex-1">
                     <span className="tnum block font-semibold">{fmtDateTime(r.finishedAt)}</span>
-                    <span className="block text-[13.5px] text-muted">
+                    <span className="block text-small text-muted">
                       {[members.find((m) => m.id === r.actorId)?.displayName, r.minutes ? minutesLabel(r.minutes) : null, defects ? `${defects} ${defects === 1 ? "Mangel" : "Mängel"}` : null, open ? `${open} nicht geprüft` : null].filter(Boolean).join(" · ")}
                     </span>
-                    {r.note && <span className="mt-1 block text-[14.5px]">{r.note}</span>}
+                    {r.note && <span className="mt-1 block text-body">{r.note}</span>}
                   </span>
                 </li>
               );

@@ -44,7 +44,7 @@ export function AddressSearch({ value, onSelect }: { value: AddressHit | null; o
 
   return (
     <div className="relative">
-      <label htmlFor={`${listId}-in`} className="mb-1.5 block text-[13.5px] font-medium">Adresse des Areals</label>
+      <label htmlFor={`${listId}-in`} className="mb-1.5 block text-small font-medium">Adresse des Areals</label>
       <div className="relative">
         <Icon name="search" size={20} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
@@ -71,21 +71,21 @@ export function AddressSearch({ value, onSelect }: { value: AddressHit | null; o
             )}
         </span>
       </div>
-      <p id={`${listId}-hint`} className="mt-1.5 text-[12.5px] text-muted">
+      <p id={`${listId}-hint`} className="mt-1.5 text-meta text-muted">
         {error ? <span role="alert" className="font-semibold text-danger">{error}</span> : "Vorschläge aus dem amtlichen Gebäudeadressverzeichnis."}
       </p>
       {showList && (
         <ul id={listId} role="listbox" aria-label="Adressvorschläge"
-          className="absolute inset-x-0 top-[82px] z-30 max-h-80 overflow-auto rounded-md border border-control bg-surface py-1 shadow-[0_8px_24px_rgb(22_27_25/0.12)]">
-          {hits.length === 0 && !busy && <li className="px-4 py-3 text-[13.5px] text-muted">Keine Adresse gefunden. Mit Ort oder PLZ ergänzen.</li>}
+          className="absolute inset-x-0 top-[82px] z-30 max-h-80 overflow-auto rounded-md border border-control bg-surface py-1">
+          {hits.length === 0 && !busy && <li className="px-4 py-3 text-small text-muted">Keine Adresse gefunden. Mit Ort oder PLZ ergänzen.</li>}
           {hits.map((h, i) => (
             <li key={h.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
               onMouseDown={(e) => { e.preventDefault(); pick(h); }} onMouseEnter={() => setActive(i)}
               className={`flex min-h-12 cursor-pointer items-center gap-3 px-4 py-2 ${i === active ? "bg-selected" : ""}`}>
               <Icon name="pin" size={20} className="text-muted" />
               <span className="min-w-0">
-                <span className="block truncate text-[14.5px] font-semibold">{h.street}</span>
-                <span className="block truncate text-[12.5px] text-muted">{h.place}</span>
+                <span className="block truncate text-body font-semibold">{h.street}</span>
+                <span className="block truncate text-meta text-muted">{h.place}</span>
               </span>
             </li>
           ))}

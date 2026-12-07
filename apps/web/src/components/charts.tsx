@@ -46,7 +46,7 @@ export function TrendBars({ values, labels, what }: { values: number[]; labels: 
             className={cx("w-[5px]", v ? "ar-grow-y rounded-[1.5px]" : "ar-dot mx-px !w-[3px] rounded-full", i === last ? "bg-primary" : "bg-control/55")} />
         ))}
       </span>
-      {last > 0 && <span className="tnum font-mono text-[11px] leading-none text-muted" aria-hidden>{labels[last - 1]} {values[last - 1]}</span>}
+      {last > 0 && <span className="tnum font-mono text-micro leading-none text-muted" aria-hidden>{labels[last - 1]} {values[last - 1]}</span>}
     </span>
   );
 }
@@ -98,14 +98,14 @@ export function Verlauf({ days, before, beforeLabel, monthShort, summary }: { da
   const band = (
     <>
       <span aria-hidden className="pointer-events-none absolute inset-0 flex">{days.map((x) => <span key={x.day} className={cx("flex-1", x.weekend && "bg-surface-2/45")} />)}</span>
-      <span aria-hidden className={cx("pointer-events-none absolute inset-y-0 left-0 bg-primary/[0.09] transition-[transform,opacity] duration-[140ms] ease-[var(--ar-easing)]", idx === null && "opacity-0")}
+      <span aria-hidden className={cx("pointer-events-none absolute inset-y-0 left-0 bg-primary/[0.09] transition-[transform,opacity] duration-120 ease-[var(--ar-easing)]", idx === null && "opacity-0")}
         style={{ width: `${100 / n}%`, transform: `translateX(${(idx ?? today ?? 0) * 100}%)` }} />
     </>
   );
   const lane = (label: string, h: string, children: ReactNode, note?: ReactNode) => (
     <div key={label} className="contents">
     <div className="flex flex-col gap-1 md:flex-row md:items-stretch md:gap-4">
-      <p className="flex items-baseline gap-2 text-[12.5px] font-medium text-muted md:w-24 md:shrink-0 md:flex-col md:justify-end md:gap-0 md:pb-1">{label}{note && <span className="tnum font-mono text-[11px] font-normal">{note}</span>}</p>
+      <p className="flex items-baseline gap-2 text-meta font-medium text-muted md:w-24 md:shrink-0 md:flex-col md:justify-end md:gap-0 md:pb-1">{label}{note && <span className="tnum font-mono text-micro font-normal">{note}</span>}</p>
       <div className={cx("relative min-w-0 flex-1 border-b border-line", h)}>{children}</div>
     </div>
     </div>
@@ -127,7 +127,7 @@ export function Verlauf({ days, before, beforeLabel, monthShort, summary }: { da
 
   return (
     <div>
-      <p className="tnum mb-4 min-h-[1.5em] text-[13.5px] text-muted" aria-live="polite"><span className={cx(d && "font-medium text-ink")}>{readout}</span></p>
+      <p className="tnum mb-4 min-h-[1.5em] text-small text-muted" aria-live="polite"><span className={cx(d && "font-medium text-ink")}>{readout}</span></p>
       <div role="group" tabIndex={0} aria-label="Verlauf Tag für Tag. Mit den Pfeiltasten von Tag zu Tag."
         className="flex touch-pan-y select-none flex-col gap-3 rounded-sm outline-offset-8"
         onPointerMove={at} onPointerDown={at} onPointerLeave={(e) => { if (e.pointerType === "mouse") setIdx(null); }} onBlur={() => setIdx(null)} onKeyDown={key}>
@@ -168,13 +168,13 @@ export function Verlauf({ days, before, beforeLabel, monthShort, summary }: { da
           <span className="hidden md:block md:w-24 md:shrink-0" />
           <div className="relative h-5 min-w-0 flex-1">
             {days.filter((x) => x.day === 1 || x.day % 5 === 0).filter((x) => today === null || Math.abs(x.day - 1 - today) > 1).map((x) => (
-              <span key={x.day} className="tnum absolute top-0 -translate-x-1/2 font-mono text-[11px] text-muted" style={{ left: `${((x.day - 0.5) / n) * 100}%` }}>{x.day}</span>
+              <span key={x.day} className="tnum absolute top-0 -translate-x-1/2 font-mono text-micro text-muted" style={{ left: `${((x.day - 0.5) / n) * 100}%` }}>{x.day}</span>
             ))}
-            {today !== null && <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-medium text-ink" style={{ left: `${((today + 0.5) / n) * 100}%` }}>heute</span>}
+            {today !== null && <span className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-mono text-micro font-medium text-ink" style={{ left: `${((today + 0.5) / n) * 100}%` }}>heute</span>}
           </div>
         </div>
       </div>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-muted">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-meta text-muted">
         <Key><span className="h-[7px] w-[7px] rounded-full border-[1.5px] border-primary" />neu</Key>
         <Key><span className="h-[7px] w-[7px] rounded-full bg-primary" />erledigt</Key>
         {anyOverdue && <Key><span className="w-4 border-t-2 border-dotted border-late" />davon überfällig</Key>}
@@ -204,7 +204,7 @@ export function Anteile({ parts }: { parts: { key: string; label: string; count:
       <span className="ar-grow-x flex h-1.5 gap-[2px] overflow-hidden rounded-full" aria-hidden>
         {parts.map((p) => <span key={p.key} className={cx("h-full first:rounded-l-full last:rounded-r-full", p.cls)} style={{ flexGrow: p.count }} />)}
       </span>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-muted">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted">
         {parts.map((p) => <li key={p.key} className="inline-flex items-center gap-1.5"><span className={cx("h-[7px] w-[7px] rounded-full", p.cls)} aria-hidden />{p.label} <span className="tnum font-semibold text-ink">{p.count}</span></li>)}
       </ul>
     </div>

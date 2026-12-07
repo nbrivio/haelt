@@ -47,15 +47,15 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={96} height={27} />
           <span className="h-6 w-px bg-stage-line" aria-hidden />
-          <span className="truncate text-[14.5px] text-stage-muted">{org.name}</span>
-          {org.isDemo && <span className="shrink-0 rounded-sm border border-stage-line px-1.5 py-0.5 text-[11px] font-medium text-stage-muted">Demo</span>}
+          <span className="truncate text-body text-stage-muted">{org.name}</span>
+          {org.isDemo && <span className="shrink-0 rounded-sm border border-stage-line px-1.5 py-0.5 text-micro font-medium text-stage-muted">Demo</span>}
           {onCancel && (
             <button type="button" onClick={onCancel} aria-label="Schliessen, weiter wie bisher" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stage-line hover:bg-stage-2">
               <Icon name="close" size={20} />
             </button>
           )}
         </div>
-        <h1 id="who-title" className="font-display text-[38px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Wer <span className="font-light italic text-stage-dim">arbeitet?</span></h1>
+        <h1 id="who-title" className="font-display text-h1 font-normal leading-none tracking-[-0.035em] md:text-hero">Wer <span className="font-light italic text-stage-dim">arbeitet?</span></h1>
 
         <ul className="mt-6 grid gap-2.5">
           {ordered.map((m, i) => {
@@ -64,12 +64,12 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
             return (
               <li key={m.id}>
                 <button ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(m.id)}
-                  className={cx("flex min-h-[76px] w-full items-center gap-4 rounded-lg border px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-stage-2 active:bg-stage-2",
+                  className={cx("flex min-h-[76px] w-full items-center gap-4 rounded-lg border px-4 py-3 text-left transition-colors duration-120 hover:bg-stage-2 active:bg-stage-2",
                     last ? "border-lime" : "border-stage-line")}>
-                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", last ? "bg-lime text-on-lime" : "bg-stage-2")}>{initials(m.displayName)}</span>
+                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-body font-semibold", last ? "bg-lime text-on-lime" : "bg-stage-2")}>{initials(m.displayName)}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[18px] font-semibold leading-tight">{m.displayName}</span>
-                    <span className="block truncate text-[13.5px] text-stage-muted">{roleLabel[m.role]}{n > 0 ? ` · ${n} offen` : ""}{last ? " · zuletzt hier" : ""}</span>
+                    <span className="block truncate text-title font-semibold leading-tight">{m.displayName}</span>
+                    <span className="block truncate text-small text-stage-muted">{roleLabel[m.role]}{n > 0 ? ` · ${n} offen` : ""}{last ? " · zuletzt hier" : ""}</span>
                   </span>
                   <Icon name="arrow-right" size={22} className="shrink-0 text-stage-muted" />
                 </button>
@@ -78,7 +78,7 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
           })}
         </ul>
 
-        <p className="mt-6 flex gap-2 text-[13.5px] text-stage-muted">
+        <p className="mt-6 flex gap-2 text-small text-stage-muted">
           <Icon name="users" size={20} className="shrink-0" />
           <span>Gerät: {SHARE_MODES.find((m) => m.id === mode)?.label}. {hint}</span>
         </p>

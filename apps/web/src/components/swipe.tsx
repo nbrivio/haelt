@@ -75,11 +75,11 @@ export function SwipeRow({ children, onDelete, label = "Löschen", className }: 
     <div ref={row} className={cx("relative overflow-hidden", className)}
       onKeyDown={(e) => { if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); setX(-OPEN); } if (e.key === "Escape") close(); }}>
       <button type="button" tabIndex={open ? 0 : -1} aria-hidden={!open} onClick={fire}
-        className="absolute inset-y-0 right-0 flex items-center justify-end bg-danger pr-5 text-[13.5px] font-semibold text-white"
+        className="absolute inset-y-0 right-0 flex items-center justify-end bg-danger pr-5 text-small font-semibold text-white"
         style={{ width: Math.max(OPEN, -x) }}>
-        <span className={cx("flex flex-col items-center gap-1 transition-transform duration-[160ms]", far && "-translate-x-2 scale-110")}><Icon name="trash" size={20} />{label}</span>
+        <span className={cx("flex flex-col items-center gap-1 transition-transform duration-120", far && "-translate-x-2 scale-110")}><Icon name="trash" size={20} />{label}</span>
       </button>
-      <div className={cx("relative touch-pan-y", !drag && "transition-transform duration-[260ms] ease-[var(--ar-easing)]")}
+      <div className={cx("relative touch-pan-y", !drag && "transition-transform duration-320 ease-[var(--ar-easing)]")}
         style={{ transform: `translateX(${x}px)` }}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
         onClickCapture={(e) => { if (dragged.current || open) { e.preventDefault(); e.stopPropagation(); if (open && !dragged.current) close(); } }}>

@@ -13,8 +13,8 @@ const errors: Record<SignInError, string> = {
 };
 
 /** Feld als feine Linie, Beschriftung darüber. */
-const field = "block w-full border-0 border-b border-line bg-transparent px-0 pb-3 pt-1 text-[17px] text-ink placeholder:text-muted/60 transition-colors duration-[120ms] focus:border-ink focus:outline-none focus-visible:outline-none";
-const label = "block text-[13.5px] font-medium text-muted";
+const field = "block w-full border-0 border-b border-line bg-transparent px-0 pb-3 pt-1 text-lead text-ink placeholder:text-muted/60 transition-colors duration-120 focus:border-ink focus:outline-none focus-visible:outline-none";
+const label = "block text-small font-medium text-muted";
 
 /** Anmeldung pro Person mit E-Mail und Passwort (ADR 0019). Konten legt die Leitung an; es gibt keine Selbstregistrierung. */
 function Form() {
@@ -51,13 +51,13 @@ function Form() {
         <span className={label}>Passwort</span>
         <input className={field} name="passwort" type="password" autoComplete="current-password" required />
       </label>
-      {error && <p role="alert" className="-mt-3 text-[14.5px] font-semibold text-hazard">{errors[error]}</p>}
+      {error && <p role="alert" className="-mt-3 text-body font-semibold text-hazard">{errors[error]}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-stage px-7 text-[16px] font-semibold text-stage-text transition-[background-color,transform] duration-[120ms] hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-on-lime dark:hover:bg-lime-hover">
+        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-stage px-7 text-lead font-semibold text-stage-text transition-[background-color,transform] duration-120 hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-on-lime dark:hover:bg-lime-hover">
           {busy ? "Einen Moment" : <>Anmelden<Icon name="arrow-right" size={20} /></>}
         </button>
       </div>
-      <p className="flex items-start gap-2 text-[13.5px] leading-snug text-muted">
+      <p className="flex items-start gap-2 text-small leading-snug text-muted">
         <span aria-hidden className="font-mono">↳</span>
         <span>Kein Konto? Die Leitung deines Teams richtet es ein.</span>
       </p>
@@ -72,9 +72,9 @@ export default function LoginPage() {
   return (
     <main className="min-h-dvh bg-canvas text-ink lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-4 lg:p-4">
       {/* Bild: auf dem Handy oben als Band, ab Desktop rechts als grosse Fläche */}
-      <section aria-label="Areal" className="relative order-2 h-[36dvh] min-h-64 overflow-hidden bg-stage lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:rounded-[20px]">
+      <section aria-label="Areal" className="relative order-2 h-[36dvh] min-h-64 overflow-hidden bg-stage lg:h-auto lg:min-h-[calc(100dvh-2rem)] lg:rounded-lg">
         <ArealPunkte className="absolute inset-0 h-full w-full" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden items-end justify-between gap-4 bg-gradient-to-t from-stage from-30% to-transparent p-8 pt-24 font-mono text-[12px] uppercase tracking-[0.08em] text-stage-muted lg:flex">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden items-end justify-between gap-4 bg-gradient-to-t from-stage from-30% to-transparent p-8 pt-24 font-mono text-micro uppercase tracking-[0.08em] text-stage-muted lg:flex">
           <span>47.5002 N · 9.3972 E</span>
           <span>Demo-Areal, schematisch</span>
         </div>
@@ -89,13 +89,13 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-10 px-6 lg:my-auto lg:px-12">
-          <p className="flex items-center gap-2 font-mono text-[12.5px] text-muted"><span aria-hidden className="h-2 w-2 bg-stage dark:bg-lime" />Zugang</p>
-          <h1 className="mt-4 font-display text-[42px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[62px]">Anmelden</h1>
-          <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
+          <p className="flex items-center gap-2 font-mono text-meta text-muted"><span aria-hidden className="h-2 w-2 bg-stage dark:bg-lime" />Zugang</p>
+          <h1 className="mt-4 font-display text-hero font-normal leading-[0.95] tracking-[-0.035em] lg:text-giant">Anmelden</h1>
+          <p className="mt-5 max-w-sm text-lead leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
           <Suspense fallback={null}><Form /></Suspense>
         </div>
 
-        <div className={`mt-12 hidden border-t px-6 pt-6 font-mono text-[12px] text-muted lg:block lg:px-12 ${dash}`}>a-real.ryse-solutions.ch</div>
+        <div className={`mt-12 hidden border-t px-6 pt-6 font-mono text-micro text-muted lg:block lg:px-12 ${dash}`}>a-real.ryse-solutions.ch</div>
       </div>
     </main>
   );

@@ -53,7 +53,7 @@ function Anlaesse() {
           : <Empty art="kaffee" title="Nichts geplant">Vermietungen, Elternabende und Turniere erscheinen hier und auf «Start».</Empty>
       ) : days.map((d) => (
         <section key={d} className="mb-6">
-          <h2 data-flip={`d-${d}`} className="px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">{dayLabel(d)}</h2>
+          <h2 data-flip={`d-${d}`} className="px-3 pb-1.5 text-small font-semibold uppercase tracking-[0.08em] text-muted">{dayLabel(d)}</h2>
           <ul className="border-t border-line">
             {list.filter((e) => dayKey(e.startsAt) === d).map((e, i) => (
               <li key={e.id} data-flip={e.id} className="ar-in border-b border-line" style={{ animationDelay: `${Math.min(i, 12) * 18}ms` }}>
@@ -67,7 +67,7 @@ function Anlaesse() {
           </ul>
         </section>
       ))}
-      <button type="button" data-flip="umschalten" onClick={() => setPast(!past)} className="mx-1 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-selected active:scale-95">
+      <button type="button" data-flip="umschalten" onClick={() => setPast(!past)} className="mx-1 min-h-11 rounded-full border border-control px-5 text-small font-semibold transition-[background-color,transform] duration-120 hover:bg-selected active:scale-95">
         {past ? "Kommende zeigen" : "Vergangene zeigen"}
       </button>
       </div>

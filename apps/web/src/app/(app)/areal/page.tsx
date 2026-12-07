@@ -80,7 +80,7 @@ function Areal() {
 
   return (
     <>
-      <ArealKopf current="orte" title="Areal" eyebrow={roots.length === 1 ? <>{roots[0]!.name} · <span className="font-mono text-[12.5px]">{roots[0]!.code}</span></> : undefined}
+      <ArealKopf current="orte" title="Areal" eyebrow={roots.length === 1 ? <>{roots[0]!.name} · <span className="font-mono text-meta">{roots[0]!.code}</span></> : undefined}
         actions={<>
           {mayConfigure && !roots.length && <Action icon="plus" tone="lime" label="Areal einrichten" href="/areal/einrichten" />}
           {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="stage" label="Orte bearbeiten" href="/areal/verwalten" />}
@@ -105,30 +105,30 @@ function Areal() {
       ) : <>
       {roots.map((site) => (
         <section key={site.id} className="mb-10" aria-label={site.name}>
-          {roots.length > 1 && <h2 className="mb-3 text-[20px] font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-[13.5px] font-normal text-muted">{site.code}</span></h2>}
+          {roots.length > 1 && <h2 className="mb-3 text-title font-semibold tracking-[-0.015em]">{site.name} <span className="font-mono text-small font-normal text-muted">{site.code}</span></h2>}
           <ul className="grid items-start gap-4 lg:grid-cols-2">
             {kids(site.id).map((b) => {
               const s0 = stat(b);
               const detail = detailOf(b);
               const inner = rooms(b.id);
               return (
-                <li key={b.id} id={`ort-${b.id}`} className={cx("scroll-mt-24 overflow-hidden rounded-lg border bg-surface transition-[border-color,box-shadow] duration-[200ms] ease-[var(--ar-easing)]", b.id === selectedId || r_in(b.id) ? "border-primary shadow-[0_0_0_1px_var(--ar-ui-primary)]" : "border-line shadow-[0_0_0_0_var(--ar-ui-primary)]")}>
+                <li key={b.id} id={`ort-${b.id}`} className={cx("scroll-mt-24 overflow-hidden rounded-lg border bg-surface transition-[border-color,box-shadow] duration-200 ease-[var(--ar-easing)]", b.id === selectedId || r_in(b.id) ? "border-primary shadow-[0_0_0_1px_var(--ar-ui-primary)]" : "border-line shadow-[0_0_0_0_var(--ar-ui-primary)]")}>
                   <div className="flex items-start gap-3 py-4 pl-4 pr-2">
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-stage text-lime"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-mono text-[12.5px] text-muted">{b.code}</p>
-                      <h3 className="hyphens-auto break-words text-[18px] font-semibold leading-tight tracking-[-0.01em]" lang="de">{b.name}</h3>
-                      {aka(b) && <p className="mt-0.5 truncate text-[13.5px] font-medium">{aka(b)}</p>}
-                      {detail && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{detail}</p>}
+                      <p className="font-mono text-meta text-muted">{b.code}</p>
+                      <h3 className="hyphens-auto break-words text-title font-semibold leading-tight tracking-[-0.01em]" lang="de">{b.name}</h3>
+                      {aka(b) && <p className="mt-0.5 truncate text-small font-medium">{aka(b)}</p>}
+                      {detail && <p className="mt-0.5 line-clamp-2 text-meta text-muted">{detail}</p>}
                     </div>
                     {editBtn(b)}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
                     {s0.o > 0
-                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className="group tnum inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 pl-4 pr-3 text-[13.5px] font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-primary hover:text-on-primary active:scale-95">{s0.late > 0 && <LateDot />}{s0.o} offen{s0.late ? ` · ${s0.late} überfällig` : ""}<Icon name="chevron-right" size={16} className="transition-transform duration-120 group-hover:translate-x-0.5" /></Link>
-                      : <span className="tnum inline-flex min-h-11 items-center px-2 text-[13.5px] text-muted">nichts offen</span>}
-                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[13.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-selected active:scale-95"><Mark size={20} />Im Plan zeigen</button>
-                    <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
+                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className="group tnum inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 pl-4 pr-3 text-small font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-primary hover:text-on-primary active:scale-95">{s0.late > 0 && <LateDot />}{s0.o} offen{s0.late ? ` · ${s0.late} überfällig` : ""}<Icon name="chevron-right" size={16} className="transition-transform duration-120 group-hover:translate-x-0.5" /></Link>
+                      : <span className="tnum inline-flex min-h-11 items-center px-2 text-small text-muted">nichts offen</span>}
+                    <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-small font-semibold transition-[background-color,transform] duration-120 hover:bg-selected active:scale-95"><Mark size={20} />Im Plan zeigen</button>
+                    <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-small"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
                   </div>
                   {inner.length > 0 && (
                     <ul className="border-t border-line">
@@ -136,14 +136,14 @@ function Areal() {
                         const sr = stat(r);
                         return (
                           <li key={r.id} className={cx("flex items-center border-b border-line pr-1 last:border-b-0", r.id === ort && picked === undefined && "bg-selected")}>
-                            <Link href={`/inventar?ort=${r.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 transition-colors duration-[120ms] hover:bg-selected">
-                              <span className="w-16 shrink-0 font-mono text-[12px] text-muted">{r.code}</span>
+                            <Link href={`/inventar?ort=${r.id}`} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2 pl-4 pr-2 transition-colors duration-120 hover:bg-selected">
+                              <span className="w-16 shrink-0 font-mono text-micro text-muted">{r.code}</span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate font-medium">{r.name}</span>
-                                {aka(r) && <span className="block truncate text-[12.5px] text-muted">{aka(r)}</span>}
+                                {aka(r) && <span className="block truncate text-meta text-muted">{aka(r)}</span>}
                               </span>
                             </Link>
-                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className={cx("tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors duration-[120ms] hover:bg-selected", "text-ink")}>{sr.late > 0 && <LateDot />}{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
+                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className={cx("tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 gap-1.5 rounded-full px-2.5 text-small font-semibold transition-colors duration-120 hover:bg-selected", "text-ink")}>{sr.late > 0 && <LateDot />}{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
                             {editBtn(r)}
                           </li>
                         );

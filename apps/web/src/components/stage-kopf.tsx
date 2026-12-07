@@ -12,15 +12,15 @@ export function StageKopf({ title, eyebrow, actions, tabs, meta, after, children
   return (
     <section className="bg-stage pt-3 text-stage-text">
       <div className="mx-auto max-w-6xl px-4 md:px-6 lg:px-8">
-        <p className="min-h-[1.45em] text-[13.5px] text-stage-dim">{eyebrow ?? " "}</p>
+        <p className="min-h-[1.45em] text-small text-stage-dim">{eyebrow ?? " "}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <h1 className="min-w-0 font-display text-[38px] font-normal leading-none tracking-[-0.035em] md:text-[48px]">{title}</h1>
+          <h1 className="min-w-0 font-display text-h1 font-normal leading-none tracking-[-0.035em] md:text-hero">{title}</h1>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
         {(tabs || meta) && (
           <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             {tabs}
-            {meta && <div className="tnum text-[14.5px] text-stage-muted">{meta}</div>}
+            {meta && <div className="tnum text-body text-stage-muted">{meta}</div>}
           </div>
         )}
         {after}

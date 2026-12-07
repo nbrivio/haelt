@@ -26,7 +26,7 @@ export default function SettingsPage() {
           <li key={i.href} className="ar-in" style={{ animationDelay: `${n * 30}ms` }}>
             <Link href={i.href} className="flex min-h-20 items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-primary">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-stage text-lime"><Icon name={i.icon} size={20} /></span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{i.title}</span><span className="block text-[13.5px] text-muted">{i.text}</span></span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">{i.title}</span><span className="block text-small text-muted">{i.text}</span></span>
               <Icon name="chevron-right" size={20} className="shrink-0 text-muted" />
             </Link>
           </li>

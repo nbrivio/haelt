@@ -70,7 +70,7 @@ function Druck() {
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
-      <article className={`print-area mx-auto ${wide ? "max-w-[297mm]" : "max-w-[210mm]"} bg-white px-[12mm] py-[12mm] text-print-ink shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none`}>
+      <article className={`print-area mx-auto ${wide ? "max-w-[297mm]" : "max-w-[210mm]"} bg-white px-[12mm] py-[12mm] text-print-ink border border-print-ink/10 print:border-0 print:max-w-none print:p-0 print:shadow-none`}>
         <header className="mb-5 flex items-end justify-between gap-6 border-b-2 border-print-ink pb-4">
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em]">{org.name}</p>

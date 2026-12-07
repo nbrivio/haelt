@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AreaEventDraft, type AreaEvent, type Location } from "@a-real/domain";
 import { useApp } from "@/lib/app";
 import { Sheet } from "@/components/sheet";
-import { Button, cx, Field, Icon, inputCls, Segmented } from "@/components/ui";
+import { asideLink, Button, cx, Field, Icon, inputCls, Segmented } from "@/components/ui";
 import { DateBox, SelectBox, TimeBox } from "@/components/fields";
 
 /** Anlässe (ADR 0033): leichter Belegungsplan. Gemeinsame Teile für die Seite «Anlässe» und «Start». */
@@ -35,17 +35,17 @@ export function EventLine({ e, place, onOpen, dark = false }: { e: AreaEvent; pl
   const live = new Date(e.startsAt).getTime() <= now && now < new Date(e.endsAt).getTime();
   const body = (
     <>
-      <span className={cx("tnum w-[6.5rem] shrink-0 text-[13.5px] leading-tight", dark ? "text-stage-dim" : "text-muted")}>
+      <span className={cx("tnum w-[6.5rem] shrink-0 text-small leading-tight", dark ? "text-stage-dim" : "text-muted")}>
         {live && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-lime align-middle" aria-label="läuft" />}
         {hm(e.startsAt)}–{hm(e.endsAt)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{e.title}</span>
-        <span className={cx("block truncate text-[13.5px]", dark ? "text-stage-muted" : "text-muted")}>
-          {place && <><span className="font-mono text-[12.5px]">{place.code}</span> · {place.name}</>}{e.organizer ? ` · ${e.organizer}` : ""}
+        <span className={cx("block truncate text-small", dark ? "text-stage-muted" : "text-muted")}>
+          {place && <><span className="font-mono text-meta">{place.code}</span> · {place.name}</>}{e.organizer ? ` · ${e.organizer}` : ""}
         </span>
       </span>
-      <span className={cx("hidden shrink-0 rounded-full border px-2.5 py-0.5 text-[12px] font-semibold sm:inline", e.kind === "rental" ? "border-primary" : "border-line text-muted")}>{kindLabel[e.kind]}</span>
+      <span className={cx("hidden shrink-0 rounded-full border px-2.5 py-0.5 text-micro font-semibold sm:inline", e.kind === "rental" ? "border-primary" : "border-line text-muted")}>{kindLabel[e.kind]}</span>
     </>
   );
   const cls = "flex w-full min-w-0 items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-selected";
@@ -101,7 +101,7 @@ export function EventSheet({ event, locations, onClose, onDelete }: { event?: Ar
       </div>
       <Field label="Veranstalter (optional)"><input className={inputCls} value={organizer} onChange={(e) => setOrganizer(e.target.value)} placeholder="Verein, Klasse, Firma" maxLength={80} /></Field>
       <Field label="Notiz (optional)" error={error}><textarea className={cx(inputCls, "min-h-20")} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Bestuhlung, Schlüssel, Licht" maxLength={500} /></Field>
-      <p className="-mt-2 text-[12.5px] text-muted">Keine Telefonnummern oder Privatadressen: alle im Team sehen den Plan.</p>
+      <p className="-mt-2 text-meta text-muted">Keine Telefonnummern oder Privatadressen: alle im Team sehen den Plan.</p>
     </Sheet>
   );
 }
@@ -114,10 +114,10 @@ export function EventsPeek({ events, locations, canAdd }: { events: AreaEvent[];
   return (
     <section aria-labelledby="anlaesse-h" className="min-w-0">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="anlaesse-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Anlässe</h2>
+        <h2 id="anlaesse-h" className="text-small font-semibold uppercase tracking-[0.08em] text-muted">Anlässe</h2>
         <span className="flex items-center gap-1">
-          {canAdd && <Link href="/anlaesse?neu=1" className="inline-flex min-h-11 items-center gap-1 rounded-full px-3 text-[13.5px] font-semibold text-muted hover:bg-selected hover:text-ink"><Icon name="plus" size={16} />Erfassen</Link>}
-          <Link href="/anlaesse" className="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold hover:underline">Alle<Icon name="chevron-right" size={16} /></Link>
+          {canAdd && <Link href="/anlaesse?neu=1" className={asideLink}><Icon name="plus" size={16} />Erfassen</Link>}
+          <Link href="/anlaesse" className="inline-flex min-h-11 items-center gap-1 text-small font-semibold hover:underline">Alle<Icon name="chevron-right" size={16} /></Link>
         </span>
       </div>
       {soon.length ? (
@@ -125,13 +125,13 @@ export function EventsPeek({ events, locations, canAdd }: { events: AreaEvent[];
           {soon.map((e, i) => (
             <li key={e.id} className="ar-in border-b border-line" style={{ animationDelay: `${i * 24}ms` }}>
               <Link href={`/anlaesse?id=${e.id}`} className="block">
-                <span className="block px-3 pt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{dayLabel(dayKey(e.startsAt))}</span>
+                <span className="block px-3 pt-2 text-micro font-semibold uppercase tracking-[0.06em] text-muted">{dayLabel(dayKey(e.startsAt))}</span>
                 <EventLine e={e} place={locations.find((l) => l.id === e.locationId)} />
               </Link>
             </li>
           ))}
         </ul>
-      ) : <p className="mt-1 border-t border-line px-1 py-4 text-[14.5px] text-muted">Diese Woche ist nichts eingetragen.</p>}
+      ) : <p className="mt-1 border-t border-line px-1 py-4 text-body text-muted">Diese Woche ist nichts eingetragen.</p>}
     </section>
   );
 }

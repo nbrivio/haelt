@@ -8,7 +8,7 @@ import { LocationPicker } from "@/components/location-select";
 import { BackLink, Button, cx, Empty, Field, Icon, inputCls, Loading, Notice, PageHeader } from "@/components/ui";
 import { DateBox, TimeBox } from "@/components/fields";
 
-const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-small font-semibold transition-colors duration-120", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 type When = "none" | "today" | "tomorrow" | "week" | "at";
 
 /**
@@ -48,7 +48,7 @@ export default function NewOrderPage() {
       <form className="max-w-2xl" onSubmit={(e) => { e.preventDefault(); if (ready) void save(); }}>
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label="Was ist zu tun?">
-          <input className={cx(inputCls, "text-[16px]")} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Aula bestuhlen, 80 Plätze" autoFocus />
+          <input className={cx(inputCls, "text-lead")} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="z. B. Aula bestuhlen, 80 Plätze" autoFocus />
         </Field>
         <div className="-mt-3 mb-5 flex flex-wrap gap-1.5" aria-label="Vorschläge">
           {["Rasen mähen", "Abfall bereitstellen", "Aula bestuhlen", "Turnhalle für Verein öffnen", "Pflanzen giessen"].map((q) => (
@@ -57,7 +57,7 @@ export default function NewOrderPage() {
         </div>
         <LocationPicker locations={locations} value={locationId} onChange={setLocationId} label="Wo?" />
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[13.5px] font-medium">Wer?</legend>
+          <legend className="mb-1.5 text-small font-medium">Wer?</legend>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" aria-pressed={!ownerId} className={chip(!ownerId)} onClick={() => setOwnerId("")}>Noch offen</button>
             {members.filter((m) => m.active).map((m) => (
@@ -66,7 +66,7 @@ export default function NewOrderPage() {
           </div>
         </fieldset>
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-[13.5px] font-medium">Wann? <span className="font-normal text-muted">· Tage jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
+          <legend className="mb-1.5 text-small font-medium">Wann? <span className="font-normal text-muted">· Tage jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
           <div className="flex flex-wrap gap-1.5">
             {([["none", "Ohne Termin"], ["today", "Heute"], ["tomorrow", "Morgen"], ["week", "Bis Freitag"], ["at", "Datum und Zeit"]] as const).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={when === k} className={chip(when === k)} onClick={() => setWhen(k)}>{l}</button>
@@ -79,11 +79,11 @@ export default function NewOrderPage() {
             </div>
           )}
         </fieldset>
-        <p className="-mt-2 mb-5 text-[13.5px] text-muted">
+        <p className="-mt-2 mb-5 text-small text-muted">
           Wiederholt sich die Arbeit? <Link href="/wiederkehrend/neu" className="font-semibold text-ink underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>
         </p>
         <fieldset className="mb-6">
-          <legend className="mb-1.5 text-[13.5px] font-medium">Wie dringend?</legend>
+          <legend className="mb-1.5 text-small font-medium">Wie dringend?</legend>
           <div className="flex flex-wrap gap-1.5">
             {(["low", "normal", "high", "critical"] as const).map((p) => (
               <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
@@ -91,7 +91,7 @@ export default function NewOrderPage() {
             ))}
           </div>
         </fieldset>
-        <Button type="submit" variant="primary" disabled={!ready || busy} className="min-h-14 w-full text-[16px] sm:w-auto sm:min-w-64">{busy ? "Speichert …" : "Auftrag anlegen"}</Button>
+        <Button type="submit" variant="primary" disabled={!ready || busy} className="min-h-14 w-full text-lead sm:w-auto sm:min-w-64">{busy ? "Speichert …" : "Auftrag anlegen"}</Button>
       </form>
     </>
   );

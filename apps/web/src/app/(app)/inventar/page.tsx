@@ -50,7 +50,7 @@ function Inventory() {
 
   return (
     <>
-      <ArealKopf current="inventar" title={place ? place.name : "Inventar"} eyebrow={place ? <>Inventar · <span className="font-mono text-[12.5px]">{place.code}</span></> : "Geräte, Mobiliar, Maschinen"}
+      <ArealKopf current="inventar" title={place ? place.name : "Inventar"} eyebrow={place ? <>Inventar · <span className="font-mono text-meta">{place.code}</span></> : "Geräte, Mobiliar, Maschinen"}
         actions={mayCreate && <Action icon="plus" tone="lime" label="Objekt erfassen" href={`/inventar/neu${ort ? `?ort=${ort}` : ""}`} />} />
       <ArealInhalt>
       {place && <BackLink href={`/areal?ort=${place.id}`}>{place.name} auf dem Areal</BackLink>}
@@ -72,15 +72,15 @@ function Inventory() {
         <ul ref={flip} aria-label="Objekte" className={cx(listCls, "relative")}>
           {rows.map((a) => (
             <li key={a.id} data-flip={a.id} className="ar-page">
-              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-[120ms] hover:bg-selected">
+              <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-16 items-center gap-4 px-3 py-4 transition-colors duration-120 hover:bg-selected">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-semibold leading-snug">{a.name}</span>
-                  <span className="mt-1 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(a.locationId, data.locations)}</span> · {locationPath(a.locationId, data.locations)}</span>
-                  <span className="mt-1 block text-[13.5px] text-muted"><span className="font-mono">{a.assetTag}</span> · {a.category}{a.acquiredYear ? <span className="tnum"> · {a.acquiredYear}</span> : null}</span>
+                  <span className="block text-lead font-semibold leading-snug">{a.name}</span>
+                  <span className="mt-1 block text-small text-muted"><span className="font-mono">{locationCode(a.locationId, data.locations)}</span> · {locationPath(a.locationId, data.locations)}</span>
+                  <span className="mt-1 block text-small text-muted"><span className="font-mono">{a.assetTag}</span> · {a.category}{a.acquiredYear ? <span className="tnum"> · {a.acquiredYear}</span> : null}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-3 sm:hidden"><ConditionPill condition={a.condition} /><Ersatz asset={a} /></span>
                 </span>
                 <span className="hidden items-center gap-4 sm:flex"><Ersatz asset={a} /><ConditionPill condition={a.condition} /></span>
-                <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+                <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-120 group-hover:translate-x-0.5" />
               </Link>
             </li>
           ))}
@@ -106,7 +106,7 @@ function Inventory() {
 function Ersatz({ asset }: { asset: Asset }) {
   const r = replacement(asset);
   if (!r) return null;
-  return <span className={cx("whitespace-nowrap text-[13.5px]", r.state === "due" ? "font-semibold text-ink" : "text-muted")}>{replacementLabel(r)}</span>;
+  return <span className={cx("whitespace-nowrap text-small", r.state === "due" ? "font-semibold text-ink" : "text-muted")}>{replacementLabel(r)}</span>;
 }
 
 export default function InventoryPage() {

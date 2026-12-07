@@ -25,7 +25,7 @@ export function OfflineBar() {
   const online = useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
   if (online) return null;
   return (
-    <p role="status" className="flex min-h-9 items-center justify-center gap-2 border-b border-line bg-surface-2 px-4 text-[12.5px] font-medium print:hidden">
+    <p role="status" className="flex min-h-9 items-center justify-center gap-2 border-b border-line bg-surface-2 px-4 text-meta font-medium print:hidden">
       <Icon name="offline" size={16} />Kein Netz. Du kannst weiterarbeiten, alles bleibt auf diesem Gerät.
     </p>
   );

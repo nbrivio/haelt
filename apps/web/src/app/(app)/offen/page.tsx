@@ -85,7 +85,7 @@ function Offen() {
         {count("new") > 0 && <> · <Roll value={count("new")} /> neu gemeldet</>}
       </>}
       after={(covering.length > 0 || away) && (
-        <p className="mt-3 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
+        <p className="mt-3 flex items-center gap-2 text-small text-stage-muted"><Icon name="users" size={16} />
           {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
             : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
         </p>
@@ -104,7 +104,7 @@ function Offen() {
     if (!rows.length) return null;
     return (
       <section key={g} aria-labelledby={`g-${g}`} className="mb-6">
-        <h2 id={`g-${g}`} data-flip={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" ? "text-danger" : g === "overdue" ? "text-ink" : "text-muted")}>
+        <h2 id={`g-${g}`} data-flip={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-small font-semibold uppercase tracking-[0.08em]", g === "now" ? "text-danger" : g === "overdue" ? "text-ink" : "text-muted")}>
           {groupLabel[g]}<Roll value={rows.length} className="tnum font-normal normal-case tracking-normal" />
         </h2>
         <ul className="border-t border-line">
@@ -128,7 +128,7 @@ function Offen() {
           <button type="button" aria-pressed={!place} onClick={() => setPlace(null)} className={chip(!place)}>Alle Orte</button>
           {tops.map((t) => (
             <button key={t.id} type="button" aria-pressed={place === t.id} onClick={() => setPlace(place === t.id ? null : t.id)} className={chip(place === t.id)} title={t.name}>
-              <span className="font-mono text-[12.5px]">{t.code}</span>
+              <span className="font-mono text-meta">{t.code}</span>
             </button>
           ))}
           <span className="h-6 w-px shrink-0 bg-line" aria-hidden />
@@ -158,18 +158,18 @@ function FinishedPanel({ f, next, onNext }: { f: Finished; next?: string; onNext
   return (
     <div key={f.id} role="status" className="rounded-lg bg-stage p-6 text-stage-text lg:p-8">
       <Erfolg size={56} className="mb-6" />
-      <p className="ar-in text-[13.5px] text-stage-muted" style={{ animationDelay: "180ms" }}>{f.review ? "Erledigt, zur Abnahme" : "Erledigt"}</p>
-      <h2 className="ar-in mt-1 font-display text-[28px] font-normal leading-[1.08] tracking-[-0.025em]" style={{ animationDelay: "240ms" }}>{f.title}</h2>
-      <p className="ar-in mt-3 text-[14.5px] text-stage-muted" style={{ animationDelay: "320ms" }}>{f.review ? "Die Leitung schaut es an." : f.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</p>
+      <p className="ar-in text-small text-stage-muted" style={{ animationDelay: "180ms" }}>{f.review ? "Erledigt, zur Abnahme" : "Erledigt"}</p>
+      <h2 className="ar-in mt-1 font-display text-h2 font-normal leading-[1.08] tracking-[-0.025em]" style={{ animationDelay: "240ms" }}>{f.title}</h2>
+      <p className="ar-in mt-3 text-body text-stage-muted" style={{ animationDelay: "320ms" }}>{f.review ? "Die Leitung schaut es an." : f.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</p>
       <div className="ar-in mt-7 flex flex-wrap gap-2" style={{ animationDelay: "400ms" }}>
-        {next && <button type="button" onClick={onNext} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime transition-transform duration-[160ms] hover:bg-lime-hover active:scale-95"><span className="truncate">Weiter: {next}</span><Icon name="arrow-right" size={20} className="shrink-0" /></button>}
-        <Link href={`/auftraege/detail?id=${f.id}`} className="inline-flex min-h-12 items-center rounded-full px-4 text-[14.5px] font-semibold text-stage-text underline-offset-4 hover:underline">Ansehen</Link>
+        {next && <button type="button" onClick={onNext} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full bg-lime px-5 text-body font-semibold text-on-lime transition-transform duration-120 hover:bg-lime-hover active:scale-95"><span className="truncate">Weiter: {next}</span><Icon name="arrow-right" size={20} className="shrink-0" /></button>}
+        <Link href={`/auftraege/detail?id=${f.id}`} className="inline-flex min-h-12 items-center rounded-full px-4 text-body font-semibold text-stage-text underline-offset-4 hover:underline">Ansehen</Link>
       </div>
     </div>
   );
 }
 
-const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[160ms] active:scale-95", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-small font-semibold transition-colors duration-120 active:scale-95", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 
 /** Leitung: vom Erledigten direkt zur Auswertung des Monats (Rapport, Winterdienst, Export). */
 function ReportLink() {
@@ -177,7 +177,7 @@ function ReportLink() {
     <div className="mx-auto max-w-6xl px-4 pt-5 md:px-6 lg:px-8">
       <Link href="/auswertung" className="ar-in flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 transition-colors hover:border-primary">
         <Icon name="report" size={20} className="shrink-0" />
-        <span className="min-w-0 flex-1"><span className="block font-semibold">Monat auswerten</span><span className="block truncate text-[13.5px] text-muted">Zahlen, Monatsrapport als PDF, Winterdienst-Nachweis, Export</span></span>
+        <span className="min-w-0 flex-1"><span className="block font-semibold">Monat auswerten</span><span className="block truncate text-small text-muted">Zahlen, Monatsrapport als PDF, Winterdienst-Nachweis, Export</span></span>
         <Icon name="chevron-right" size={20} className="shrink-0 text-muted" />
       </Link>
     </div>
@@ -218,17 +218,17 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
     <div className="min-w-0">
       {days.map((d) => (
         <section key={d} className="mb-6">
-          <h2 className="px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">{dayTitle(d)}</h2>
+          <h2 className="px-3 pb-1.5 text-small font-semibold uppercase tracking-[0.08em] text-muted">{dayTitle(d)}</h2>
           <ul className="border-t border-line">
             {visible.filter((x) => dayKey(x.at) === d).map((x, i) => {
               const l = loc(x.locationId);
               const inner = (
                 <>
-                  <span className="tnum w-14 shrink-0 text-[13.5px] text-muted">{new Date(x.at).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</span>
+                  <span className="tnum w-14 shrink-0 text-small text-muted">{new Date(x.at).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</span>
                   <Icon name={x.kind === "order" ? "work-order" : "repeat"} size={20} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{x.title}</span>
-                    <span className="block truncate text-[13.5px] text-muted"><span className="font-mono text-[12.5px]">{l?.code}</span>{l ? ` · ${l.name}` : ""} · {x.who}{x.note ? ` · ${x.note}` : ""}</span>
+                    <span className="block truncate text-small text-muted"><span className="font-mono text-meta">{l?.code}</span>{l ? ` · ${l.name}` : ""} · {x.who}{x.note ? ` · ${x.note}` : ""}</span>
                   </span>
                 </>
               );
@@ -242,7 +242,7 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
           </ul>
         </section>
       ))}
-      {items.length > limit && <button type="button" onClick={() => setLimit(limit + 40)} className="mx-3 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold hover:bg-selected">Ältere zeigen</button>}
+      {items.length > limit && <button type="button" onClick={() => setLimit(limit + 40)} className="mx-3 min-h-11 rounded-full border border-control px-5 text-small font-semibold hover:bg-selected">Ältere zeigen</button>}
     </div>
   );
   if (!split) return <div className="mx-auto max-w-4xl px-2 pb-28 pt-6 md:px-6 lg:px-8">{listEl}</div>;

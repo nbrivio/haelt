@@ -127,22 +127,22 @@ function Scan() {
               {/* Suchlinie: zeigt, dass gelesen wird */}
               <span className="ar-scan absolute inset-x-3 top-3 h-[2px] rounded-full bg-lime [--ar-scan:calc(100cqh-24px)]" />
             </span>
-            <p role="status" className="absolute inset-x-0 bottom-0 bg-stage/80 px-4 py-3 text-center text-[14.5px] font-medium text-stage-text">Etikett in den Rahmen halten</p>
+            <p role="status" className="absolute inset-x-0 bottom-0 bg-stage/80 px-4 py-3 text-center text-body font-medium text-stage-text">Etikett in den Rahmen halten</p>
             <button type="button" onClick={() => { stop(); setState("idle"); }} aria-label="Kamera beenden"
               className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full bg-stage/80 text-stage-text hover:bg-stage"><Icon name="close" /></button>
           </>
         ) : (
           <button type="button" onClick={() => void start()} disabled={state === "starting"}
             className="group flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-stage-text">
-            <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime text-stage transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
-            <span className="text-[18px] font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
-            <span className="text-[13.5px] text-stage-muted">Etikett am Objekt oder QR an der Tür</span>
+            <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime text-stage transition-transform duration-200 ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
+            <span className="text-title font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
+            <span className="text-small text-stage-muted">Etikett am Objekt oder QR an der Tür</span>
           </button>
         )}
       </div>
 
       <form onSubmit={(e) => { e.preventDefault(); void resolve(manual); }} className="mb-8">
-        <label htmlFor="scan-code" className="mb-1.5 block text-[13.5px] font-medium">Oder Inventar-ID eingeben</label>
+        <label htmlFor="scan-code" className="mb-1.5 block text-small font-medium">Oder Inventar-ID eingeben</label>
         <div className="flex gap-2">
           <input id="scan-code" className={`${inputCls} font-mono uppercase`} value={manual} onChange={(e) => setManual(e.target.value)} placeholder="INV-0001" autoCapitalize="characters" spellCheck={false} inputMode="text" />
           <Button type="submit" variant="primary" disabled={!manual.trim()}>Öffnen</Button>
@@ -151,17 +151,17 @@ function Scan() {
 
       {recent.length > 0 && data && (
         <section aria-labelledby="zuletzt">
-          <h2 id="zuletzt" className="mb-2 text-[12.5px] font-semibold text-muted">Zuletzt geöffnet</h2>
+          <h2 id="zuletzt" className="mb-2 text-meta font-semibold text-muted">Zuletzt geöffnet</h2>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
             {recent.map((a) => (
               <li key={a.id}>
-                <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-14 items-center gap-3 px-4 py-2 transition-colors duration-[120ms] hover:bg-selected">
-                  <span className="font-mono text-[12.5px] text-muted">{a.assetTag}</span>
+                <Link href={`/inventar/objekt?id=${a.id}`} className="group flex min-h-14 items-center gap-3 px-4 py-2 transition-colors duration-120 hover:bg-selected">
+                  <span className="font-mono text-meta text-muted">{a.assetTag}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{a.name}</span>
-                    <span className="block truncate text-[12.5px] text-muted">{locationCode(a.locationId, data.locations)} · {locationPath(a.locationId, data.locations)}</span>
+                    <span className="block truncate text-meta text-muted">{locationCode(a.locationId, data.locations)} · {locationPath(a.locationId, data.locations)}</span>
                   </span>
-                  <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
+                  <Icon name="chevron-right" size={20} className="text-muted transition-transform duration-120 group-hover:translate-x-0.5" />
                 </Link>
               </li>
             ))}

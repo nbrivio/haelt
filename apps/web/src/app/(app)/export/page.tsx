@@ -23,7 +23,7 @@ const REPORTS: { key: ReportKey; title: string; text: string; formats: Format[];
 ];
 const PERIODS: [Period, string][] = [["month", "Dieser Monat"], ["lastMonth", "Letzter Monat"], ["year", "Dieses Jahr"], ["lastYear", "Letztes Jahr"], ["custom", "Eigener Zeitraum"]];
 const FORMAT: Record<Format, string> = { xlsx: "Excel", csv: "CSV", pdf: "PDF" };
-const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-semibold transition-colors duration-[120ms]", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
+const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-small font-semibold transition-colors duration-120", on ? "border-primary bg-primary text-on-primary" : "border-control bg-surface hover:bg-selected");
 
 /**
  * Export (ADR 0027): alles, was a—real festhält, als Excel, CSV oder PDF. Im Browser erzeugt, ohne Server.
@@ -66,18 +66,18 @@ function Export() {
   return (
     <>
       <BerichtKopf current="export" title="Export"
-        actions={<button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime hover:bg-lime-hover">
+        actions={<button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-body font-semibold text-on-lime hover:bg-lime-hover">
           <Icon name="export" size={20} />Alles als Excel
         </button>} />
       <KopfInhalt><div className="max-w-4xl">
 
       <section aria-label="Auswahl" className="mb-8 rounded-lg bg-surface p-4 md:p-5">
-        <p className="mb-2 text-[13.5px] font-medium">Zeitraum <span className="font-normal text-muted">· {rangeLabel(f)}</span></p>
+        <p className="mb-2 text-small font-medium">Zeitraum <span className="font-normal text-muted">· {rangeLabel(f)}</span></p>
         <div className="flex flex-wrap gap-1.5">
           {PERIODS.map(([p, l]) => <button key={p} type="button" aria-pressed={f.period === p} className={chip(f.period === p)} onClick={() => set({ period: p })}>{l}</button>)}
         </div>
         {f.period === "custom" && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[14.5px]">
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-body">
             <DateBox ariaLabel="Von" className="!mb-0 w-44" value={isoDay(f.from)} onChange={(v) => v && set({ from: new Date(`${v}T00:00`) })} />
             bis
             <DateBox ariaLabel="Bis" className="!mb-0 w-44" value={isoDay(new Date(f.to.getTime() - 1))} onChange={(v) => { if (!v) return; const t = new Date(`${v}T00:00`); t.setDate(t.getDate() + 1); set({ to: t }); }} />
@@ -94,13 +94,13 @@ function Export() {
         {REPORTS.map((r) => (
           <li key={r.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-1 py-4 md:px-3">
             <div className="min-w-0 flex-1 basis-72">
-              <p className="text-[16px] font-semibold">{r.title} <span className="tnum ml-1 text-[13.5px] font-normal text-muted">{counts[r.key] ?? 0} {counts[r.key] === 1 ? "Zeile" : "Zeilen"}</span></p>
-              <p className="mt-0.5 text-[13.5px] text-muted">{r.text}</p>
+              <p className="text-lead font-semibold">{r.title} <span className="tnum ml-1 text-small font-normal text-muted">{counts[r.key] ?? 0} {counts[r.key] === 1 ? "Zeile" : "Zeilen"}</span></p>
+              <p className="mt-0.5 text-small text-muted">{r.text}</p>
             </div>
             <div className="flex shrink-0 gap-1.5">
               {r.formats.map((fm) => (
                 <button key={fm} type="button" disabled={busy !== null} onClick={() => save(r.key, fm)}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-[13.5px] font-semibold hover:border-primary hover:bg-primary hover:text-on-primary disabled:opacity-60">
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-small font-semibold hover:border-primary hover:bg-primary hover:text-on-primary disabled:opacity-60">
                   <Icon name="export" size={16} />{FORMAT[fm]}
                 </button>
               ))}
@@ -109,16 +109,16 @@ function Export() {
         ))}
         <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-1 py-4 md:px-3">
           <div className="min-w-0 flex-1 basis-72">
-            <p className="text-[16px] font-semibold">Monatsrapport und Winterdienst-Nachweis</p>
-            <p className="mt-0.5 text-[13.5px] text-muted">Für Schulleitung und Gemeinde, als A4-Dokument.</p>
+            <p className="text-lead font-semibold">Monatsrapport und Winterdienst-Nachweis</p>
+            <p className="mt-0.5 text-small text-muted">Für Schulleitung und Gemeinde, als A4-Dokument.</p>
           </div>
           <div className="flex shrink-0 gap-1.5">
-            <Link href="/auswertung/rapport" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-[13.5px] font-semibold hover:bg-selected">Rapport<Icon name="chevron-right" size={16} /></Link>
-            <Link href="/auswertung/winterdienst" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-[13.5px] font-semibold hover:bg-selected">Winterdienst<Icon name="chevron-right" size={16} /></Link>
+            <Link href="/auswertung/rapport" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-small font-semibold hover:bg-selected">Rapport<Icon name="chevron-right" size={16} /></Link>
+            <Link href="/auswertung/winterdienst" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-control bg-surface px-4 text-small font-semibold hover:bg-selected">Winterdienst<Icon name="chevron-right" size={16} /></Link>
           </div>
         </li>
       </ul>
-      <p className="mt-4 text-[13.5px] text-muted">Die Dateien entstehen auf diesem Gerät aus den Daten, die hier abgeglichen sind. PDF: Druckansicht, dort «Als PDF sichern».</p>
+      <p className="mt-4 text-small text-muted">Die Dateien entstehen auf diesem Gerät aus den Daten, die hier abgeglichen sind. PDF: Druckansicht, dort «Als PDF sichern».</p>
       </div></KopfInhalt>
     </>
   );
