@@ -109,7 +109,7 @@ function Scan() {
 
   return (
     <div className="max-w-xl">
-      <PageHeader title="Scannen" eyebrow="Etikett am Objekt, QR an der Tür oder Inventar-ID" />
+      <PageHeader title="Scannen" />
       {miss && (
         <Notice tone="warning">
           Zu «{miss}» gibt es auf diesem Gerät weder Objekt noch Ort.{" "}

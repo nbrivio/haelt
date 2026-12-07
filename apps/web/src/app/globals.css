@@ -64,15 +64,16 @@
 /* Darstellung «Dunkel»: Tiefgrün als Grund, Lime als Hauptaktion. Wählbar pro Gerät, Standard bleibt hell. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --ar-ui-canvas: #0a2724;
-  --ar-ui-surface: #0f322d;
-  --ar-ui-surface-2: #17413b;
+  /* Fläche eine Stufe heller als die Bühne, damit der dunkle Kopf auch im Dunkeln als Kopf lesbar bleibt (System 2.1) */
+  --ar-ui-canvas: #0e2f2b;
+  --ar-ui-surface: #133833;
+  --ar-ui-surface-2: #1b4640;
   --ar-ui-text: #f3f6ee;
   --ar-ui-text-muted: #a9bdb5;
   --ar-ui-primary: #cff25a;
   --ar-ui-on-primary: #0a2724;
-  --ar-ui-selected: #17413b;
-  --ar-ui-border: #2c4f49;
+  --ar-ui-selected: #1b4640;
+  --ar-ui-border: #31554f;
   --ar-ui-control: #6f8a82;
   --ar-ui-focus: #cff25a;
   --ar-stage: #061c1a;

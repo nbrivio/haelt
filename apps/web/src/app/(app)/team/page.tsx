@@ -226,7 +226,7 @@ function Absences() {
   const end = async (a: Absence) => { const r = await repo.endAbsence(a.id, a.version, me); if (r.ok) refresh(); };
   return (
     <Section title="Abwesenheiten" aside={<button type="button" onClick={() => setOpen(true)} className={asideLink}><Icon name="plus" size={16} />Erfassen</button>}>
-      {current.length === 0 ? <p className="px-3 text-body text-muted">Niemand abwesend. Bei Ferien oder Krankheit gehen die offenen Aufträge mit einem Schritt an die Vertretung.</p> : (
+      {current.length === 0 ? <p className="px-3 text-body text-muted">Niemand abwesend.</p> : (
         <ul className={listCls}>
           {current.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 px-3 py-3">

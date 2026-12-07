@@ -66,7 +66,7 @@ export default function NewOrderPage() {
           </div>
         </fieldset>
         <fieldset className="mb-5">
-          <legend className="mb-1.5 text-small font-medium">Wann? <span className="font-normal text-muted">· Tage jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
+          <legend className="mb-1.5 text-small font-medium">Bis wann? <span className="font-normal text-muted">· jeweils {org.dayEnd ?? DEFAULT_DAY_END} Uhr</span></legend>
           <div className="flex flex-wrap gap-1.5">
             {([["none", "Ohne Termin"], ["today", "Heute"], ["tomorrow", "Morgen"], ["week", "Bis Freitag"], ["at", "Datum und Zeit"]] as const).map(([k, l]) => (
               <button key={k} type="button" aria-pressed={when === k} className={chip(when === k)} onClick={() => setWhen(k)}>{l}</button>

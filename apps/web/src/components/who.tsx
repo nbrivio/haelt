@@ -37,7 +37,6 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
   const active = members.filter((m) => m.active);
   // Zuletzt aktive Person zuerst: meist kommt sie nach der Pause zurück.
   const ordered = [...active].sort((a, b) => (a.id === current ? -1 : b.id === current ? 1 : 0));
-  const hint = SHARE_MODES.find((m) => m.id === mode)?.hint;
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="who-title"
@@ -80,7 +79,7 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
 
         <p className="mt-6 flex gap-2 text-small text-stage-muted">
           <Icon name="users" size={20} className="shrink-0" />
-          <span>Gerät: {SHARE_MODES.find((m) => m.id === mode)?.label}. {hint}</span>
+          <span>Gerät: {SHARE_MODES.find((m) => m.id === mode)?.label}</span>
         </p>
       </div>
     </div>

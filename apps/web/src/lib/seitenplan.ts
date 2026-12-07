@@ -41,7 +41,7 @@ export const SEITENPLAN: Record<string, { titel: string; zuhause: Zuhause }> = {
   "/wiederkehrend": { titel: "Wiederkehrend", zuhause: von("/offen", "app/(app)/offen/page.tsx") },
   "/wiederkehrend/neu": { titel: "Wiederkehrende Arbeit erfassen", zuhause: von("/wiederkehrend", "app/(app)/wiederkehrend/page.tsx") },
   "/wiederkehrend/detail": { titel: "Wiederkehrende Arbeit", zuhause: von("/wiederkehrend", "components/controls.tsx") },
-  "/kontrollen/durchfuehren": { titel: "Checkliste durchführen", zuhause: von("/wiederkehrend/detail", "app/(app)/wiederkehrend/detail/page.tsx") },
+  "/kontrollen/durchfuehren": { titel: "Checkliste", zuhause: von("/wiederkehrend/detail", "app/(app)/wiederkehrend/detail/page.tsx") },
   "/auftraege/neu": { titel: "Auftrag erfassen", zuhause: von("/offen", "app/(app)/offen/page.tsx") },
   "/auftraege/detail": { titel: "Auftrag", zuhause: von("/offen", "app/(app)/offen/page.tsx") },
   "/meldungen/detail": { titel: "Meldung", zuhause: von("/offen", "lib/open.ts") },

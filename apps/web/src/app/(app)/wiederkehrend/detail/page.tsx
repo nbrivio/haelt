@@ -79,7 +79,7 @@ function Detail() {
       <header className="mb-6 mt-1">
         <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted">
           <Code>{locationCode(plan.locationId, locations)}</Code>{locationPath(plan.locationId, locations)}
-          <span className="inline-flex items-center gap-1"><Icon name={plan.items.length ? kindIcon[plan.kind] : "repeat"} size={16} />{plan.items.length ? `Kontrolle · ${plan.items.length} Punkte` : "Arbeit"}</span>
+          <span className="inline-flex items-center gap-1"><Icon name={plan.items.length ? kindIcon[plan.kind] : "repeat"} size={16} />{plan.items.length ? `Checkliste · ${plan.items.length} Punkte` : "Arbeit"}</span>
         </p>
         <h1 className="font-display text-h1 font-normal leading-[1.05] tracking-[-0.03em] md:text-hero">{plan.name}</h1>
       </header>
@@ -104,7 +104,7 @@ function Detail() {
 
       {plan.active && canRun && (
         plan.items.length ? (
-          <div className="mb-8"><LinkButton href={`/kontrollen/durchfuehren?id=${plan.id}`} variant="primary" className="min-h-14 px-7 text-lead"><Icon name="checklist" size={20} />Checkliste öffnen</LinkButton></div>
+          <div className="mb-8"><LinkButton href={`/kontrollen/durchfuehren?id=${plan.id}`} variant="primary" className="min-h-14 px-7 text-lead"><Icon name="checklist" size={20} />Checkliste starten</LinkButton></div>
         ) : (
           <section aria-label="Erledigen" className="mb-8 rounded-lg bg-surface p-4 md:p-5">
             <div className="grid gap-x-4 sm:grid-cols-[minmax(0,1fr)_150px]">
@@ -149,7 +149,7 @@ function Detail() {
       )}
 
       {plan.items.length > 0 && (
-        <Section title="Punkte" aside={`${plan.items.length}`}>
+        <Section title="Checkliste" aside={`${plan.items.length}`}>
           <ol className={listCls}>
             {plan.items.map((it, n) => (
               <li key={it.id} className="flex gap-3 px-3 py-2.5 text-body">

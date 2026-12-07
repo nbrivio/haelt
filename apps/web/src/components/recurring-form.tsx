@@ -120,7 +120,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
           <div className="flex flex-wrap gap-1.5">
             {WORK.map((w) => <button key={w.name} type="button" aria-pressed={name === w.name} className={chip(name === w.name)} onClick={() => usesWork(w)}>{w.name}</button>)}
           </div>
-          <p className="mb-2 mt-4 text-small font-medium">Kontrolle mit Checkliste</p>
+          <p className="mb-2 mt-4 text-small font-medium">Vorlagen mit Checkliste</p>
           <div className="flex flex-wrap gap-1.5">
             {controlTemplates.filter((t) => !t.duty || t.key === tpl?.key).map((t) => (
               <button key={t.key} type="button" aria-pressed={name === t.name} className={chip(name === t.name)} onClick={() => usesTemplate(t)}>

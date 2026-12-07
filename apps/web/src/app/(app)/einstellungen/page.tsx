@@ -13,10 +13,10 @@ export default function SettingsPage() {
   const { me, org } = useApp();
   const lead = can(me.role, "site.configure");
   const items: { href: string; icon: IconName; title: string; text: string; show: boolean }[] = [
-    { href: "/team", icon: "users", title: lead ? "Team und Abwesenheiten" : "Gerät und Abwesenheit", text: lead ? "Personen, Rollen, Vertretungen, Abgleich, dieses Gerät" : "Wer auf diesem Gerät arbeitet, Abgleich, Abwesenheit", show: true },
+    { href: "/team", icon: "users", title: lead ? "Team und Abwesenheiten" : "Gerät und Abwesenheit", text: lead ? "Personen, Rollen, Vertretungen, Abgleich, Gerät" : "Gerät, Abgleich, Abwesenheit", show: true },
     { href: "/areal/verwalten", icon: "areal", title: "Areal verwalten", text: "Adresse, Gebäude, Aussenzonen, Räume und Plätze", show: can(me.role, "location.edit") },
-    { href: "/areal/verwalten#absprunge", icon: "arrow-right", title: "Schnellzugriff fürs Team", text: "Links zu anderen Werkzeugen, die alle auf «Start» sehen", show: lead },
-    { href: "/areal/qr", icon: "qr", title: "Meldungen von aussen", text: "QR-Codes für Türen, damit Lehrpersonen ohne Konto melden", show: can(me.role, "location.qr") },
+    { href: "/areal/verwalten#absprunge", icon: "arrow-right", title: "Schnellzugriff fürs Team", text: "Links zu anderen Werkzeugen auf Start", show: lead },
+    { href: "/areal/qr", icon: "qr", title: "Meldungen von aussen", text: "QR-Codes für Türen, melden ohne Konto", show: can(me.role, "location.qr") },
   ];
   return (
     <>

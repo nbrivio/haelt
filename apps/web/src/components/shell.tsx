@@ -189,7 +189,7 @@ export function Profile({ className }: { className?: string }) {
             {can(me.role, "report.view") && <Link href="/auswertung" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected md:hidden"><Icon name="report" size={20} />Bericht</Link>}
             <Link href="/einstellungen" onClick={() => setOpen(null)} className="flex min-h-12 items-center gap-3 rounded-md px-3 font-semibold hover:bg-selected">
               <Icon name="settings" size={20} />Einstellungen
-              {n > 0 && <span className="ml-auto flex items-center gap-1 text-meta font-normal text-muted"><Icon name="offline" size={16} />{n} nur hier</span>}
+              {n > 0 && <span className="ml-auto flex items-center gap-1 text-meta font-normal text-muted"><Icon name="offline" size={16} />{n} nicht gesendet</span>}
             </Link>
             {!team && authConfigured && org.isDemo && (
               <button type="button" onClick={() => { chooseDemo(false); window.location.replace("/"); }} className="flex min-h-12 w-full items-center gap-3 rounded-md px-3 text-left font-semibold hover:bg-selected"><Icon name="arrow-right" size={20} />Demo verlassen</button>
