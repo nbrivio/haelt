@@ -216,7 +216,7 @@ export function FirmLine({ contact: c }: { contact: Contact }) {
 function RepeatLine({ repeat, editable, onStop }: { repeat: Repeat; editable: boolean; onStop(): void }) {
   return (
     <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px]">
-      <span className="inline-flex items-center gap-2"><Icon name="sync" size={16} />Wiederholt sich {repeatLabel(repeat)}</span>
+      <span className="inline-flex items-center gap-2"><Icon name="repeat" size={16} />Wiederholt sich {repeatLabel(repeat)}</span>
       {editable && <button type="button" onClick={onStop} className="min-h-11 font-semibold underline underline-offset-4">Nicht mehr wiederholen</button>}
       <Link href="/wiederkehrend/neu" className="min-h-11 content-center text-muted underline underline-offset-4">Als wiederkehrende Arbeit erfassen</Link>
     </p>

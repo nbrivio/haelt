@@ -78,7 +78,7 @@ function Offen() {
           <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Aufgaben</h1>
           <div className="flex flex-wrap items-center gap-2">
             {lead && <Action icon="plus" tone="lime" label="Auftrag erfassen" href="/auftraege/neu" />}
-            <Action icon="sync" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
+            <Action icon="repeat" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -114,7 +114,7 @@ function Offen() {
     if (!rows.length) return null;
     return (
       <section key={g} aria-labelledby={`g-${g}`} className="mb-6">
-        <h2 id={`g-${g}`} data-flip={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" || g === "overdue" ? "text-danger" : "text-muted")}>
+        <h2 id={`g-${g}`} data-flip={`g-${g}`} className={cx("flex items-baseline justify-between px-3 pb-1.5 text-[13.5px] font-semibold uppercase tracking-[0.08em]", g === "now" ? "text-danger" : g === "overdue" ? "text-ink" : "text-muted")}>
           {groupLabel[g]}<Roll value={rows.length} className="tnum font-normal normal-case tracking-normal" />
         </h2>
         <ul className="border-t border-line">
@@ -146,7 +146,7 @@ function Offen() {
         </div>
       </div>
       {split ? (
-        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-8 lg:gap-8">
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-4 md:px-6 lg:px-8 lg:gap-8">
           <div ref={flip} className="relative min-w-0">{list}</div>
           <section aria-label="Gewählt" className="sticky top-[8.5rem] min-w-0 md:max-h-[calc(100dvh-9.5rem)] md:overflow-auto md:overscroll-contain md:pb-10 [scrollbar-width:thin]">
             {finished ? <FinishedPanel f={finished} next={picked?.title} onNext={() => go({ sel: picked?.key ?? null })} /> : (
@@ -156,9 +156,9 @@ function Offen() {
           </section>
         </div>
       ) : (
-        <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-8"><div ref={flip} className="relative">{list}</div></div>
+        <div className="mx-auto max-w-4xl px-2 pb-28 pt-4 md:px-6 lg:px-8"><div ref={flip} className="relative">{list}</div></div>
       )}
-      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
+      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} onUndo={quick.undo} />}
     </>
   );
 }
@@ -184,7 +184,7 @@ const chip = (on: boolean) => cx("inline-flex min-h-10 shrink-0 items-center gap
 /** Leitung: vom Erledigten direkt zur Auswertung des Monats (Rapport, Winterdienst, Export). */
 function ReportLink() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-5 md:px-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 md:px-6 lg:px-8">
       <Link href="/auswertung" className="ar-in flex min-h-14 items-center gap-3 rounded-lg border border-line bg-surface px-4 transition-colors hover:border-primary">
         <Icon name="report" size={20} className="shrink-0" />
         <span className="min-w-0 flex-1"><span className="block font-semibold">Monat auswerten</span><span className="block truncate text-[13.5px] text-muted">Zahlen, Monatsrapport als PDF, Winterdienst-Nachweis, Export</span></span>
@@ -235,7 +235,7 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
               const inner = (
                 <>
                   <span className="tnum w-14 shrink-0 text-[13.5px] text-muted">{new Date(x.at).toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" })}</span>
-                  <Icon name={x.kind === "order" ? "work-order" : "sync"} size={20} className="shrink-0 text-muted" />
+                  <Icon name={x.kind === "order" ? "work-order" : "repeat"} size={20} className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{x.title}</span>
                     <span className="block truncate text-[13.5px] text-muted"><span className="font-mono text-[12.5px]">{l?.code}</span>{l ? ` · ${l.name}` : ""} · {x.who}{x.note ? ` · ${x.note}` : ""}</span>
@@ -255,9 +255,9 @@ function Done({ orders, runs, plans, locations, split, sel, onPick }: {
       {items.length > limit && <button type="button" onClick={() => setLimit(limit + 40)} className="mx-3 min-h-11 rounded-full border border-control px-5 text-[13.5px] font-semibold hover:bg-selected">Ältere zeigen</button>}
     </div>
   );
-  if (!split) return <div className="mx-auto max-w-4xl px-2 pb-28 pt-6 md:px-8">{listEl}</div>;
+  if (!split) return <div className="mx-auto max-w-4xl px-2 pb-28 pt-6 md:px-6 lg:px-8">{listEl}</div>;
   return (
-    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-6 md:px-8 lg:gap-8">
+    <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] items-start gap-6 px-4 pb-16 pt-6 md:px-6 lg:px-8 lg:gap-8">
       {listEl}
       <section aria-label="Gewählt" className="sticky top-20 min-w-0 md:max-h-[calc(100dvh-6rem)] md:overflow-auto [scrollbar-width:thin]">
         {picked?.kind === "order"

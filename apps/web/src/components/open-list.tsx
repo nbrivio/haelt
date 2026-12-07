@@ -8,23 +8,38 @@ import { cx, Icon } from "@/components/ui";
 import { SwipeRow } from "@/components/swipe";
 import { Erfolg, Ring, Tick } from "@/components/motion";
 
-/** «Erledigt» in einem Tipp (ADR 0025), geteilt von «Offen» und «Start». */
+/**
+ * «Erledigt» in einem Tipp (ADR 0025), geteilt von «Aufgaben» und «Start».
+ * Mit «Rückgängig» (Audit 1.18, Nr. 5): die Zeile gleitet sofort weg, der Befehl geht erst nach fünf Sekunden raus,
+ * wie beim Löschen per Wischen. Ein Fehltipp mit Handschuh kostet damit nichts.
+ */
 export function useQuickDone(data: { orders: WorkOrder[]; plans: ControlPlan[] } | null | undefined) {
   const { me, repo, refresh } = useApp();
-  const [busy, setBusy] = useState<string | null>(null);
+  const busy: string | null = null;
   const [done, setDone] = useState<{ key: string; title: string; href: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
-  useEffect(() => { if (!done) return; const t = window.setTimeout(() => setDone(null), 5000); return () => window.clearTimeout(t); }, [done]);
-  const quickDone = async (e: OpenEntry) => {
-    if (!data) return;
-    setBusy(e.key); setFailed(null);
-    let ok = false;
+  const job = useRef<{ key: string; run: () => Promise<boolean>; timer: number } | null>(null);
+  const flush = useCallback(async () => {
+    const j = job.current;
+    if (!j) return;
+    job.current = null;
+    window.clearTimeout(j.timer);
+    const ok = await j.run();
+    setDone((d) => (d?.key === j.key ? null : d));
+    if (!ok) setFailed(j.key);
+    refresh();
+  }, [refresh]);
+  // Seite verlassen: was erledigt ist, bleibt erledigt
+  useEffect(() => () => { void flush(); }, [flush]);
+  const run = (e: OpenEntry) => async () => {
+    if (!data) return false;
     if (e.quick?.kind === "plan") {
       const p = data.plans.find((x) => x.id === e.id);
-      ok = !!p && (await repo.completeControl(p.id, p.version, [], me)).ok;
-    } else if (e.quick?.kind === "order") {
-      let o: WorkOrder | undefined = data.orders.find((x) => x.id === e.id);
+      return !!p && (await repo.completeControl(p.id, p.version, [], me)).ok;
+    }
+    if (e.quick?.kind === "order") {
+      let o: WorkOrder | undefined = (await repo.orders()).find((x) => x.id === e.id);
       for (const step of e.quick.steps) {
         if (!o) break;
         const action: OrderAction = step === "assign" ? { type: "assign", ownerId: me.id } : step === "start" ? { type: "start" } : { type: "complete", summary: "Erledigt" };
@@ -32,16 +47,28 @@ export function useQuickDone(data: { orders: WorkOrder[]; plans: ControlPlan[] }
         if (!r.ok) { o = undefined; break; }
         o = r.value;
       }
-      ok = !!o && o.status === "completed";
+      return !!o && o.status === "completed";
     }
-    setBusy(null);
-    if (!ok) { setFailed(e.key); return; }
+    return false;
+  };
+  const quickDone = async (e: OpenEntry) => {
+    if (!data || !e.quick) return;
+    await flush();
+    setFailed(null);
     // Erst wegleiten, dann aus der Liste nehmen: man sieht, was passiert ist (ADR 0029)
     setLeaving(e.key);
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.setTimeout(() => { setDone({ key: e.key, title: e.title, href: e.href }); setLeaving(null); refresh(); }, reduce ? 0 : 520);
+    window.setTimeout(() => {
+      setDone({ key: e.key, title: e.title, href: e.href }); setLeaving(null);
+      job.current = { key: e.key, run: run(e), timer: window.setTimeout(() => void flush(), 5000) };
+    }, reduce ? 0 : 520);
   };
-  return { busy, failed, done, leaving, quickDone };
+  const undo = useCallback(() => {
+    if (job.current) window.clearTimeout(job.current.timer);
+    job.current = null;
+    setDone(null);
+  }, []);
+  return { busy, failed, done, leaving, quickDone, undo };
 }
 
 /**
@@ -105,7 +132,7 @@ export function useDeleteEntry(data: { orders: WorkOrder[]; issues: Issue[] } | 
 export function UndoToast({ pending, failed, onUndo }: { pending: { title: string } | null; failed: string | null; onUndo(): void }) {
   if (!pending && !failed) return null;
   return (
-    <div role="status" key={pending?.title ?? failed} className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-stage py-2 pl-5 pr-2 text-[14.5px] text-stage-text shadow-lg md:bottom-8">
+    <div role="status" key={pending?.title ?? failed} className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full border border-stage-line bg-stage py-2 pl-5 pr-2 text-[14.5px] text-stage-text md:bottom-8">
       <Icon name={pending ? "trash" : "alert"} size={20} className="ar-pop text-lime" />
       <span className="truncate">{pending ? `«${pending.title}» gelöscht` : failed}</span>
       {pending && <button type="button" onClick={onUndo} className="rounded-full px-3 py-2 font-semibold text-lime underline-offset-4 hover:underline">Rückgängig</button>}
@@ -113,12 +140,12 @@ export function UndoToast({ pending, failed, onUndo }: { pending: { title: strin
   );
 }
 
-export function DoneToast({ done }: { done: { title: string; href: string } | null }) {
+export function DoneToast({ done, onUndo }: { done: { title: string; href: string } | null; onUndo?(): void }) {
   if (!done) return null;
   return (
-    <div role="status" className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-stage py-2 pl-2 pr-2 text-[14.5px] text-stage-text shadow-lg md:bottom-8">
+    <div role="status" className="ar-toast fixed inset-x-0 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-3 rounded-full border border-stage-line bg-stage py-2 pl-2 pr-2 text-[14.5px] text-stage-text md:bottom-8">
       <Erfolg key={done.href} size={28} /><span className="truncate">«{done.title}» erledigt</span>
-      <Link href={done.href} className="rounded-full px-3 py-2 font-semibold text-lime underline-offset-4 hover:underline">Ansehen</Link>
+      {onUndo && <button type="button" onClick={onUndo} className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 font-semibold text-lime underline-offset-4 hover:underline"><Icon name="undo" size={16} />Rückgängig</button>}
     </div>
   );
 }
@@ -134,8 +161,10 @@ export function OpenRow({ e, busy, failed, onDone, onPick, current = false, leav
 }) {
   const body = (
     <>
-      <span className={cx("tnum w-[4.5rem] shrink-0 text-[13.5px] leading-tight md:w-24", e.late ? "font-semibold text-danger" : "text-muted")}>
+      <span className={cx("tnum w-[5.25rem] shrink-0 text-[13.5px] leading-tight md:w-24", e.late && "whitespace-nowrap", e.late ? "font-semibold text-ink" : "text-muted")}>
         {e.danger && <Icon name="alert" size={16} className="mb-0.5 text-danger" />}
+        {/* Überfällig: Datum mit Fliederpunkt, Rot nur bei Gefahr (ADR 0016, Audit 1.18 Nr. 6) */}
+        {e.late && !e.danger && <span className="mb-0.5 mr-1.5 inline-block h-2 w-2 rounded-full bg-late align-middle" aria-hidden />}
         {e.when ?? "–"}
       </span>
       <span className="min-w-0 flex-1">

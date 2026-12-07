@@ -80,8 +80,10 @@ function WeatherCard({ a, orders, plans, locations, render }: { a: WeatherAlert;
     setBusy(false);
     if (res.ok) refresh();
   };
-  const action = winter ? <Link href={`/kontrollen/durchfuehren?id=${winter.id}`} className={cx(pill, "bg-lime text-[#0A2724] hover:bg-lime-hover")}>Starten</Link>
+  // Eine Lime-Aktion (Audit 1.18, Nr. 7): starten nur, was heute ansteht; Morgen und Übermorgen sind Hinweise
+  const action = winter && a.dayIndex === 0 ? <Link href={`/kontrollen/durchfuehren?id=${winter.id}`} className={cx(pill, "bg-lime text-[#0A2724] hover:bg-lime-hover")}>Starten</Link>
     : existing ? <Link href={`/auftraege/detail?id=${existing.id}`} className={cx(pill, "border border-stage-line text-stage-text hover:bg-stage-2")}>Zum Auftrag</Link>
+      : winter ? null
       : can(me.role, "issue.triage") && target ? <button type="button" onClick={() => void create()} title={`Auftrag «${title}» anlegen`} className={cx(pill, "border border-stage-line text-stage-text hover:bg-stage-2")}>{busy ? <Ring /> : <Icon name="plus" size={16} />}Auftrag</button>
         : null;
   return <>{render(action)}</>;

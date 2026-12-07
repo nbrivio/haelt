@@ -29,6 +29,17 @@ export function arealElements(siteId: string, locations: Location[], orders: Wor
     });
 }
 
+/**
+ * Zähler am Plan wie in «Aufgaben» (Audit 1.18, Nr. 9): Aufträge, fällige wiederkehrende Arbeit und Nachbestellen pro Gebäude.
+ * Meldungen zählen nicht, sie stehen eigens unter «Neu gemeldet». Start und Areal zeigen damit dieselben Zahlen.
+ */
+export function withOpenCounts<E extends ArealElement>(elements: E[], entries: { topId: string | null; kind: string; danger: boolean; group: string }[]): E[] {
+  return elements.map((e) => {
+    const here = entries.filter((x) => x.topId === e.id && x.kind !== "issue");
+    return { ...e, status: { ...e.status, open: here.length, critical: here.filter((x) => x.danger).length, overdue: here.filter((x) => x.group === "overdue").length } };
+  });
+}
+
 export type Tone = "danger" | "warning" | "ok" | "open";
 export const toneOf = (s: ElementStatus): Tone => (s.critical ? "danger" : s.overdue ? "warning" : s.open ? "open" : "ok");
 

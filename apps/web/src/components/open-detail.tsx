@@ -31,7 +31,7 @@ export function OpenDetail({ entry, issues, plans, locations, onDone, onQuick, o
         <p className="font-mono text-[12.5px] text-muted">{entry.code}{entry.place ? ` · ${entry.place}` : ""}</p>
         <h2 className="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.015em]">{entry.title}</h2>
         <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[14.5px]">
-          <dt className="text-muted">Fällig</dt><dd className={cx(entry.late && "font-semibold text-danger")}>{entry.when ?? "–"}</dd>
+          <dt className="text-muted">Fällig</dt><dd className={cx("flex items-center gap-2", entry.late && "font-semibold")}>{entry.late && <span className="h-2 w-2 rounded-full bg-late" aria-hidden />}{entry.when ?? "–"}</dd>
           {p && <><dt className="text-muted">Rhythmus</dt><dd>{scheduleLabel(p.schedule, p.intervalDays)}</dd></>}
           {checklist && <><dt className="text-muted">Checkliste</dt><dd>{p!.items.length} Punkte</dd></>}
           <dt className="text-muted">Wer</dt><dd>{entry.meta[entry.meta.length - 1]}</dd>

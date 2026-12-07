@@ -34,8 +34,8 @@ export default function LagerPage() {
             <span className="mt-0.5 block text-[13.5px] text-muted"><span className="font-mono">{locationCode(i.locationId, data.locations)}</span> · mind. {fmtNumber(i.minQuantity)} {i.unit}{last ? ` · ${fmtWhen(last.createdAt)}` : ""}</span>
           </span>
           <span className="shrink-0 text-right">
-            <span className={cx("tnum block font-display text-[29px] font-light leading-none transition-colors duration-[260ms]", st !== "ok" && "text-danger")}><Roll value={fmtNumber(i.quantity)} rank={i.quantity} /></span>
-            <span className={cx("mt-1 block text-[12.5px]", st === "ok" ? "text-muted" : "font-semibold text-danger")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
+            <span className={cx("tnum block font-display text-[29px] font-light leading-none transition-colors duration-[260ms]", st !== "ok" && "font-normal")}><Roll value={fmtNumber(i.quantity)} rank={i.quantity} /></span>
+            <span className={cx("mt-1 block text-[12.5px]", st === "ok" ? "text-muted" : "font-semibold text-ink")}>{i.unit}{st !== "ok" && st !== "low" ? ` · ${stockStateLabel[st]}` : ""}</span>
           </span>
         </button>
       </li>

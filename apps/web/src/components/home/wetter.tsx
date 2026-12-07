@@ -57,7 +57,7 @@ const time = (iso?: string) => (iso ? iso.slice(11, 16) : null);
  * Wetter auf «Start»: die nächsten zwölf Stunden und fünf Tage. Niederschlag als Punktsäule,
  * Temperatur als Spanne über die ganze Woche, damit kalte Tage sofort auffallen.
  */
-export function Wetter({ weather, error, now = new Date() }: { weather: Weather | null; error?: string | null; now?: Date }) {
+export function Wetter({ weather, error, now = new Date(), bare }: { weather: Weather | null; error?: string | null; now?: Date; /** Im Blatt: ohne eigenen Titel */ bare?: boolean }) {
   if (!weather) {
     return (
       <section aria-labelledby="wetter-h" className="min-w-0">
@@ -77,7 +77,7 @@ export function Wetter({ weather, error, now = new Date() }: { weather: Weather 
   return (
     <section aria-labelledby="wetter-h" className="ar-page min-w-0">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="wetter-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Wetter</h2>
+        <h2 id="wetter-h" className={cx("text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted", bare && "sr-only")}>Wetter</h2>
         {today?.sunrise && <p className="tnum font-mono text-[12px] text-muted">Sonne {time(today.sunrise)}–{time(today.sunset)}</p>}
       </div>
       {hours.length > 0 && (

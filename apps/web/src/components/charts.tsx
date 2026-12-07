@@ -153,7 +153,8 @@ export function Verlauf({ days, before, beforeLabel, monthShort, summary }: { da
               const p = days[idx ?? k - 1]!;
               const x = idx !== null ? idx + 0.5 : k;
               return (
-                <span aria-hidden className="pointer-events-none absolute left-0 top-0 h-full w-full transition-transform duration-[140ms] ease-[var(--ar-easing)]" style={{ transform: `translate(${(x / n) * 100}%, ${y(p.open ?? 0)}%)` }}>
+                // Markierung über left/top statt translate einer vollbreiten Fläche: sonst ragt sie rechts aus der Seite und die Seite scrollt seitlich
+                <span aria-hidden className="pointer-events-none absolute h-0 w-0 transition-[left,top] duration-120 ease-ar" style={{ left: `${(x / n) * 100}%`, top: `${y(p.open ?? 0)}%` }}>
                   <span className="absolute -left-[4.5px] -top-[4.5px] h-[9px] w-[9px] rounded-full bg-primary ring-2 ring-canvas" />
                   {today !== null && idx === null && <span className="ar-ping absolute -left-[4.5px] -top-[4.5px] h-[9px] w-[9px] rounded-full bg-primary" />}
                 </span>

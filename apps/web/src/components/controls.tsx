@@ -6,7 +6,7 @@ import { cx, Icon, LateDot, type IconName } from "./ui";
 
 export const kindIcon: Record<ControlPlan["kind"], IconName> = {
   playground: "playground", safety: "inspection", fire: "alert", technical: "maintenance", grounds: "grounds", cleaning: "cleaning",
-  rounds: "rounds", winter: "grounds", meter: "report", work: "work-order",
+  rounds: "rounds", winter: "snow", meter: "report", work: "work-order",
 };
 export const dueText = (p: ControlPlan, s: DueState) =>
   s === "overdue" ? `Überfällig seit ${fmtWhen(p.nextDueAt)}` : s === "today" ? "Heute fällig" : `Fällig ${fmtWhen(p.nextDueAt)}`;

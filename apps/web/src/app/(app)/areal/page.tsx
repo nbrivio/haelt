@@ -4,16 +4,16 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { can, type Location } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
-import { isTerminal } from "@/components/order-row";
 import { Mark } from "@/components/shell";
-import { cx, Empty, Icon, LinkButton, Loading, type IconName } from "@/components/ui";
+import { cx, Empty, Icon, LateDot, LinkButton, Loading, type IconName } from "@/components/ui";
 import { Roll } from "@/components/motion";
 import { Action } from "@/components/action";
 import { AliasSheet } from "@/components/aliases";
 import { DEMO_WEATHER_POINT, sunPosition } from "@a-real/data";
 import { Buehne } from "@/components/home/buehne";
 import { ArealInhalt, ArealKopf } from "@/components/areal-kopf";
-import { arealElements, arealPlan } from "@/lib/areal";
+import { arealElements, arealPlan, withOpenCounts } from "@/lib/areal";
+import { buildOpen } from "@/lib/open";
 
 const typeIcon: Record<Location["type"], IconName> = { site: "areal", building: "building", zone: "grounds", floor: "room", room: "room" };
 const sourceLabel = (l: Location) => {
@@ -27,14 +27,19 @@ const sourceLabel = (l: Location) => {
  * Seit 1.19 mit demselben dunklen Kopf wie «Aufgaben»: Titel, Zahlen, Zeichen rechts, die Bühne schliesst direkt an.
  */
 function Areal() {
-  const { me } = useApp();
-  const data = useData(async (r) => ({ locations: await r.locations(), assets: await r.assets(), orders: await r.orders() }));
+  const { me, members } = useApp();
+  const data = useData(async (r) => {
+    const [locations, assets, orders, issues, plans, stock] = await Promise.all([r.locations(), r.assets(), r.orders(), r.issues(), r.controlPlans(), r.stockItems()]);
+    return { locations, assets, orders, issues, plans, stock };
+  });
+  // Dieselbe Rechnung wie «Aufgaben» und «Start»: was ansteht, ohne Meldungen (Audit 1.18, Nr. 9)
+  const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me).filter((e) => e.kind !== "issue") : []), [data, members, me]);
   const [editing, setEditing] = useState<string | null>(null);
   const ort = useSearchParams().get("ort");
   const router = useRouter();
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const mainSite = useMemo(() => { const s = (data?.locations ?? []).filter((l) => l.type === "site" && !l.archivedAt); return s.find((x) => x.geoSource === "gwr") ?? s[0]; }, [data]);
-  const elements = useMemo(() => (data && mainSite ? arealElements(mainSite.id, data.locations, data.orders, data.assets) : []), [data, mainSite]);
+  const elements = useMemo(() => (data && mainSite ? withOpenCounts(arealElements(mainSite.id, data.locations, data.orders, data.assets), entries) : []), [data, mainSite, entries]);
   const staged = useMemo(() => arealPlan(elements), [elements]);
   // ?ort= aus Suche oder Liste: Raum → zugehöriges Gebäude
   const fromUrl = useMemo(() => {
@@ -48,7 +53,7 @@ function Areal() {
   }, [selectedId, picked]);
   const select = (id: string | null) => { setPicked(id); if (ort) router.replace("/areal", { scroll: false }); };
   if (!data) return <div className="p-4 md:p-8"><Loading /></div>;
-  const { locations, assets, orders } = data;
+  const { locations, assets } = data;
   const mayConfigure = can(me.role, "site.configure");
   const mayName = can(me.role, "location.name");
   const editLoc = editing ? locations.find((l) => l.id === editing) : undefined;
@@ -61,15 +66,13 @@ function Areal() {
   const subtree = (id: string): string[] => [id, ...kids(id).flatMap((k) => subtree(k.id))];
   const roots = kids(null);
 
-  const now = new Date();
-  const late = (o: (typeof orders)[number]) => !!o.dueAt && new Date(o.dueAt) < now;
   const stat = (l: Location) => {
     const ids = new Set(subtree(l.id));
-    const open = orders.filter((x) => ids.has(x.locationId) && !isTerminal(x));
-    return { a: assets.filter((x) => ids.has(x.locationId)).length, o: open.length, late: open.filter(late).length };
+    const open = entries.filter((x) => ids.has(x.locationId));
+    return { a: assets.filter((x) => ids.has(x.locationId)).length, o: open.length, late: open.filter((x) => x.group === "overdue").length };
   };
   const places = roots.flatMap((r) => kids(r.id));
-  const allOpen = orders.filter((o) => !isTerminal(o));
+  const allLate = entries.filter((x) => x.group === "overdue").length;
   const detailOf = (l: Location) => [l.addresses[0], l.addresses.length > 1 ? `+ ${l.addresses.length - 1} ${l.addresses.length === 2 ? "weiterer Eingang" : "weitere Eingänge"}` : null,
     l.egid ? `EGID ${l.egid}` : l.type === "building" && l.geoSource === "manual" ? "ohne EGID" : null, sourceLabel(l)].filter(Boolean).join(" · ");
   const r_in = (bid: string) => !!ort && picked === undefined && subtree(bid).includes(ort) && bid === fromUrl;
@@ -83,10 +86,10 @@ function Areal() {
           {roots.length > 0 && can(me.role, "location.edit") && <Action icon="edit" tone="stage" label="Orte bearbeiten" href="/areal/verwalten" />}
         </>}
         meta={roots.length > 0 && <>
-          {places.length} {places.length === 1 ? "Ort" : "Gebäude und Flächen"} · {allOpen.length > 0
-            ? <Link href="/offen" className="text-stage-text underline decoration-stage-line underline-offset-4 hover:decoration-stage-text"><Roll value={allOpen.length} /> {allOpen.length === 1 ? "Auftrag" : "Aufträge"} offen</Link>
+          {places.length} {places.length === 1 ? "Ort" : "Gebäude und Flächen"} · {entries.length > 0
+            ? <Link href="/offen" className="text-stage-text underline decoration-stage-line underline-offset-4 hover:decoration-stage-text"><Roll value={entries.length} /> {entries.length === 1 ? "Aufgabe" : "Aufgaben"} offen</Link>
             : "nichts offen"}
-          {allOpen.some(late) && <> · <span className="text-stage-text"><Roll value={allOpen.filter(late).length} /> überfällig</span></>}
+          {allLate > 0 && <> · <span className="text-stage-text"><Roll value={allLate} /> überfällig</span></>}
         </>}>
         {mainSite && staged && (
           /* Gleiche Bühne wie auf «Start» (ADR 0030): eine Bildsprache für das Areal */
@@ -114,16 +117,16 @@ function Areal() {
                     <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[12.5px] text-muted">{b.code}</p>
-                      <h3 className="text-[18px] font-semibold leading-tight tracking-[-0.01em]">{b.name}</h3>
+                      <h3 className="hyphens-auto break-words text-[18px] font-semibold leading-tight tracking-[-0.01em]" lang="de">{b.name}</h3>
                       {aka(b) && <p className="mt-0.5 truncate text-[13.5px] font-medium">{aka(b)}</p>}
                       {detail && <p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted">{detail}</p>}
                     </div>
-                    {s0.o > 0
-                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className={cx("group tnum inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full py-1 pl-3 pr-2 text-[12.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-primary hover:text-on-primary active:scale-95", s0.late ? "bg-danger/10 text-danger" : "bg-surface-2 text-ink")}>{s0.o} offen{s0.late ? ` · ${s0.late} überfällig` : ""}<Icon name="chevron-right" size={16} className="transition-transform duration-[120ms] group-hover:translate-x-0.5" /></Link>
-                      : <span className="tnum shrink-0 px-2.5 py-1 text-[12.5px] font-semibold text-muted">0 offen</span>}
                     {editBtn(b)}
                   </div>
-                  <div className="flex flex-wrap gap-2 px-4 pb-4">
+                  <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
+                    {s0.o > 0
+                      ? <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${s0.o} offen in ${b.name}: zur Arbeit`} className="group tnum inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface-2 pl-4 pr-3 text-[13.5px] font-semibold text-ink transition-[background-color,transform] duration-200 hover:bg-primary hover:text-on-primary active:scale-95">{s0.late > 0 && <LateDot />}{s0.o} offen{s0.late ? ` · ${s0.late} überfällig` : ""}<Icon name="chevron-right" size={16} className="transition-transform duration-120 group-hover:translate-x-0.5" /></Link>
+                      : <span className="tnum inline-flex min-h-11 items-center px-2 text-[13.5px] text-muted">nichts offen</span>}
                     <button type="button" onClick={() => { select(b.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-control px-4 text-[13.5px] font-semibold transition-[background-color,transform] duration-[160ms] hover:bg-selected active:scale-95"><Mark size={20} />Im Plan zeigen</button>
                     <LinkButton href={`/inventar?ort=${b.id}`} variant="quiet" className="min-h-11 text-[13.5px]"><Icon name="inventory" size={20} />{s0.a} {s0.a === 1 ? "Objekt" : "Objekte"}</LinkButton>
                   </div>
@@ -140,7 +143,7 @@ function Areal() {
                                 {aka(r) && <span className="block truncate text-[12.5px] text-muted">{aka(r)}</span>}
                               </span>
                             </Link>
-                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className={cx("tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-[12.5px] font-semibold transition-colors duration-[120ms] hover:bg-selected", sr.late ? "text-danger" : "text-ink")}>{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
+                            {sr.o > 0 && <Link href={`/offen?ort=${b.id}&wer=alle`} aria-label={`${sr.o} offen in ${r.name}: zur Arbeit`} className={cx("tnum inline-flex min-h-11 shrink-0 items-center gap-0.5 gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors duration-[120ms] hover:bg-selected", "text-ink")}>{sr.late > 0 && <LateDot />}{sr.o} offen<Icon name="chevron-right" size={16} /></Link>}
                             {editBtn(r)}
                           </li>
                         );

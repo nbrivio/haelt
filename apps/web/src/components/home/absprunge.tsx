@@ -13,7 +13,7 @@ export const INTERNAL: { key: string; label: string; href: string; icon: IconNam
   { key: "scan", label: "Scannen", href: "/scan", icon: "qr" },
   { key: "areal", label: "Areal", href: "/areal", icon: "areal" },
   { key: "anlaesse", label: "Anlässe", href: "/anlaesse", icon: "calendar" },
-  { key: "wiederkehrend", label: "Wiederkehrend", href: "/wiederkehrend", icon: "sync" },
+  { key: "wiederkehrend", label: "Wiederkehrend", href: "/wiederkehrend", icon: "repeat" },
   { key: "erledigt", label: "Erledigt", href: "/offen?ansicht=erledigt", icon: "check" },
   { key: "lager", label: "Lager", href: "/lager", icon: "equipment" },
   { key: "inventar", label: "Inventar", href: "/inventar", icon: "inventory" },

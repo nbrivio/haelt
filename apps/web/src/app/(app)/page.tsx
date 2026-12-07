@@ -6,7 +6,7 @@ import { useMedia, useSplit } from "@/lib/media";
 import { DEMO_WEATHER_POINT, skyLabel, sunPosition, weatherAlerts } from "@a-real/data";
 import { can } from "@a-real/domain";
 import { useApp, useData } from "@/lib/app";
-import { arealElements, arealPlan } from "@/lib/areal";
+import { arealElements, arealPlan, withOpenCounts } from "@/lib/areal";
 import { useWeather } from "@/lib/weather";
 import { buildOpen, GROUPS, type OpenEntry } from "@/lib/open";
 import { Insights } from "@/components/home/insights";
@@ -18,6 +18,7 @@ import { EventsPeek } from "@/components/anlaesse";
 import { DoneToast, OpenRow, UndoToast, useDeleteEntry, useQuickDone } from "@/components/open-list";
 import { cx, Empty, Icon, LinkButton, Loading } from "@/components/ui";
 import { Roll, useFlip } from "@/components/motion";
+import { Sheet } from "@/components/sheet";
 
 /**
  * «Start» (ADR 0028): das Areal als Bühne mit dem Wetter von jetzt, darunter was für mich offen ist,
@@ -40,14 +41,11 @@ function Start() {
   const entries = useMemo(() => (data ? buildOpen({ ...data, members }, me) : []), [data, members, me]);
   const elements = useMemo(() => {
     if (!data || !site) return [];
-    // Zähler wie auf «Offen»: Aufträge, fällige wiederkehrende Arbeit, Nachbestellen; Meldungen separat
-    return arealElements(site.id, data.locations, data.orders, data.assets).map((e) => {
-      const mineHere = entries.filter((x) => x.topId === e.id && x.kind !== "issue");
-      return { ...e, status: { ...e.status, open: mineHere.length, critical: mineHere.filter((x) => x.danger).length, overdue: mineHere.filter((x) => x.group === "overdue").length } };
-    });
+    return withOpenCounts(arealElements(site.id, data.locations, data.orders, data.assets), entries);
   }, [data, site, entries]);
   const staged = useMemo(() => arealPlan(elements), [elements]);
   const [selected, setSelected] = useState<string | null>(null);
+  const [forecast, setForecast] = useState(false);
   const quick = useQuickDone(data);
   const wipe = useDeleteEntry(data);
   const split = useSplit();
@@ -78,7 +76,7 @@ function Start() {
 
   const stageEl = (
       <>
-        <div className={cx("mx-auto max-w-6xl md:px-8", !phone && insights.length > 0 && "lg:grid lg:grid-cols-[20.5rem_minmax(0,1fr)] lg:items-center lg:gap-4")}>
+        <div className={cx("mx-auto max-w-6xl md:px-6 lg:px-8", !phone && insights.length > 0 && "lg:grid lg:grid-cols-[20.5rem_minmax(0,1fr)] lg:items-center lg:gap-4")}>
           {/* Ab Desktop: die Tafel links, das Areal rechts, beides auf derselben Fläche (ADR 0040) */}
           {!phone && insights.length > 0 && <Insights className="mt-5 lg:mt-0" items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />}
           <div className="min-w-0">
@@ -92,7 +90,7 @@ function Start() {
           )}
           </div>
         </div>
-        <div className="mx-auto max-w-6xl px-5 pb-5 md:px-8">
+        <div className="mx-auto max-w-6xl px-4 pb-5 md:px-6 lg:px-8">
           {sel ? (
             <div key={sel.id} className="ar-in border-t border-stage-line pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -100,7 +98,7 @@ function Start() {
                 <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{sel.name}</h2>
                 <span className="tnum text-[13.5px] text-stage-muted">{sel.status.open ? `${sel.status.open} offen${sel.status.overdue ? ` · ${sel.status.overdue} überfällig` : ""}` : "nichts offen"}</span>
                 <span className="ml-auto flex gap-1">
-                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[13.5px] font-semibold text-[#0A2724] hover:bg-lime-hover">In Offen<Icon name="arrow-right" size={16} /></Link>
+                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[13.5px] font-semibold text-[#0A2724] hover:bg-lime-hover">In Aufgaben<Icon name="arrow-right" size={16} /></Link>
                   <Link href={`/areal?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[13.5px] font-semibold hover:bg-stage-2">Im Areal</Link>
                   <button type="button" onClick={() => setSelected(null)} aria-label="Auswahl aufheben" className="grid h-11 w-11 place-items-center rounded-full text-stage-muted hover:bg-stage-2 hover:text-stage-text"><Icon name="close" size={20} /></button>
                 </span>
@@ -119,19 +117,15 @@ function Start() {
                 </ul>
               )}
             </div>
-          ) : (
-            <p className="border-t border-stage-line pt-3 text-[13.5px] text-stage-dim">Ziehen dreht das Areal. Ein Tipp auf ein Gebäude zeigt, was dort offen ist.</p>
-          )}
+          ) : null}
         </div>
       </>
   );
   const forMeEl = (
         <section aria-labelledby="fuer-dich-h" className="min-w-0">
           <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen
-              {doneToday > 0 && <Link href="/offen?ansicht=erledigt" className="ar-pop ml-3 inline-flex items-center gap-1 rounded-full bg-selected px-2 py-0.5 align-middle text-[12px] font-semibold normal-case tracking-normal text-ink"><Icon name="check" size={16} />heute <Roll value={doneToday} className="tnum" /> erledigt</Link>}
-            </h2>
-            <Link href="/offen" className="inline-flex min-h-11 items-center gap-1 text-[13.5px] font-semibold hover:underline">Alle offen · <Roll value={total} className="tnum" /><Icon name="chevron-right" size={16} /></Link>
+            <h2 id="fuer-dich-h" className="text-[13.5px] font-semibold uppercase tracking-[0.08em] text-muted">Für dich offen</h2>
+            <Link href="/offen" className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold hover:underline">Alle Aufgaben · <Roll value={total} className="tnum" /><Icon name="chevron-right" size={16} /></Link>
           </div>
           {forMe.length ? (
             <ul ref={flip} className="relative mt-1 border-t border-line">
@@ -141,25 +135,33 @@ function Start() {
           ) : (
             <div className="mt-1 border-t border-line"><Empty art="kaffee" title="Für heute nichts Dringendes">Was später ansteht, steht unter «Aufgaben».</Empty></div>
           )}
-          {forMe.length > 6 && <p className="mt-2 px-1 text-[13.5px] text-muted">und {forMe.length - 6} weitere unter «Aufgaben»</p>}
+          {(forMe.length > 6 || doneToday > 0) && (
+            <p className="mt-2 flex min-h-11 flex-wrap items-center gap-x-4 px-1 text-[13.5px] text-muted">
+              {doneToday > 0 && <Link href="/offen?ansicht=erledigt" className="ar-pop inline-flex items-center gap-1.5 font-semibold text-ink hover:underline"><Icon name="check" size={16} className="text-success" />Heute <Roll value={doneToday} className="tnum" /> erledigt</Link>}
+              {forMe.length > 6 && <span>und {forMe.length - 6} weitere unter «Aufgaben»</span>}
+            </p>
+          )}
         </section>
   );
 
   return (
     <>
       <section className="bg-stage text-stage-text">
-        <div className="mx-auto max-w-6xl px-5 pt-4 md:px-8">
+        <div className="mx-auto max-w-6xl px-4 pt-4 md:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-0">
               <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
               <h1 className="mt-2 truncate pb-[0.12em] font-display text-[34px] font-normal leading-[1.08] tracking-[-0.03em] md:text-[44px]">{site.name}</h1>
             </div>
             {weather && (
-              <p className="ar-in flex items-center gap-3 pb-0.5" aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}`}>
+              /* Wetter steht einmal auf Start (Audit 1.18, Nr. 8): jetzt im Kopf, die Prognose auf Tipp */
+              <button type="button" onClick={() => setForecast(true)} aria-haspopup="dialog" className="ar-in group -mx-2 flex items-center gap-3 rounded-md px-2 pb-0.5 text-left transition-colors duration-120 hover:bg-stage-2"
+                aria-label={`Jetzt ${Math.round(weather.now.temp)} Grad, ${skyLabel[weather.now.sky]}. Prognose zeigen`}>
                 <SkyGlyph sky={weather.now.sky} night={!weather.now.isDay} size={34} className="text-lime" live />
-                <span className="tnum font-display text-[40px] leading-none tracking-[-0.03em]"><Roll value={Math.round(weather.now.temp)} />°</span>
+                <span className="tnum font-display text-[38px] leading-none tracking-[-0.03em]"><Roll value={Math.round(weather.now.temp)} />°</span>
                 <span className="text-[13.5px] leading-tight text-stage-muted">{skyLabel[weather.now.sky]}<br />Wind {Math.round(weather.now.windKmh)} km/h</span>
-              </p>
+                <Icon name="chevron-right" size={16} className="text-stage-dim transition-transform duration-120 group-hover:translate-x-0.5" />
+              </button>
             )}
           </div>
           {(phone || insights.length === 0) && <Insights className="mt-4" limit={3} items={insights} orders={data.orders} plans={data.plans} locations={data.locations} />}
@@ -172,15 +174,15 @@ function Start() {
       {phone && <div className="px-4 pb-6 pt-6">{forMeEl}</div>}
       {phone && <section className="bg-stage text-stage-text">{stageEl}</section>}
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 pb-28 pt-8 md:px-6 lg:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-14">
         {!phone && forMeEl}
         <div className="grid min-w-0 content-start gap-10">
           <EventsPeek events={data.events} locations={data.locations} canAdd={can(me.role, "event.manage")} />
-          <Wetter weather={weather} error={error} now={now} />
         </div>
         <div className="lg:col-span-2"><Absprunge site={site} /></div>
       </div>
-      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} />}
+      {forecast && weather && <Sheet title="Wetter" onClose={() => setForecast(false)}><div className="p-2"><Wetter weather={weather} error={error} now={now} bare /></div></Sheet>}
+      {wipe.pending || wipe.failed ? <UndoToast pending={wipe.pending} failed={wipe.failed} onUndo={wipe.undo} /> : <DoneToast done={quick.done} onUndo={quick.undo} />}
     </>
   );
 }

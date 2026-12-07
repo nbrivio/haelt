@@ -179,7 +179,7 @@ export function RecurringForm({ plan, locations, assets, members, onSave, onCanc
         <TimeBox label="Uhrzeit" value={time} onChange={setTime} />
       </div>
       <p className="-mt-3 mb-5 rounded-md bg-surface px-3 py-2.5 text-[13.5px]">
-        <Icon name="sync" size={16} className="mr-1.5 inline align-[-3px] text-muted" />
+        <Icon name="repeat" size={16} className="mr-1.5 inline align-[-3px] text-muted" />
         {scheduleLabel(schedule)[0]!.toUpperCase() + scheduleLabel(schedule).slice(1)}
         {!problems.date && <>, {unit === "week" ? `am ${due.toLocaleDateString("de-CH", { weekday: "long" })}` : unit === "day" ? "jeweils" : unit === "month" || unit === "year" ? `am ${due.getDate()}.${unit === "year" ? ` ${MONTHS[due.getMonth()]}` : ""}` : ""} um {time || "07:00"}</>}
       </p>

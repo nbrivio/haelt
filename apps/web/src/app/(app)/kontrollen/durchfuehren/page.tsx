@@ -131,7 +131,7 @@ function Run() {
       <section className="bg-stage px-5 pb-6 pt-3 text-stage-text md:px-10 md:pb-8">
         <div className="mx-auto max-w-3xl">
           <Link href="/offen" className="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[14.5px] text-stage-muted hover:text-stage-text">
-            <Icon name="arrow-right" size={20} className="rotate-180" />Aufgaben
+            <Icon name="arrow-left" size={20} />Aufgaben
           </Link>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-stage-muted">
             <Code on>{locationCode(plan.locationId, locations)}</Code>
@@ -156,7 +156,7 @@ function Run() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-3xl px-2 pb-40 pt-4 md:px-8">
+      <div className="mx-auto max-w-3xl px-2 pb-40 pt-4 md:px-6 lg:px-8">
         <ol className="border-t border-line">
           {items.map((x, n) => {
             const a = answers[x.id];

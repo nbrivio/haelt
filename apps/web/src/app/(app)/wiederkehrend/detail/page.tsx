@@ -60,7 +60,7 @@ function Detail() {
   if (edit) {
     return (
       <>
-        <button type="button" onClick={() => setEdit(false)} className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] text-muted hover:text-ink"><Icon name="arrow-right" size={16} className="rotate-180" />{plan.name}</button>
+        <button type="button" onClick={() => setEdit(false)} className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-[14.5px] text-muted hover:text-ink"><Icon name="arrow-left" size={16} />{plan.name}</button>
         <h1 className="mb-6 font-display text-[29px] tracking-[-0.02em]">Ändern</h1>
         <RecurringForm plan={plan} locations={locations.filter((l) => !l.archivedAt || l.id === plan.locationId)} assets={assets} members={members} saveLabel="Speichern" onCancel={() => setEdit(false)}
           onSave={async (draft) => {
@@ -79,7 +79,7 @@ function Detail() {
       <header className="mb-6 mt-1">
         <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-muted">
           <Code>{locationCode(plan.locationId, locations)}</Code>{locationPath(plan.locationId, locations)}
-          <span className="inline-flex items-center gap-1"><Icon name={plan.items.length ? kindIcon[plan.kind] : "sync"} size={16} />{plan.items.length ? `Kontrolle · ${plan.items.length} Punkte` : "Arbeit"}</span>
+          <span className="inline-flex items-center gap-1"><Icon name={plan.items.length ? kindIcon[plan.kind] : "repeat"} size={16} />{plan.items.length ? `Kontrolle · ${plan.items.length} Punkte` : "Arbeit"}</span>
         </p>
         <h1 className="font-display text-[34px] font-normal leading-[1.05] tracking-[-0.03em] md:text-[42px]">{plan.name}</h1>
       </header>
@@ -95,7 +95,7 @@ function Detail() {
       ) : msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
 
       <dl className="mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 text-[14.5px] sm:grid-cols-4">
-        <div><dt className="text-[13.5px] text-muted">Nächstes Mal</dt><dd className={cx("tnum mt-0.5 font-semibold", late && "text-danger")}>{!plan.active ? "beendet" : paused ? `ausgesetzt bis ${fmtDate(plan.pausedUntil!)}` : late ? `seit ${fmtWhen(plan.nextDueAt)}` : fmtWhen(plan.nextDueAt)}</dd></div>
+        <div><dt className="text-[13.5px] text-muted">Nächstes Mal</dt><dd className={cx("tnum mt-0.5 flex items-center gap-2 font-semibold")}>{late && <span className="h-2 w-2 rounded-full bg-late" aria-hidden />}{!plan.active ? "beendet" : paused ? `ausgesetzt bis ${fmtDate(plan.pausedUntil!)}` : late ? `seit ${fmtWhen(plan.nextDueAt)}` : fmtWhen(plan.nextDueAt)}</dd></div>
         <div><dt className="text-[13.5px] text-muted">Wie oft</dt><dd className="mt-0.5 font-semibold">{scheduleLabel(plan.schedule, plan.intervalDays)}</dd></div>
         <div><dt className="text-[13.5px] text-muted">Aufwand</dt><dd className="mt-0.5 font-semibold">{plan.estimateMinutes ? `≈ ${minutesLabel(plan.estimateMinutes)}` : "–"}</dd></div>
         <div><dt className="text-[13.5px] text-muted">Wer</dt><dd className="mt-0.5 font-semibold">{plan.ownerId ? members.find((m) => m.id === plan.ownerId)?.displayName ?? "–" : "Team"}</dd></div>

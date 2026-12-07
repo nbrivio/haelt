@@ -6,7 +6,7 @@ import { can, DUTY_GROUPS, dutyCoverage, fmtNumber, minutesLabel, occurrences, s
 import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
-import { cx, Empty, Icon, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
+import { cx, Empty, Icon, LateDot, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
 
 type View = "liste" | "jahr" | "pflichten";
@@ -95,21 +95,23 @@ function PlanList({ plans, locations, members }: { plans: ControlPlan[]; locatio
       {plans.map((p) => {
         const late = p.active && new Date(p.nextDueAt) < now;
         const paused = p.pausedUntil && new Date(p.pausedUntil) > now;
+        const when = !p.active ? "beendet" : paused ? `bis ${fmtDate(p.pausedUntil!)}` : late ? `fällig seit ${fmtWhen(p.nextDueAt)}` : `nächstes Mal ${fmtWhen(p.nextDueAt)}`;
+        // Titel zuerst und ganz (Audit 1.18, Nr. 3); fällig mit Fliederpunkt, nie rot (ADR 0016)
+        const whenEl = <>{late && !paused && <LateDot />}{when}</>;
         return (
           <li key={p.id}>
             <Link href={planHref(p)} className="group flex items-center gap-3 px-3 py-3.5 transition-colors duration-[120ms] hover:bg-selected">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Icon name={p.items.length ? kindIcon[p.kind] : "sync"} size={20} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><Icon name={p.items.length ? kindIcon[p.kind] : "repeat"} size={20} /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[16px] font-semibold leading-snug">{p.name}</span>
+                <span className="line-clamp-2 block text-[16px] font-semibold leading-snug">{p.name}</span>
+                <span className={cx("mt-0.5 flex items-center gap-1.5 text-[13.5px] sm:hidden", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
                 <span className="mt-0.5 block truncate text-[13.5px] text-muted">
                   <span className="font-mono text-[12.5px]">{locationCode(p.locationId, locations)}</span> · {scheduleLabel(p.schedule, p.intervalDays)}
                   {p.estimateMinutes ? ` · ≈ ${minutesLabel(p.estimateMinutes)}` : ""} · {p.ownerId ? members.find((m) => m.id === p.ownerId)?.displayName ?? "–" : "Team"}
                   {p.items.length ? ` · ${p.items.length} Punkte` : ""}
                 </span>
               </span>
-              <span className={cx("tnum shrink-0 text-right text-[13.5px]", "text-muted")}>
-                {!p.active ? "beendet" : paused ? `bis ${fmtDate(p.pausedUntil!)}` : late ? `fällig seit ${fmtWhen(p.nextDueAt)}` : `nächstes Mal ${fmtWhen(p.nextDueAt)}`}
-              </span>
+              <span className={cx("tnum hidden shrink-0 items-center gap-1.5 text-right text-[13.5px] sm:flex", late && !paused ? "font-semibold text-ink" : "text-muted")}>{whenEl}</span>
               <Icon name="chevron-right" size={16} className="shrink-0 text-muted transition-transform duration-[120ms] group-hover:translate-x-0.5" />
             </Link>
           </li>

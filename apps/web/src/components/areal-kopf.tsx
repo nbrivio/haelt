@@ -32,5 +32,5 @@ export function ArealKopf({ current, title, eyebrow, actions, meta, children }: 
 
 /** Inhalt unter dem Kopf, mit den Rändern der übrigen Seiten. */
 export function ArealInhalt({ children }: { children: ReactNode }) {
-  return <div className="ar-page mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8">{children}</div>;
+  return <div className="ar-page mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-6 lg:px-8 md:pb-16 md:pt-8">{children}</div>;
 }

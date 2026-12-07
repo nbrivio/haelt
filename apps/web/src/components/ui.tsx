@@ -12,7 +12,9 @@ export type IconName =
   | "overview" | "areal" | "building" | "room" | "calendar" | "clock" | "work-order" | "checklist" | "maintenance"
   | "inspection" | "playground" | "inventory" | "equipment" | "key" | "grounds" | "cleaning" | "rounds" | "message" | "phone"
   | "alert" | "notification" | "users" | "user" | "report" | "export" | "camera" | "qr" | "pin" | "search" | "settings"
-  | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync" | "trash";
+  | "check" | "plus" | "close" | "arrow-right" | "chevron-right" | "menu" | "more" | "filter" | "edit" | "offline" | "sync" | "trash"
+  // System 2.1 (Audit 1.18): eigene Zeichen statt umgedeutete
+  | "arrow-left" | "repeat" | "undo" | "logout" | "snow" | "tasks";
 
 export function Icon({ name, size = 24, className, label }: { name: IconName; size?: 16 | 20 | 22 | 24; className?: string; label?: string }) {
   return (
@@ -266,7 +268,7 @@ export function Photo({ id, alt }: { id: string; alt: string }) {
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className="-ml-2 mb-0.5 inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-[13.5px] font-medium text-muted hover:bg-selected hover:text-ink">
-      <Icon name="arrow-right" size={20} className="rotate-180" />{children}
+      <Icon name="arrow-left" size={20} />{children}
     </Link>
   );
 }

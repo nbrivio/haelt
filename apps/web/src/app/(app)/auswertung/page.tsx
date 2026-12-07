@@ -35,7 +35,7 @@ function Auswertung() {
     <>
       <BerichtTabs current="monat" />
       <PageHeader title="Bericht" eyebrow={<span className="inline-flex items-center gap-1 rounded-full border border-line p-0.5">
-        <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-right" size={16} className="rotate-180" /></Link>
+        <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-left" size={16} /></Link>
         <span key={r.label} className="ar-page min-w-40 text-center text-[14.5px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
         {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
           : <span className="grid h-9 w-9 place-items-center text-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
@@ -45,7 +45,7 @@ function Auswertung() {
 
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Figure trend={series((t) => t.completed)} labels={labels} k={data.month} href="/offen?ansicht=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
-        <Figure trend={series((t) => t.open)} labels={labels} k={data.month} href="/offen" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} alert={r.orders.overdueAtEnd > 0} />
+        <Figure trend={series((t) => t.open)} labels={labels} k={data.month} href="/offen" n={r.orders.openAtEnd} label={r.current ? "offen" : "am Monatsende offen"} sub={r.orders.overdueAtEnd ? `davon ${r.orders.overdueAtEnd} überfällig` : "nichts überfällig"} late={r.orders.overdueAtEnd > 0} />
         <Figure trend={series((t) => t.runs)} labels={labels} k={data.month} href="/wiederkehrend" n={r.controls.runs} label="Durchgänge wiederkehrender Arbeit" sub={[r.controls.planned ? `${r.controls.done} von ${r.controls.planned} geplant` : null, r.controls.withDefects ? `${r.controls.withDefects} mit Mängeln` : "ohne Mängel"].filter(Boolean).join(" · ")} />
         <Figure trend={series((t) => t.issues)} labels={labels} k={data.month} href="/offen" n={r.issues.total} label="Meldungen" sub={[r.issues.hazards ? `${r.issues.hazards} Gefahr` : null, r.issues.external ? `${r.issues.external} von aussen` : null].filter(Boolean).join(" · ") || "keine Gefahr"} alert={r.issues.hazards > 0} />
       </dl>
@@ -119,7 +119,7 @@ function Auswertung() {
 /** Stunden, auf halbe gerundet: «41,5 h». */
 const hours = (min: number) => `${fmtNumber(Math.round(min / 30) / 2)} h`;
 
-function Figure({ n, label, sub, href, alert, trend, labels, k }: { n: number; label: string; sub: ReactNode; href: string; alert?: boolean; trend: number[]; labels: string[]; k: string }) {
+function Figure({ n, label, sub, href, alert, late, trend, labels, k }: { n: number; label: string; sub: ReactNode; href: string; /** Gefahr: rot */ alert?: boolean; /** Überfällig: Fliederpunkt, nicht rot (ADR 0016) */ late?: boolean; trend: number[]; labels: string[]; k: string }) {
   return (
     <Link href={href} className="group border-b border-line py-5 pr-4 transition-colors duration-[120ms] odd:pr-4 hover:bg-selected md:border-r md:px-4 md:first:pl-0 md:last:border-r-0">
       <dd className="flex items-end justify-between gap-3">
@@ -127,7 +127,7 @@ function Figure({ n, label, sub, href, alert, trend, labels, k }: { n: number; l
         <TrendBars key={k} values={trend} labels={labels} what={label} />
       </dd>
       <dt className="mt-2 text-[14.5px] font-semibold">{label}</dt>
-      <p className={cx("mt-1 text-[13.5px]", alert ? "font-semibold text-danger" : "text-muted")}>{sub}</p>
+      <p className={cx("mt-1 flex items-center gap-1.5 text-[13.5px]", alert ? "font-semibold text-danger" : late ? "font-semibold text-ink" : "text-muted")}>{late && !alert && <span className="h-2 w-2 shrink-0 rounded-full bg-late" aria-hidden />}{sub}</p>
     </Link>
   );
 }
