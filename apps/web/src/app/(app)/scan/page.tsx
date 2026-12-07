@@ -119,24 +119,24 @@ function Scan() {
       {state === "denied" && <Notice tone="warning">Kamera nicht freigegeben. Zugriff im Browser erlauben oder Inventar-ID eingeben.</Notice>}
       {state === "nocamera" && <Notice>Keine Kamera verfügbar. Inventar-ID eingeben, sie steht auf dem Etikett.</Notice>}
 
-      <div className="relative mb-6 overflow-hidden rounded-lg bg-ground">
+      <div className="relative mb-6 overflow-hidden rounded-lg bg-stage">
         <video ref={video} muted playsInline className={state === "scanning" ? "aspect-[3/4] w-full object-cover sm:aspect-[4/3]" : "hidden"} />
         {state === "scanning" ? (
           <>
-            <span className="ar-in pointer-events-none absolute inset-x-[16%] top-1/2 aspect-square -translate-y-1/2 overflow-hidden rounded-lg border-[3px] border-growth shadow-[0_0_0_200vmax_rgb(22_27_25/0.45)] [container-type:size]" aria-hidden>
+            <span className="ar-in pointer-events-none absolute inset-x-[16%] top-1/2 aspect-square -translate-y-1/2 overflow-hidden rounded-lg border-[3px] border-lime shadow-[0_0_0_200vmax_rgb(22_27_25/0.45)] [container-type:size]" aria-hidden>
               {/* Suchlinie: zeigt, dass gelesen wird */}
-              <span className="ar-scan absolute inset-x-3 top-3 h-[2px] rounded-full bg-growth [--ar-scan:calc(100cqh-24px)]" />
+              <span className="ar-scan absolute inset-x-3 top-3 h-[2px] rounded-full bg-lime [--ar-scan:calc(100cqh-24px)]" />
             </span>
-            <p role="status" className="absolute inset-x-0 bottom-0 bg-ground/80 px-4 py-3 text-center text-[14.5px] font-medium text-concrete">Etikett in den Rahmen halten</p>
+            <p role="status" className="absolute inset-x-0 bottom-0 bg-stage/80 px-4 py-3 text-center text-[14.5px] font-medium text-stage-text">Etikett in den Rahmen halten</p>
             <button type="button" onClick={() => { stop(); setState("idle"); }} aria-label="Kamera beenden"
-              className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full bg-ground/80 text-concrete hover:bg-ground"><Icon name="close" /></button>
+              className="absolute right-3 top-3 grid h-12 w-12 place-items-center rounded-full bg-stage/80 text-stage-text hover:bg-stage"><Icon name="close" /></button>
           </>
         ) : (
           <button type="button" onClick={() => void start()} disabled={state === "starting"}
-            className="group flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-concrete">
-            <span className={`grid h-20 w-20 place-items-center rounded-full bg-growth text-ground transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
+            className="group flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 text-stage-text">
+            <span className={`grid h-20 w-20 place-items-center rounded-full bg-lime text-stage transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:scale-105 group-active:scale-95 ${state === "starting" ? "motion-safe:animate-pulse" : ""}`}><Icon name="qr" /></span>
             <span className="text-[18px] font-semibold">{state === "starting" ? "Kamera startet …" : "Kamera starten"}</span>
-            <span className="text-[13.5px] text-sky">Etikett am Objekt oder QR an der Tür</span>
+            <span className="text-[13.5px] text-stage-muted">Etikett am Objekt oder QR an der Tür</span>
           </button>
         )}
       </div>

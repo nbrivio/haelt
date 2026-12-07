@@ -94,11 +94,11 @@ function Start() {
           {sel ? (
             <div key={sel.id} className="ar-in border-t border-stage-line pt-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-[#0A2724]">{sel.code}</span>
+                <span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-on-lime">{sel.code}</span>
                 <h2 className="text-[18px] font-semibold tracking-[-0.01em]">{sel.name}</h2>
                 <span className="tnum text-[13.5px] text-stage-muted">{sel.status.open ? `${sel.status.open} offen${sel.status.overdue ? ` · ${sel.status.overdue} überfällig` : ""}` : "nichts offen"}</span>
                 <span className="ml-auto flex gap-1">
-                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[13.5px] font-semibold text-[#0A2724] hover:bg-lime-hover">In Aufgaben<Icon name="arrow-right" size={16} /></Link>
+                  <Link href={`/offen?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lime px-4 text-[13.5px] font-semibold text-on-lime hover:bg-lime-hover">In Aufgaben<Icon name="arrow-right" size={16} /></Link>
                   <Link href={`/areal?ort=${sel.id}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-stage-line px-4 text-[13.5px] font-semibold hover:bg-stage-2">Im Areal</Link>
                   <button type="button" onClick={() => setSelected(null)} aria-label="Auswahl aufheben" className="grid h-11 w-11 place-items-center rounded-full text-stage-muted hover:bg-stage-2 hover:text-stage-text"><Icon name="close" size={20} /></button>
                 </span>

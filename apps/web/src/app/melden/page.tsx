@@ -70,7 +70,7 @@ function Form() {
         <img src="/brand/logos/wordmark-concrete.svg" alt="a—real" width={88} height={25} />
         {where && where !== "error" && (
           <div className="mt-8">
-            <p className="flex items-center gap-3 text-[14.5px] text-stage-muted"><span className="rounded-sm bg-lime px-2 py-1 font-mono text-[12.5px] leading-none text-[#0A2724]">{where.code}</span>{where.org}</p>
+            <p className="flex items-center gap-3 text-[14.5px] text-stage-muted"><span className="rounded-sm bg-lime px-2 py-1 font-mono text-[12.5px] leading-none text-on-lime">{where.code}</span>{where.org}</p>
             <h1 className="mt-4 font-display text-[35px] font-normal leading-none tracking-[-0.03em]">{where.name}{where.building && <> <span className="font-light italic text-stage-dim">{where.building}</span></>}</h1>
           </div>
         )}
@@ -87,7 +87,7 @@ function Form() {
   if (done) {
     return shell(
       <div className="motion-safe:animate-[ar-rise_240ms_cubic-bezier(0.2,0,0,1)]">
-        <p className="ar-pop grid h-14 w-14 place-items-center rounded-full bg-lime text-[#0A2724]"><Tick size={30} delay={220} /></p>
+        <p className="ar-pop grid h-14 w-14 place-items-center rounded-full bg-lime text-on-lime"><Tick size={30} delay={220} /></p>
         <h2 className="mt-6 font-display text-[30px] font-normal leading-tight tracking-[-0.02em]">Danke, ist angekommen.</h2>
         <p className="mt-3 text-[16px] text-muted">Die Hauswartung sieht die Meldung jetzt. Den Stand kannst du hier verfolgen; am besten den Link speichern.</p>
         <Link href={`/melden/stand?s=${done}`} className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-full bg-primary px-7 text-[16px] font-semibold text-on-primary">Stand ansehen<Icon name="arrow-right" size={20} /></Link>
@@ -102,9 +102,9 @@ function Form() {
       <div className="mt-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Art der Meldung">
         {KINDS.map((k) => (
           <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
-            className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] ring-inset ring-[#0A2724] transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
+            className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-on-lime ring-inset ring-on-lime transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
             <Icon name={k.icon} />
-            {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0A2724] text-white"><Tick size={16} delay={60} /></span>}
+            {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-on-lime text-white"><Tick size={16} delay={60} /></span>}
             <span><span className="block text-[16px] font-semibold">{issueKindLabel[k.id]}</span><span className="block text-[12.5px] opacity-75">{k.hint}</span></span>
           </button>
         ))}

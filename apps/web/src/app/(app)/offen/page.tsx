@@ -13,6 +13,7 @@ import { OpenDetail } from "@/components/open-detail";
 import { OrderDetail, type Finished } from "@/components/order-detail";
 import { cx, Empty, Icon, Loading, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
+import { StageKopf } from "@/components/stage-kopf";
 import { Erfolg, Roll, useFlip } from "@/components/motion";
 
 type Who = "all" | "mine";
@@ -71,35 +72,24 @@ function Offen() {
   const picked = split ? shown.find((e) => e.key === sel) ?? shown[0] : undefined;
 
   const header = (
-    <section className="bg-stage px-5 pb-6 pt-3 text-stage-text md:px-10 md:pb-7">
-      <div className="mx-auto max-w-6xl">
-        <p className="text-[13.5px] capitalize text-stage-dim">{date}</p>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-          <h1 className="font-display text-[42px] font-normal leading-none tracking-[-0.035em] md:text-[52px]">Aufgaben</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {lead && <Action icon="plus" tone="lime" label="Auftrag erfassen" href="/auftraege/neu" />}
-            <Action icon="repeat" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
-          </div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <Segmented tone="stage" label="Offen oder erledigt" value={mode}
-            options={[["offen", <>Offen<Roll value={pending} className="tnum opacity-70" /></>], ["erledigt", "Erledigt"]]}
-            hrefFor={(m) => (m === "erledigt" ? "/offen?ansicht=erledigt" : "/offen")} />
-          {mode === "offen" && (
-            <p className="tnum text-[14.5px] text-stage-muted">
-              {count("overdue") > 0 ? <span className="text-stage-text"><Roll value={count("overdue")} /> überfällig</span> : <span key="none" className="ar-in inline-block">nichts überfällig</span>}
-              {count("new") > 0 && <> · <Roll value={count("new")} /> neu gemeldet</>}
-            </p>
-          )}
-        </div>
-        {(covering.length > 0 || away) && (
-          <p className="mt-3 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
-            {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
-              : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
-          </p>
-        )}
-      </div>
-    </section>
+    <StageKopf title="Aufgaben" eyebrow={<span className="capitalize">{date}</span>}
+      actions={<>
+        {lead && <Action icon="plus" tone="lime" label="Auftrag erfassen" href="/auftraege/neu" />}
+        <Action icon="repeat" tone="stage" label="Wiederkehrend" href="/wiederkehrend" />
+      </>}
+      tabs={<Segmented tone="stage" label="Offen oder erledigt" value={mode}
+        options={[["offen", <>Offen<Roll value={pending} className="tnum opacity-70" /></>], ["erledigt", "Erledigt"]]}
+        hrefFor={(m) => (m === "erledigt" ? "/offen?ansicht=erledigt" : "/offen")} />}
+      meta={mode === "offen" && <>
+        {count("overdue") > 0 ? <span className="text-stage-text"><Roll value={count("overdue")} /> überfällig</span> : <span key="none" className="ar-in inline-block">nichts überfällig</span>}
+        {count("new") > 0 && <> · <Roll value={count("new")} /> neu gemeldet</>}
+      </>}
+      after={(covering.length > 0 || away) && (
+        <p className="mt-3 flex items-center gap-2 text-[13.5px] text-stage-muted"><Icon name="users" size={16} />
+          {away ? `Du bist abwesend gemeldet bis ${fmtDate(away.endsAt)}. Deine Aufträge hat ${members.find((m) => m.id === away.deputyId)?.displayName ?? "die Vertretung"}.`
+            : `Du vertrittst ${covering.map((a) => members.find((m) => m.id === a.memberId)?.displayName).join(" und ")} bis ${fmtDate(covering[0]!.endsAt)}.`}
+        </p>
+      )} />
   );
 
   const report = can(me.role, "report.view");
@@ -172,7 +162,7 @@ function FinishedPanel({ f, next, onNext }: { f: Finished; next?: string; onNext
       <h2 className="ar-in mt-1 font-display text-[28px] font-normal leading-[1.08] tracking-[-0.025em]" style={{ animationDelay: "240ms" }}>{f.title}</h2>
       <p className="ar-in mt-3 text-[14.5px] text-stage-muted" style={{ animationDelay: "320ms" }}>{f.review ? "Die Leitung schaut es an." : f.repeat ? "Der nächste Termin ist angelegt." : "Im Verlauf festgehalten."}</p>
       <div className="ar-in mt-7 flex flex-wrap gap-2" style={{ animationDelay: "400ms" }}>
-        {next && <button type="button" onClick={onNext} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-transform duration-[160ms] hover:bg-lime-hover active:scale-95"><span className="truncate">Weiter: {next}</span><Icon name="arrow-right" size={20} className="shrink-0" /></button>}
+        {next && <button type="button" onClick={onNext} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime transition-transform duration-[160ms] hover:bg-lime-hover active:scale-95"><span className="truncate">Weiter: {next}</span><Icon name="arrow-right" size={20} className="shrink-0" /></button>}
         <Link href={`/auftraege/detail?id=${f.id}`} className="inline-flex min-h-12 items-center rounded-full px-4 text-[14.5px] font-semibold text-stage-text underline-offset-4 hover:underline">Ansehen</Link>
       </div>
     </div>

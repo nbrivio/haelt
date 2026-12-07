@@ -514,10 +514,10 @@ export function Buehne({ plan, elements, selectedId, onSelect, sky, sun, schemat
               style={{ visibility: "hidden" }}
               className={cx("pointer-events-auto absolute left-0 top-0", el.type === "zone" ? "z-0" : "z-10", el.type === "zone" && !el.status.open && !sel && "max-sm:!hidden", "inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] border font-mono leading-none outline-none transition-colors duration-[120ms] focus-visible:ring-2 focus-visible:ring-lime",
                 el.type === "zone" ? "h-6 px-1.5 text-[11px]" : "h-7 px-2 text-[12px]",
-                sel ? "border-lime bg-lime text-[#0A2724]" : el.type === "zone" && !el.status.open ? "border-transparent bg-stage/70 text-stage-dim hover:text-stage-text" : "border-[rgba(125,232,195,0.35)] bg-stage/90 text-[#A4C6BC] hover:border-mint hover:text-stage-text")}>
+                sel ? "border-lime bg-lime text-on-lime" : el.type === "zone" && !el.status.open ? "border-transparent bg-stage/70 text-stage-dim hover:text-stage-text" : "border-[rgba(125,232,195,0.35)] bg-stage/90 text-stage-muted hover:border-mint hover:text-stage-text")}>
               {el.code}
               {el.status.open > 0 && (
-                <span className={cx("tnum font-body font-semibold", sel ? "text-[#0A2724]" : hot ? "text-hazard" : late ? "text-late" : "text-stage-text")}>
+                <span className={cx("tnum font-body font-semibold", sel ? "text-on-lime" : hot ? "text-hazard" : late ? "text-late" : "text-stage-text")}>
                   {hot && !sel && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-hazard align-middle" aria-hidden />}{el.status.open}
                 </span>
               )}

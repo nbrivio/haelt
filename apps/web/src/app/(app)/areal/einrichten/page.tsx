@@ -13,7 +13,7 @@ import type { MapTapUnregistered } from "@/components/onboarding/building-map";
 
 const BuildingMap = dynamic(() => import("@/components/onboarding/building-map"), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 text-[14.5px] text-muted" aria-busy="true">Karte lädt …</div>,
+  loading: () => <div className="flex h-full items-center justify-center bg-stage-text dark:bg-surface-2 text-[14.5px] text-muted" aria-busy="true">Karte lädt …</div>,
 });
 
 const ZONE_SUGGESTIONS = ["Pausenplatz", "Sportplatz", "Parkplatz", "Grünanlage", "Wege und Zufahrt"];
@@ -129,7 +129,7 @@ export default function NewSitePage() {
           const current = n === (state.address ? (nB ? 2 : 1) : 0);
           return (
             <li key={String(label)} aria-current={current ? "step" : undefined} className="min-w-0">
-              <span className={cx("block h-1 rounded-full", done ? "bg-ground" : current ? "bg-growth" : "bg-line")} />
+              <span className={cx("block h-1 rounded-full", done ? "bg-stage" : current ? "bg-lime" : "bg-line")} />
               <span className={cx("mt-2 block truncate text-[12.5px]", current ? "font-semibold text-ink" : "text-muted")}><span className="tnum">{n + 1}</span> {String(label)}</span>
             </li>
           );
@@ -154,7 +154,7 @@ export default function NewSitePage() {
               <Segmented<"map" | "list"> label="Ansicht" value={view} options={[["map", "Karte"], ["list", "Liste"]]} onChange={setView} />
               {view === "map" && (
                 <button type="button" aria-pressed={threeD} onClick={() => setThreeD((v) => !v)}
-                  className={cx("inline-flex min-h-12 items-center gap-1.5 rounded-md border px-3 text-[13.5px] font-semibold transition-colors duration-[120ms]", threeD ? "border-ground bg-selected text-ink" : "border-control bg-surface text-ink hover:bg-selected")}>
+                  className={cx("inline-flex min-h-12 items-center gap-1.5 rounded-md border px-3 text-[13.5px] font-semibold transition-colors duration-[120ms]", threeD ? "border-stage bg-selected text-ink" : "border-control bg-surface text-ink hover:bg-selected")}>
                   <Icon name="building" size={20} />3D-Vorschau
                 </button>
               )}
@@ -178,7 +178,7 @@ export default function NewSitePage() {
                 <div className="absolute inset-x-0 top-3 flex justify-center">
                   {areaQuery?.bounds ? (
                     <button type="button" onClick={() => void load(areaQuery.bounds!, areaQuery.center)} disabled={loading}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ground px-4 text-[13.5px] font-semibold text-concrete shadow-[0_4px_16px_rgb(22_27_25/0.25)]">
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-stage px-4 text-[13.5px] font-semibold text-stage-text shadow-[0_4px_16px_rgb(22_27_25/0.25)]">
                       <Icon name="search" size={20} />In diesem Ausschnitt suchen
                     </button>
                   ) : (

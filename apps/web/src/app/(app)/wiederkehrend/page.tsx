@@ -6,8 +6,9 @@ import { can, DUTY_GROUPS, dutyCoverage, fmtNumber, minutesLabel, occurrences, s
 import { useApp, useData } from "@/lib/app";
 import { fmtDate, fmtDateTime, fmtWhen, locationCode, locationPath } from "@/lib/format";
 import { kindIcon, planHref } from "@/components/controls";
-import { cx, Empty, Icon, LateDot, LinkButton, listCls, Loading, PageHeader, Section, Segmented } from "@/components/ui";
+import { cx, Empty, Icon, LateDot, LinkButton, listCls, Loading, Section, Segmented } from "@/components/ui";
 import { Action } from "@/components/action";
+import { KopfInhalt, StageKopf } from "@/components/stage-kopf";
 
 type View = "liste" | "jahr" | "pflichten";
 const MONTH = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
@@ -33,10 +34,11 @@ function Recurring() {
 
   return (
     <>
-      <PageHeader title="Wiederkehrend">
-        <Segmented label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"], ["pflichten", "Pflichten"]]} />
-        {canPlan && <Action icon="plus" label="Wiederkehrende Arbeit erfassen" href="/wiederkehrend/neu" />}
-      </PageHeader>
+      <StageKopf title="Wiederkehrend" eyebrow={<Link href="/offen" className="inline-flex items-center gap-1 hover:text-stage-text"><Icon name="arrow-left" size={16} />Aufgaben</Link>}
+        actions={canPlan && <Action icon="plus" tone="lime" label="Wiederkehrende Arbeit erfassen" href="/wiederkehrend/neu" />}
+        tabs={<Segmented tone="stage" label="Ansicht wiederkehrend" value={view} onChange={setView} options={[["liste", "Liste"], ["jahr", "Jahresplan"], ["pflichten", "Pflichten"]]} />}
+        meta={<>{running.length} laufend{paused.length > 0 ? ` · ${paused.length} ausgesetzt` : ""}</>} />
+      <KopfInhalt>
 
       {data.plans.length === 0 && view !== "pflichten" ? (
         <Empty title="Noch nichts Wiederkehrendes" shape="06-route" action={canPlan && <LinkButton href="/wiederkehrend/neu" variant="primary">Erste Arbeit erfassen</LinkButton>}>
@@ -84,6 +86,7 @@ function Recurring() {
           )}
         </div>
       )}
+      </KopfInhalt>
     </>
   );
 }

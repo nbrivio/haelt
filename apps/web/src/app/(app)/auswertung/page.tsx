@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { BerichtTabs } from "@/components/section-tabs";
+import { BerichtKopf } from "@/components/section-tabs";
+import { KopfInhalt } from "@/components/stage-kopf";
 import { Suspense, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { can, fmtNumber, issueKindLabel, type IssueKind, type TrendMonth } from "@a-real/domain";
@@ -8,7 +9,7 @@ import { useApp } from "@/lib/app";
 import { fmtDateTime } from "@/lib/format";
 import { shiftMonth, thisMonth, useDashboard, validMonth } from "@/components/report";
 import { Anteile, CountUp, GrowBar, MiniUse, Takt, TrendBars, Verlauf } from "@/components/charts";
-import { cx, Empty, Icon, listCls, Loading, PageHeader, Section } from "@/components/ui";
+import { cx, Empty, Icon, listCls, Loading, Section } from "@/components/ui";
 import { Action } from "@/components/action";
 
 /**
@@ -33,15 +34,16 @@ function Auswertung() {
   const future = next > thisMonth();
   return (
     <>
-      <BerichtTabs current="monat" />
-      <PageHeader title="Bericht" eyebrow={<span className="inline-flex items-center gap-1 rounded-full border border-line p-0.5">
-        <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat davor"><Icon name="arrow-left" size={16} /></Link>
-        <span key={r.label} className="ar-page min-w-40 text-center text-[14.5px] font-semibold text-ink">{r.label}{r.current ? " · bis heute" : ""}</span>
-        {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-9 w-9 place-items-center rounded-full hover:bg-selected" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
-          : <span className="grid h-9 w-9 place-items-center text-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
-      </span>}>
-        <Action icon="export" label="Monatsrapport als Dokument" href={`/auswertung/rapport?m=${month}`} />
-      </PageHeader>
+      {/* Monat wählen steht unter dem Titel, wo die Zahlen stehen (Audit 1.18, P3) */}
+      <BerichtKopf current="monat" title="Bericht"
+        actions={<Action icon="export" tone="stage" label="Monatsrapport als Dokument" href={`/auswertung/rapport?m=${month}`} />}
+        meta={<span className="inline-flex items-center gap-1 rounded-full border border-stage-line p-0.5">
+          <Link href={`/auswertung?m=${shiftMonth(month, -1)}`} className="grid h-10 w-10 place-items-center rounded-full text-stage-text hover:bg-stage-2" aria-label="Monat davor"><Icon name="arrow-left" size={16} /></Link>
+          <span key={r.label} className="ar-page min-w-40 text-center text-[14.5px] font-semibold text-stage-text">{r.label}{r.current ? " · bis heute" : ""}</span>
+          {!future ? <Link href={`/auswertung?m=${next}`} className="grid h-10 w-10 place-items-center rounded-full text-stage-text hover:bg-stage-2" aria-label="Monat danach"><Icon name="arrow-right" size={16} /></Link>
+            : <span className="grid h-10 w-10 place-items-center text-stage-line" aria-hidden><Icon name="arrow-right" size={16} /></span>}
+        </span>} />
+      <KopfInhalt>
 
       <dl className="mb-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Figure trend={series((t) => t.completed)} labels={labels} k={data.month} href="/offen?ansicht=erledigt" n={r.orders.completed} label="Aufträge erledigt" sub={r.orders.avgDays !== null ? `im Schnitt nach ${fmtNumber(r.orders.avgDays)} Tagen` : `${r.orders.created} neu im Monat`} />
@@ -112,6 +114,7 @@ function Auswertung() {
           )}
         </Section>
       </div>
+      </KopfInhalt>
     </>
   );
 }

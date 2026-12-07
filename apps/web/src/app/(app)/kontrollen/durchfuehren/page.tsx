@@ -119,7 +119,7 @@ function Run() {
             </ul>
           )}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/offen" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-lime px-8 text-[16px] font-semibold text-[#0A2724] hover:bg-lime-hover">Zurück zu den Aufgaben<Icon name="arrow-right" size={20} /></Link>
+            <Link href="/offen" className="inline-flex min-h-14 items-center justify-center gap-3 rounded-full bg-lime px-8 text-[16px] font-semibold text-on-lime hover:bg-lime-hover">Zurück zu den Aufgaben<Icon name="arrow-right" size={20} /></Link>
           </div>
         </div>
       </section>
@@ -148,7 +148,7 @@ function Run() {
               <span className="tnum text-[13.5px] text-stage-muted"><Roll value={answered.length} /> / {items.length}</span>
             </div>
             {fillable.length > 0 && (
-              <button type="button" onClick={allOk} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95">
+              <button type="button" onClick={allOk} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime transition-[background-color,transform] duration-[160ms] hover:bg-lime-hover active:scale-95">
                 <Icon name="check" size={20} />Alles in Ordnung{fillable.length < items.length ? ` (${fillable.length} offen)` : ""}
               </button>
             )}

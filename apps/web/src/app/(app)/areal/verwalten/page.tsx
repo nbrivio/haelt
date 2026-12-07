@@ -54,7 +54,7 @@ export default function ManageArealPage() {
             <li key={t.id} className="overflow-hidden rounded-lg border border-line bg-surface">
               <div className="flex items-center gap-3 px-4 py-3">
                 <Icon name={typeIcon[t.type]} size={20} className="shrink-0 text-muted" />
-                <span className="rounded-sm bg-ground px-1.5 py-0.5 font-mono text-[12px] text-growth">{t.code}</span>
+                <span className="rounded-sm bg-stage px-1.5 py-0.5 font-mono text-[12px] text-lime">{t.code}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{t.name}</span>
                   <span className="block truncate text-[12.5px] text-muted">{[t.addresses?.[0], t.egid ? `EGID ${t.egid}` : null, t.aliases?.length ? `Rufnamen: ${t.aliases.join(", ")}` : null].filter(Boolean).join(" · ") || typeLabel[t.type]}</span>
@@ -124,7 +124,7 @@ function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
     <section className="mb-10 overflow-hidden rounded-lg bg-stage text-stage-text">
       <div className="grid gap-6 p-5 md:grid-cols-[1fr_auto] md:p-7">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[13.5px] text-stage-muted"><span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-[#0A2724]">{site.code}</span>Areal</p>
+          <p className="flex items-center gap-2 text-[13.5px] text-stage-muted"><span className="rounded-sm bg-lime px-1.5 py-0.5 font-mono text-[12px] text-on-lime">{site.code}</span>Areal</p>
           {editable ? (
             <input value={name} onChange={(e) => setName(e.target.value)} aria-label="Name des Areals"
               className="mt-3 w-full border-b border-dashed border-stage-line bg-transparent pb-1 font-display text-[30px] font-normal leading-tight tracking-[-0.02em] outline-none focus:border-lime" />
@@ -155,7 +155,7 @@ function SiteCard({ site, editable }: { site: Location; editable: boolean }) {
           {error && <p role="alert" className="font-semibold text-hazard">{error}</p>}
           {saved && !dirty && <p role="status" className="text-stage-muted">Gespeichert.</p>}
           {dirty && <>
-            <button type="button" onClick={() => void save()} className="min-h-11 rounded-full bg-lime px-5 font-semibold text-[#0A2724]">Speichern</button>
+            <button type="button" onClick={() => void save()} className="min-h-11 rounded-full bg-lime px-5 font-semibold text-on-lime">Speichern</button>
             <button type="button" onClick={() => { setName(site.name); setHit(null); setChanging(false); }} className="min-h-11 px-3 font-semibold text-stage-muted">Verwerfen</button>
           </>}
         </div>

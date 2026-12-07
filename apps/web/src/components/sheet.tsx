@@ -30,7 +30,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     return () => window.removeEventListener("keydown", esc);
   }, [close]);
   return createPortal(
-    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-[#0A2724]/40 backdrop-blur-[2px] sm:items-start sm:pt-[8vh]" style={{ animation: leaving ? "ar-out 170ms var(--ar-easing) forwards" : "ar-fade 180ms var(--ar-easing) both" }} onMouseDown={close}>
+    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-stage/40 backdrop-blur-[2px] sm:items-start sm:pt-[8vh]" style={{ animation: leaving ? "ar-out 170ms var(--ar-easing) forwards" : "ar-fade 180ms var(--ar-easing) both" }} onMouseDown={close}>
       <div ref={box} role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()}
         className="flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] border border-line bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] sm:rounded-lg" style={{ animation: leaving ? "ar-sheet-out 170ms var(--ar-easing) forwards" : "ar-sheet-in 240ms var(--ar-easing) both" }}>
         <div className="flex min-h-14 items-center gap-3 border-b border-line pl-5 pr-2">

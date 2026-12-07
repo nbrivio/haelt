@@ -29,7 +29,7 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
         className={cx("flex min-h-14 w-full items-center gap-3 rounded-md border bg-surface px-3 text-left transition-colors duration-[120ms] hover:bg-selected", error ? "border-danger" : "border-control")}>
         {current ? (
           <>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={iconOf(current)} size={20} /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-stage text-lime"><Icon name={iconOf(current)} size={20} /></span>
             <span id={`${id}-v`} className="min-w-0 flex-1">
               <span className="block truncate font-semibold">{current.name}</span>
               <span className="block truncate text-[12.5px] text-muted"><span className="font-mono">{current.code}</span> · {locationPath(current.id, locations)}</span>
@@ -38,7 +38,7 @@ export function LocationPicker({ locations, value, onChange, label = "Ort", erro
           </>
         ) : (
           <>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-concrete text-ground dark:bg-surface-2 dark:text-ink"><Icon name="pin" size={20} /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-stage-text text-stage dark:bg-surface-2 dark:text-ink"><Icon name="pin" size={20} /></span>
             <span id={`${id}-v`} className="flex-1 text-muted">Wo ist es? Nummer, Raum oder Rufname</span>
             <Icon name="chevron-right" size={20} className="text-muted" />
           </>
@@ -90,9 +90,9 @@ function Sheet({ locations, value, onPick, onClose }: { locations: Location[]; v
   );
 
   return createPortal(
-    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-[#0A2724]/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-end justify-center bg-stage/40 backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out] sm:items-start sm:pt-[8vh]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Ort wählen" onMouseDown={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[20px] border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] sm:rounded-lg">
+        className="flex max-h-[88dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[20px] border border-stage bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)] sm:rounded-lg">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Icon name="search" className="text-muted" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Raum oder Rufname" enterKeyHint="go"

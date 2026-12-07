@@ -81,14 +81,14 @@ function Layer({ children, home, bleed }: { children: ReactNode; home: boolean; 
           <nav aria-label="Hauptnavigation" className="hidden gap-3 text-[14.5px] md:flex lg:gap-7">
             <Link href="/" aria-current={at.home ? "page" : undefined} className={link(at.home)}>Start</Link>
             <Link href="/offen" aria-current={at.open ? "page" : undefined} aria-label={`Aufgaben${waiting ? `, ${waiting} warten auf dich` : ""}`} className={link(at.open)}>
-              Aufgaben{!!waiting && <span key={waiting} className="ar-pop tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-[#0A2724]" aria-hidden>{waiting}</span>}
+              Aufgaben{!!waiting && <span key={waiting} className="ar-pop tnum grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-[12px] font-semibold text-on-lime" aria-hidden>{waiting}</span>}
             </Link>
             <Link href="/areal" aria-current={at.areal ? "page" : undefined} className={link(at.areal)}>Areal</Link>
             <Link href="/scan" aria-current={at.scan ? "page" : undefined} className={link(at.scan)}>Scannen</Link>
             {report && <Link href="/auswertung" aria-current={at.report2 ? "page" : undefined} className={link(at.report2)}>Bericht</Link>}
           </nav>
           <button type="button" onClick={() => open()} aria-label="Suchen und springen" title="Suchen und springen (⌘K)" className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-stage-line hover:bg-stage-2"><Icon name="search" size={20} /></button>
-          <Link href="/meldungen/neu" aria-current={at.report ? "page" : undefined} className="hidden min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-[#0A2724] transition-colors duration-[120ms] hover:bg-lime-hover md:inline-flex">
+          <Link href="/meldungen/neu" aria-current={at.report ? "page" : undefined} className="hidden min-h-11 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime transition-colors duration-[120ms] hover:bg-lime-hover md:inline-flex">
             <Icon name="plus" size={20} />Melden
           </Link>
           <Profile />
@@ -151,7 +151,7 @@ export function Profile({ className }: { className?: string }) {
       {open === "menu" && (
         <Sheet title="Wer arbeitet" onClose={() => setOpen(null)}>
           <div className="flex items-center gap-3 rounded-md bg-selected px-3 py-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-growth text-[14.5px] font-semibold text-[#0A2724]">{initials(me.displayName)}</span>
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime text-[14.5px] font-semibold text-on-lime">{initials(me.displayName)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">{me.displayName}</span>
               <span className="block text-[13.5px] text-muted">{roleLabel[me.role]} · {team ? org.name : "arbeitet gerade"}</span>
@@ -159,7 +159,7 @@ export function Profile({ className }: { className?: string }) {
           </div>
           {team && sync && (
             <p className="mt-2 flex items-center gap-2 px-3 text-[13.5px] text-muted" role="status">
-              <span className={cx("h-2 w-2 rounded-full", sync.phase === "offline" ? "bg-muted" : sync.phase === "error" || sync.rejected.length ? "bg-danger" : "bg-growth")} aria-hidden />
+              <span className={cx("h-2 w-2 rounded-full", sync.phase === "offline" ? "bg-muted" : sync.phase === "error" || sync.rejected.length ? "bg-danger" : "bg-lime")} aria-hidden />
               {sync.phase === "syncing" ? "Wird abgeglichen …" : sync.phase === "offline" ? "Kein Netz, Änderungen bleiben auf dem Gerät" : sync.pending ? `${sync.pending} ${sync.pending === 1 ? "Änderung wartet" : "Änderungen warten"} auf den Abgleich` : sync.lastSyncAt ? `Abgeglichen ${fmtWhen(sync.lastSyncAt)}` : "Noch nicht abgeglichen"}
             </p>
           )}
@@ -170,7 +170,7 @@ export function Profile({ className }: { className?: string }) {
                 {others.map((m) => (
                   <li key={m.id}>
                     <button type="button" onClick={() => { setOpen(null); switchUser(m.id); }} className="flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left hover:bg-selected">
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ground text-[12.5px] font-semibold text-concrete">{initials(m.displayName)}</span>
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-stage text-[12.5px] font-semibold text-stage-text">{initials(m.displayName)}</span>
                       <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.displayName}</span><span className="block text-[12.5px] text-muted">{roleLabel[m.role]}</span></span>
                     </button>
                   </li>
@@ -250,4 +250,4 @@ export function Mark({ size = 24, className }: { size?: number; className?: stri
 }
 
 /** Bereich Areal mit dunklem Kopf (ADR 0030, Nachtrag 1.19): die Seite zieht ihre Ränder selbst. */
-const arealBleed = (path: string) => ["/areal", "/anlaesse", "/inventar", "/lager", "/firmen"].includes(path);
+const arealBleed = (path: string) => ["/areal", "/anlaesse", "/inventar", "/lager", "/firmen", "/wiederkehrend", "/auswertung", "/auswertung/winterdienst", "/export"].includes(path);

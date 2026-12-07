@@ -1,9 +1,10 @@
 "use client";
 import { fmtNumber } from "@a-real/domain";
-import { BerichtTabs } from "@/components/section-tabs";
+import { BerichtKopf } from "@/components/section-tabs";
+import { KopfInhalt } from "@/components/stage-kopf";
 import { useApp, useData } from "@/lib/app";
 import { fmtDateTime, locationCode, locationPath } from "@/lib/format";
-import { BackLink, Button, Empty, Icon, Loading } from "@/components/ui";
+import { BackLink, Empty, Icon, Loading } from "@/components/ui";
 
 /**
  * Winterdienst-Nachweis für die Saison (1. Oktober bis 30. April): jeder Einsatz mit Zeit, Person, Ort und jedem Prüfpunkt.
@@ -22,14 +23,12 @@ export default function WinterPage() {
   return (
     <>
       <div className="print:hidden">
-        <BerichtTabs current="winterdienst" />
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <p className="min-w-0 flex-1 text-[14.5px] text-muted">Alle Einsätze dieser Saison, so wie sie vor Ort festgehalten wurden.</p>
-          <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
-        </div>
+        <BerichtKopf current="winterdienst" title="Winterdienst" eyebrow={`Saison ${startYear}/${String(startYear + 1).slice(2)}`}
+          actions={<button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-print-ink hover:bg-lime-hover"><Icon name="export" size={20} />Drucken oder PDF</button>} />
       </div>
-      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-[#0A2724] shadow-[0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between border-b-2 border-[#0A2724] pb-5">
+      <KopfInhalt>
+      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-print-ink border border-line print:max-w-none print:border-0 print:p-0">
+        <header className="flex items-start justify-between border-b-2 border-print-ink pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Winterdienst-Nachweis</p>
             <h1 className="mt-2 font-display text-[30px] font-normal leading-none tracking-[-0.03em]">Saison {startYear}/{String(startYear + 1).slice(2)}</h1>
@@ -41,7 +40,7 @@ export default function WinterPage() {
         {runs.length === 0 ? <p className="mt-6 text-[12.5px]">Noch kein Einsatz in dieser Saison festgehalten.</p> : runs.map((r) => {
           const plan = winter.find((p) => p.id === r.planId)!;
           return (
-            <section key={r.id} className="mt-5 break-inside-avoid border-b border-[#0A272433] pb-4">
+            <section key={r.id} className="mt-5 break-inside-avoid border-b border-print-ink/20 pb-4">
               <p className="flex flex-wrap items-baseline gap-x-4 text-[12.5px]"><span className="tnum text-[15px] font-semibold">{fmtDateTime(r.finishedAt)}</span><span>{members.find((m) => m.id === r.actorId)?.displayName ?? "–"}</span><span>{locationCode(r.locationId, data.locations)} {locationPath(r.locationId, data.locations)}</span></p>
               <ul className="mt-2 grid gap-0.5 text-[12px]">
                 {plan.items.map((it) => {
@@ -53,8 +52,9 @@ export default function WinterPage() {
             </section>
           );
         })}
-        <footer className="mt-8 border-t border-[#0A272433] pt-3 text-[10px]">Zeitpunkt: Abschluss der Kontrolle auf dem Gerät der ausführenden Person.</footer>
+        <footer className="mt-8 border-t border-print-ink/20 pt-3 text-[10px]">Zeitpunkt: Abschluss der Kontrolle auf dem Gerät der ausführenden Person.</footer>
       </article>
+      </KopfInhalt>
     </>
   );
 }

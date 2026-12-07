@@ -81,14 +81,14 @@ function Labels({ places, all, orgName }: { places: Location[]; all: Location[];
       <h2 className="mb-4 text-[20px] font-semibold print:hidden">Vorschau</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 print:grid-cols-2 print:gap-0">
         {places.map((p) => (
-          <article key={p.id} className="flex h-[66mm] break-inside-avoid items-center gap-5 rounded-lg border border-line bg-white p-5 text-[#0A2724] print:h-[70mm] print:rounded-none print:border-dashed">
+          <article key={p.id} className="flex h-[66mm] break-inside-avoid items-center gap-5 rounded-lg border border-line bg-white p-5 text-print-ink print:h-[70mm] print:rounded-none print:border-dashed">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {codes[p.id] ? <img src={codes[p.id]} alt="" width={150} height={150} className="h-[38mm] w-[38mm] shrink-0" /> : <span className="h-[38mm] w-[38mm] shrink-0 bg-[#F1F2EC]" />}
+            {codes[p.id] ? <img src={codes[p.id]} alt="" width={150} height={150} className="h-[38mm] w-[38mm] shrink-0" /> : <span className="h-[38mm] w-[38mm] shrink-0 bg-print-ink/5" />}
             <div className="min-w-0">
               <p className="text-[12.5px] font-semibold uppercase tracking-[0.08em]">Etwas kaputt?</p>
               <p className="mt-1 font-display text-[24px] leading-[1.05] tracking-[-0.02em]">Hier scannen und melden</p>
-              <p className="mt-3 text-[13.5px]"><span className="rounded-sm bg-[#0A2724] px-1.5 py-0.5 font-mono text-[12px] text-[#D9F26B]">{p.code}</span> {p.name}{parent(p) ? ` · ${parent(p)}` : ""}</p>
-              <p className="mt-2 text-[11px] text-[#4A5A55]">{orgName} · Ohne App, ohne Konto. Bei Gefahr: Hauswart anrufen.</p>
+              <p className="mt-3 text-[13.5px]"><span className="rounded-sm bg-print-ink px-1.5 py-0.5 font-mono text-[12px] text-lime">{p.code}</span> {p.name}{parent(p) ? ` · ${parent(p)}` : ""}</p>
+              <p className="mt-2 text-[11px] text-print-ink/70">{orgName} · Ohne App, ohne Konto. Bei Gefahr: Hauswart anrufen.</p>
             </div>
           </article>
         ))}

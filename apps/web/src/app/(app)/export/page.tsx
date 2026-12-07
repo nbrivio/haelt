@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { BerichtTabs } from "@/components/section-tabs";
+import { BerichtKopf } from "@/components/section-tabs";
+import { KopfInhalt } from "@/components/stage-kopf";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { can } from "@a-real/domain";
@@ -8,7 +9,7 @@ import { useApp, useData } from "@/lib/app";
 import { buildReport, fileName, type ExportData, type ReportKey } from "@/lib/export";
 import { isoDay, rangeLabel, readFilter, writeFilter, type Period } from "@/lib/export-filter";
 import { download, toCsv, toXlsx } from "@/lib/xlsx";
-import { cx, Empty, Icon, Loading, PageHeader } from "@/components/ui";
+import { cx, Empty, Icon, Loading } from "@/components/ui";
 import { DateBox, SelectBox } from "@/components/fields";
 
 type Format = "xlsx" | "csv" | "pdf";
@@ -63,13 +64,12 @@ function Export() {
   };
 
   return (
-    <div className="max-w-4xl">
-      <BerichtTabs current="export" />
-      <PageHeader title="Export" eyebrow="Excel, CSV, PDF">
-        <button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-[14.5px] font-semibold text-on-primary hover:bg-[#17413B]">
-          <Icon name="export" size={20} />Alles in einer Excel-Datei
-        </button>
-      </PageHeader>
+    <>
+      <BerichtKopf current="export" title="Export"
+        actions={<button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-on-lime hover:bg-lime-hover">
+          <Icon name="export" size={20} />Alles als Excel
+        </button>} />
+      <KopfInhalt><div className="max-w-4xl">
 
       <section aria-label="Auswahl" className="mb-8 rounded-lg bg-surface p-4 md:p-5">
         <p className="mb-2 text-[13.5px] font-medium">Zeitraum <span className="font-normal text-muted">· {rangeLabel(f)}</span></p>
@@ -119,7 +119,8 @@ function Export() {
         </li>
       </ul>
       <p className="mt-4 text-[13.5px] text-muted">Die Dateien entstehen auf diesem Gerät aus den Daten, die hier abgeglichen sind. PDF: Druckansicht, dort «Als PDF sichern».</p>
-    </div>
+      </div></KopfInhalt>
+    </>
   );
 }
 

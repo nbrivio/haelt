@@ -95,9 +95,9 @@ function AssetDetail() {
         <Card className="flex flex-col items-start gap-4 self-start">
           <h2 className="text-[13.5px] font-medium text-muted">Etikett</h2>
           {/* Inventaretikett: Signet, echte Inventar-ID, echter QR-Code, lesbare Bezeichnung */}
-          <div className="print-area flex w-[300px] max-w-full items-stretch gap-4 rounded-md border border-line bg-white p-4 text-[#0B2D24]">
+          <div className="print-area flex w-[300px] max-w-full items-stretch gap-4 rounded-md border border-line bg-white p-4 text-print-ink">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {qr ? <img src={qr} alt={`QR-Code für ${asset.assetTag}`} width={112} height={112} className="shrink-0" /> : <div className="h-[112px] w-[112px] shrink-0 bg-concrete" />}
+            {qr ? <img src={qr} alt={`QR-Code für ${asset.assetTag}`} width={112} height={112} className="shrink-0" /> : <div className="h-[112px] w-[112px] shrink-0 bg-stage-text" />}
             <div className="flex min-w-0 flex-col">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/logos/mark-ground.svg" alt="a—real" width={24} height={24} />

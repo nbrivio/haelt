@@ -44,19 +44,19 @@ function Druck() {
 
   const table = (rows: Cell[][], totals?: Cell[]) => (
     <table className="w-full border-collapse text-left text-[10.5px] leading-snug">
-      <thead><tr>{keep.map(([c]) => <th key={c.label} className={`border-b border-[#0A2724] py-1 pr-2 align-bottom font-semibold ${c.format === "number" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
+      <thead><tr>{keep.map(([c]) => <th key={c.label} className={`border-b border-print-ink py-1 pr-2 align-bottom font-semibold ${c.format === "number" ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} className="break-inside-avoid border-b border-[#0A272422]">
+          <tr key={i} className="break-inside-avoid border-b border-print-ink/15">
             {keep.map(([c, j]) => {
               const v = r[j];
               const bad = v === "Mangel";
-              return <td key={c.label} className={`py-1 pr-2 align-top ${c.format === "number" ? "tnum text-right" : ""} ${bad ? "font-semibold text-[#A3261B]" : ""}`}>{show(v, c)}</td>;
+              return <td key={c.label} className={`py-1 pr-2 align-top ${c.format === "number" ? "tnum text-right" : ""} ${bad ? "font-semibold text-print-danger" : ""}`}>{show(v, c)}</td>;
             })}
           </tr>
         ))}
       </tbody>
-      {totals && <tfoot><tr>{keep.map(([c, j]) => <td key={c.label} className={`border-t-2 border-[#0A2724] py-1 pr-2 font-semibold ${c.format === "number" ? "tnum text-right" : ""}`}>{show(totals[j], c)}</td>)}</tr></tfoot>}
+      {totals && <tfoot><tr>{keep.map(([c, j]) => <td key={c.label} className={`border-t-2 border-print-ink py-1 pr-2 font-semibold ${c.format === "number" ? "tnum text-right" : ""}`}>{show(totals[j], c)}</td>)}</tr></tfoot>}
     </table>
   );
 
@@ -70,8 +70,8 @@ function Druck() {
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
-      <article className={`print-area mx-auto ${wide ? "max-w-[297mm]" : "max-w-[210mm]"} bg-white px-[12mm] py-[12mm] text-[#0A2724] shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none`}>
-        <header className="mb-5 flex items-end justify-between gap-6 border-b-2 border-[#0A2724] pb-4">
+      <article className={`print-area mx-auto ${wide ? "max-w-[297mm]" : "max-w-[210mm]"} bg-white px-[12mm] py-[12mm] text-print-ink shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none`}>
+        <header className="mb-5 flex items-end justify-between gap-6 border-b-2 border-print-ink pb-4">
           <div>
             <p className="text-[10.5px] font-semibold uppercase tracking-[0.12em]">{org.name}</p>
             <h1 className="mt-1.5 font-display text-[26px] font-normal leading-none tracking-[-0.03em]">{report.title}</h1>
@@ -85,10 +85,10 @@ function Druck() {
               <h2 className="text-[13px] font-semibold">{g.title}</h2>
               <p className="mb-1.5 text-[11px]">{g.meta}</p>
               {table(g.rows)}
-              <p className="mt-2 text-[10px] text-[#0A272499]">Unterschrift ____________________________</p>
+              <p className="mt-2 text-[10px] text-print-ink/60">Unterschrift ____________________________</p>
             </section>
           )) : table(report.sheet.rows, report.sheet.totals)}
-        <footer className="mt-8 flex justify-between border-t border-[#0A272433] pt-2 text-[9.5px]">
+        <footer className="mt-8 flex justify-between border-t border-print-ink/20 pt-2 text-[9.5px]">
           <span>{org.name} · {report.title}</span><span>a—real</span>
         </footer>
       </article>

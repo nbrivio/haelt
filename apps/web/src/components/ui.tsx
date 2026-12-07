@@ -27,9 +27,9 @@ export function Icon({ name, size = 24, className, label }: { name: IconName; si
 /* ── Buttons ───────────────────────────────────────────────────────────────── */
 type Variant = "primary" | "secondary" | "danger" | "quiet";
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-[#17413B] dark:hover:bg-[#DDFB7C]",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "bg-surface text-ink border border-control hover:bg-selected",
-  danger: "bg-surface text-danger border border-danger hover:bg-[#fbeeee] dark:hover:bg-[#3a2222]",
+  danger: "bg-surface text-danger border border-danger hover:bg-danger-soft",
   quiet: "text-ink hover:bg-selected",
 };
 const btn = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 text-[14.5px] font-semibold transition-colors duration-[120ms] ease-ar disabled:pointer-events-none disabled:opacity-45";
@@ -90,7 +90,7 @@ export function LateDot() {
 }
 /** Ortsnummer als fester Baustein. */
 export function Code({ children, on }: { children: ReactNode; on?: boolean }) {
-  return <span className={cx("shrink-0 rounded-sm px-2.5 py-1.5 font-mono text-[13.5px] leading-none", on ? "bg-lime text-[#0A2724]" : "bg-surface-2 text-ink")}>{children}</span>;
+  return <span className={cx("shrink-0 rounded-sm px-2.5 py-1.5 font-mono text-[13.5px] leading-none", on ? "bg-lime text-on-lime" : "bg-surface-2 text-ink")}>{children}</span>;
 }
 
 /* ── Seitenaufbau ─────────────────────────────────────────────────────────── */
@@ -217,7 +217,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, h
   const stage = tone === "stage";
   const cls = (on: boolean) => cx("relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors duration-[200ms]",
     size === "sm" ? "min-h-9 px-3.5 text-[13.5px]" : "min-h-10 px-4 text-[13.5px]", fill && "max-sm:flex-1 max-sm:justify-center max-sm:px-1",
-    on ? (stage ? "text-[#0A2724]" : "text-on-primary") : stage ? "text-stage-muted hover:text-stage-text" : "text-muted hover:text-ink",
+    on ? (stage ? "text-on-lime" : "text-on-primary") : stage ? "text-stage-muted hover:text-stage-text" : "text-muted hover:text-ink",
     on && !mark && (stage ? "bg-lime" : "bg-primary"));
   return (
     <div ref={box} role="tablist" aria-label={label} className={cx("relative shrink-0 rounded-full border p-0.5", fill ? "flex w-full gap-0 sm:inline-flex sm:w-auto sm:gap-1" : "inline-flex gap-1", stage ? "border-stage-line" : "border-control bg-surface")}>
@@ -259,7 +259,7 @@ export function Photo({ id, alt }: { id: string; alt: string }) {
     repo.photo(id).then((b) => { if (b && alive) { u = URL.createObjectURL(b); setUrl(u); } });
     return () => { alive = false; if (u) URL.revokeObjectURL(u); };
   }, [repo, id]);
-  if (!url) return <div className="h-24 w-32 rounded-md bg-concrete dark:bg-surface-2" aria-label="Foto lädt" />;
+  if (!url) return <div className="h-24 w-32 rounded-md bg-stage-text dark:bg-surface-2" aria-label="Foto lädt" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt={alt} className="h-24 w-32 rounded-md border border-line object-cover" />;
 }
@@ -294,7 +294,7 @@ export function Timeline({ items, empty }: { items: { id: string; title: ReactNo
     <ol className="relative ml-1.5 border-l-2 border-line">
       {items.map((e) => (
         <li key={e.id} className="relative pb-5 pl-5 last:pb-0">
-          <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-ground bg-surface" aria-hidden />
+          <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-stage bg-surface" aria-hidden />
           <p className="font-semibold">{e.title}</p>
           <p className="text-[13.5px] text-muted">{e.meta}</p>
           {e.note && <p className="mt-1 text-[14.5px]">{e.note}</p>}

@@ -43,7 +43,7 @@ export function Insights({ items, orders, plans, locations, limit, className }: 
 function Row({ i, orders, plans, locations }: { i: Insight; orders: WorkOrder[]; plans: ControlPlan[]; locations: Location[] }) {
   // Rot bleibt der Gefahr vorbehalten; Wetter und Überfälliges tragen Mint, alles andere bleibt still
   const badge = (
-    <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-full", i.kind === "danger" ? "bg-hazard text-[#0A2724]" : i.tone === "info" ? "text-stage-muted" : "text-mint")}>
+    <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-full", i.kind === "danger" ? "bg-hazard text-on-lime" : i.tone === "info" ? "text-stage-muted" : "text-mint")}>
       {i.kind === "weather" && i.alert ? <SkyGlyph sky={SKY[i.alert.kind]} size={20} /> : <Icon name={ICON[i.kind as keyof typeof ICON]} size={20} />}
     </span>
   );
@@ -81,7 +81,7 @@ function WeatherCard({ a, orders, plans, locations, render }: { a: WeatherAlert;
     if (res.ok) refresh();
   };
   // Eine Lime-Aktion (Audit 1.18, Nr. 7): starten nur, was heute ansteht; Morgen und Übermorgen sind Hinweise
-  const action = winter && a.dayIndex === 0 ? <Link href={`/kontrollen/durchfuehren?id=${winter.id}`} className={cx(pill, "bg-lime text-[#0A2724] hover:bg-lime-hover")}>Starten</Link>
+  const action = winter && a.dayIndex === 0 ? <Link href={`/kontrollen/durchfuehren?id=${winter.id}`} className={cx(pill, "bg-lime text-on-lime hover:bg-lime-hover")}>Starten</Link>
     : existing ? <Link href={`/auftraege/detail?id=${existing.id}`} className={cx(pill, "border border-stage-line text-stage-text hover:bg-stage-2")}>Zum Auftrag</Link>
       : winter ? null
       : can(me.role, "issue.triage") && target ? <button type="button" onClick={() => void create()} title={`Auftrag «${title}» anlegen`} className={cx(pill, "border border-stage-line text-stage-text hover:bg-stage-2")}>{busy ? <Ring /> : <Icon name="plus" size={16} />}Auftrag</button>

@@ -97,9 +97,9 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
   useEffect(() => { setActive(0); }, [q]);
 
   return (
-    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-[#0A2724]/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[5000] flex items-start justify-center bg-stage/40 px-3 pt-[8vh] backdrop-blur-[2px] motion-safe:animate-[ar-fade_160ms_ease-out]" onMouseDown={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Suchen und springen" onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-xl overflow-hidden rounded-lg border border-ground bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
+        className="w-full max-w-xl overflow-hidden rounded-lg border border-stage bg-surface shadow-[0_24px_60px_rgb(22_27_25/0.35)] motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <Icon name="search" className="text-muted" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nummer, Ort, Auftrag, Objekt …" enterKeyHint="go"
@@ -124,7 +124,7 @@ function Palette({ q, setQ, onClose }: { q: string; setQ(v: string): void; onClo
                   <div key={i.id} id={`${listId}-${i.id}`} role="option" aria-selected={n === active}
                     onMouseEnter={() => setActive(n)} onClick={() => go(i)}
                     className={cx("mx-2 flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-3 py-2", n === active && "bg-selected")}>
-                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-ground text-growth" : "bg-concrete text-ground dark:bg-surface-2 dark:text-ink")}><Icon name={i.icon} size={20} /></span>
+                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-md", n === active ? "bg-stage text-lime" : "bg-stage-text text-stage dark:bg-surface-2 dark:text-ink")}><Icon name={i.icon} size={20} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{i.label}</span>
                       {i.meta && <span className="block truncate text-[12.5px] text-muted">{i.meta}</span>}

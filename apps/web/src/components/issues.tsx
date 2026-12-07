@@ -123,7 +123,7 @@ function Triage({ issue, startOpen = false, onDone }: { issue: Issue; startOpen?
         <div className="flex flex-wrap gap-1.5">
           {(["low", "normal", "high", "critical"] as const).map((p) => (
             <button key={p} type="button" aria-pressed={priority === p} onClick={() => setPriority(p)}
-              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-[#0A2724]")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
+              className={cx(chip(priority === p), p === "critical" && priority === p && "!border-danger !bg-danger !text-white dark:!text-on-lime")}>{p === "critical" && <Icon name="alert" size={16} />}{priorityLabel[p]}</button>
           ))}
         </div>
         {priority === "critical" && <p className="mt-1.5 text-[12.5px] text-muted">Kritisch: Abschluss mit Foto und Prüfung durch eine zweite Person.</p>}

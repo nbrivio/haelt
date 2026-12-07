@@ -27,7 +27,7 @@ interface Props {
   onViewChange(b: Bounds | null, center: GeoPoint): void;
 }
 
-const GROUND = "#0A2724", GROWTH = "#D7FF2E", SKY = "#C8D8E6";
+const GROUND = "#0A2724", GROWTH = "#CFF25A", SKY = "#C8D8E6";
 const CH_BOUNDS: [number, number, number, number] = [5.8, 45.7, 10.6, 47.9];
 const BUILDING_LAYER = "building";
 
@@ -191,7 +191,7 @@ export default function BuildingMap({ center, buildings, picked, threeD, onTap, 
   }, [threeD, loaded]);
 
   if (failed) {
-    return <div role="status" className="flex h-full items-center justify-center bg-concrete dark:bg-surface-2 p-6 text-center text-[14.5px] text-muted">{failed}</div>;
+    return <div role="status" className="flex h-full items-center justify-center bg-stage-text dark:bg-surface-2 p-6 text-center text-[14.5px] text-muted">{failed}</div>;
   }
   return <div ref={el} className="h-full w-full" role="application" aria-label="Karte: Gebäude antippen, um sie zu wählen. Die Liste daneben bietet dieselbe Auswahl." />;
 }

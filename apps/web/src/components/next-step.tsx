@@ -66,7 +66,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
     const needPhoto = mode === "submit" && critical;
     const ready = !!text.trim() && (!needPhoto || files.length > 0);
     return (
-      <form className="rounded-lg border-2 border-ground bg-surface p-4 md:p-6 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (ready) void confirm(); }}>
+      <form className="rounded-lg border-2 border-stage bg-surface p-4 md:p-6 motion-safe:animate-[ar-rise_200ms_cubic-bezier(0.2,0,0,1)]" onSubmit={(e) => { e.preventDefault(); if (ready) void confirm(); }}>
         <p className="mb-4 flex items-center gap-2 text-[12.5px] font-semibold text-muted"><Icon name={icons[mode]} size={16} />{actionLabel[mode]}</p>
         {error && <Notice tone="danger">{error}</Notice>}
         <Field label={p.question} hint={p.hint || undefined}>
@@ -131,7 +131,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
         {p.photo && <PhotoField files={files} onChange={setFiles} label="Foto als Nachweis" optional={!needPhoto} required={needPhoto}
           hint={needPhoto ? "Pflicht bei kritischen Aufträgen. Keine Personen fotografieren." : undefined} />}
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#0A2724] dark:hover:!bg-[#ffb3ac]")}>
+          <Button type="submit" variant={p.tone === "danger" ? "danger" : "primary"} disabled={!ready || busy} className={cx("w-full sm:w-auto", p.tone === "danger" && "!bg-danger !text-white hover:!bg-danger-hover dark:!text-on-lime")}>
             {busy ? "Speichert …" : p.confirm}
           </Button>
           <Button variant="quiet" onClick={close} className="w-full sm:w-auto">{mode === direct ? "Andere Schritte" : "Zurück"}</Button>
@@ -157,8 +157,8 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
               {members.filter((m) => m.active).map((m) => (
                 <li key={m.id}>
                   <button type="button" disabled={busy || m.id === order.ownerId} onClick={() => void run({ type: "assign", ownerId: m.id })} aria-current={m.id === order.ownerId || undefined}
-                    className="flex min-h-14 w-full items-center gap-3 rounded-md border border-control px-3 text-left transition-colors duration-[120ms] hover:border-ground hover:bg-selected disabled:opacity-45">
-                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold", m.id === meId ? "bg-growth text-ground" : "bg-ground text-concrete")}>{initials(m.displayName)}</span>
+                    className="flex min-h-14 w-full items-center gap-3 rounded-md border border-control px-3 text-left transition-colors duration-[120ms] hover:border-stage hover:bg-selected disabled:opacity-45">
+                    <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12.5px] font-semibold", m.id === meId ? "bg-lime text-stage" : "bg-stage text-stage-text")}>{initials(m.displayName)}</span>
                     <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.id === meId ? "Ich" : m.displayName}</span>{m.id === order.ownerId && <span className="block text-[12.5px] font-medium text-muted">zuständig</span>}</span>
                   </button>
                 </li>
@@ -179,7 +179,7 @@ export function NextStep({ order, actions, busy, error, members, meId, lead, run
             <Button key={a} variant="quiet" disabled={busy} onClick={() => trigger(a)} className="min-h-11 text-[13.5px]"><Icon name={icons[a]} size={20} />{a === "assign" ? "Übernehmen" : actionLabel[a]}</Button>
           ))}
           {secondary.includes("cancel") && (
-            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-[13.5px] !text-danger hover:!bg-[#fbeeee] dark:bg-[#3a2222]">{actionLabel.cancel}</Button>
+            <Button variant="quiet" disabled={busy} onClick={() => trigger("cancel")} className="ml-auto min-h-11 text-[13.5px] !text-danger hover:!bg-danger-soft">{actionLabel.cancel}</Button>
           )}
         </div>
       )}

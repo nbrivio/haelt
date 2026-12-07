@@ -28,6 +28,14 @@
   --ar-warning: #3f5a12;
   --ar-danger: #a22d32;
   --ar-info: #245c82;
+  /* System 2.1: Schrift auf Lime, Mint und Signal bleibt in beiden Darstellungen Tiefgrün */
+  --ar-on-lime: #0a2724;
+  --ar-primary-hover: #17413b;
+  --ar-danger-hover: #8a252a;
+  --ar-danger-soft: #fbeeee;
+  /* Druck (Etiketten, Nachweise): feste Farben, unabhängig von der Darstellung */
+  --ar-print-ink: #0a2724;
+  --ar-print-danger: #a3261b;
 
   --ar-ui-ink-strong: var(--ar-stage);
   --ar-ui-accent: var(--ar-lime);
@@ -72,29 +80,26 @@
   --ar-warning: #c9e86e;
   --ar-danger: #ff8f78;
   --ar-info: #8ec3ec;
+  --ar-primary-hover: #ddfb7c;
+  --ar-danger-hover: #ffb3ac;
+  --ar-danger-soft: #3a2222;
 }
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
-  --color-ground: var(--ar-stage);
   --color-stage: var(--ar-stage);
   --color-stage-2: var(--ar-stage-2);
   --color-stage-line: var(--ar-stage-line);
   --color-stage-text: var(--ar-stage-text);
   --color-stage-muted: var(--ar-stage-muted);
   --color-stage-dim: var(--ar-stage-dim);
-  --color-growth: var(--ar-lime);
-  --color-growth-strong: var(--ar-lime);
   --color-lime: var(--ar-lime);
   --color-lime-hover: var(--ar-lime-hover);
   --color-mint: var(--ar-mint);
   --color-sage: var(--ar-sage);
   --color-late: var(--ar-late);
   --color-hazard: var(--ar-hazard);
-  --color-concrete: var(--ar-stage-text);
   --color-surface-2: var(--ar-ui-surface-2);
-  --color-sky: var(--ar-stage-muted);
-  --color-signal: var(--ar-mint);
   --color-canvas: var(--ar-ui-canvas);
   --color-surface: var(--ar-ui-surface);
   --color-ink: var(--ar-ui-text);
@@ -103,6 +108,12 @@
   --color-control: var(--ar-ui-control);
   --color-selected: var(--ar-ui-selected);
   --color-primary: var(--ar-ui-primary);
+  --color-primary-hover: var(--ar-primary-hover);
+  --color-on-lime: var(--ar-on-lime);
+  --color-danger-hover: var(--ar-danger-hover);
+  --color-danger-soft: var(--ar-danger-soft);
+  --color-print-ink: var(--ar-print-ink);
+  --color-print-danger: var(--ar-print-danger);
   --color-on-primary: var(--ar-ui-on-primary);
   --color-success: var(--ar-success);
   --color-warning: var(--ar-warning);

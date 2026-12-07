@@ -36,7 +36,7 @@ export function EventLine({ e, place, onOpen, dark = false }: { e: AreaEvent; pl
   const body = (
     <>
       <span className={cx("tnum w-[6.5rem] shrink-0 text-[13.5px] leading-tight", dark ? "text-stage-dim" : "text-muted")}>
-        {live && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-growth align-middle" aria-label="läuft" />}
+        {live && <span className="mr-1.5 inline-block h-2 w-2 animate-pulse rounded-full bg-lime align-middle" aria-label="läuft" />}
         {hm(e.startsAt)}–{hm(e.endsAt)}
       </span>
       <span className="min-w-0 flex-1">

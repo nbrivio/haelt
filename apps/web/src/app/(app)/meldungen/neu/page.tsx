@@ -62,7 +62,7 @@ function Capture() {
   if (saved) {
     return (
       <div className="ar-in max-w-xl">
-        <div className="ar-pop mb-6 grid h-14 w-14 place-items-center rounded-full bg-growth text-ground"><Tick size={30} delay={200} /></div>
+        <div className="ar-pop mb-6 grid h-14 w-14 place-items-center rounded-full bg-lime text-stage"><Tick size={30} delay={200} /></div>
         <PageHeader title="Meldung erfasst" />
         {saved.order
           ? <Notice tone="danger">Gefahr gemeldet. Bereich sichern, Notfallprozess vor Ort befolgen. Kritischer Auftrag ist angelegt.</Notice>
@@ -120,9 +120,9 @@ function Capture() {
         <div role="radiogroup" aria-label="Art der Meldung" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {KINDS.map((k) => (
             <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} onClick={() => setKind(kind === k.id ? null : k.id)}
-              className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-[#0A2724] ring-inset ring-[#0A2724] transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
+              className={cx("relative flex min-h-28 flex-col items-start justify-between rounded-lg p-4 text-left text-on-lime ring-inset ring-on-lime transition-[opacity,box-shadow,transform] duration-[180ms] ease-[var(--ar-easing)] active:scale-[0.97]", k.cls, kind && kind !== k.id && "opacity-45", kind === k.id ? "ring-[3px]" : "ring-0")}>
               <Icon name={k.icon} />
-              {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-[#0A2724] text-white"><Tick size={16} delay={60} /></span>}
+              {kind === k.id && <span className="ar-pop absolute right-3 top-3 grid h-6 w-6 place-items-center rounded-full bg-on-lime text-white"><Tick size={16} delay={60} /></span>}
               <span className="font-display text-[19px] font-medium leading-tight tracking-[-0.02em]">{issueKindLabel[k.id]}</span>
             </button>
           ))}
@@ -135,7 +135,7 @@ function Capture() {
       </Field>
 
       <div className="flex flex-wrap gap-2">
-        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-[#8a252a] dark:!text-[#0A2724] dark:hover:!bg-[#ffb3ac]")}>
+        <Button variant={hazard ? "danger" : "primary"} type="submit" disabled={busy} className={cx("w-full sm:w-auto", hazard && "!bg-danger !text-white hover:!bg-danger-hover dark:!text-on-lime")}>
           {busy ? "Speichert …" : hazard ? "Gefahr melden" : "Senden"}
         </Button>
         <Button variant="quiet" onClick={() => router.back()} className="w-full sm:w-auto">Abbrechen</Button>

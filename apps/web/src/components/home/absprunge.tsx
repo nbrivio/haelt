@@ -51,7 +51,7 @@ export function Absprunge({ site }: { site: Location }) {
         {internal.map((i) => (
           <li key={i.key}>
             <Link href={i.href} className={tile}>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-ground text-lime transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:-translate-y-0.5"><Icon name={i.icon} size={20} /></span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-stage text-lime transition-transform duration-[200ms] ease-[var(--ar-easing)] group-hover:-translate-y-0.5"><Icon name={i.icon} size={20} /></span>
               <span className="min-w-0 truncate text-[14.5px] font-semibold">{i.label}</span>
             </Link>
           </li>

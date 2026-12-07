@@ -114,7 +114,7 @@ function Areal() {
               return (
                 <li key={b.id} id={`ort-${b.id}`} className={cx("scroll-mt-24 overflow-hidden rounded-lg border bg-surface transition-[border-color,box-shadow] duration-[200ms] ease-[var(--ar-easing)]", b.id === selectedId || r_in(b.id) ? "border-primary shadow-[0_0_0_1px_var(--ar-ui-primary)]" : "border-line shadow-[0_0_0_0_var(--ar-ui-primary)]")}>
                   <div className="flex items-start gap-3 py-4 pl-4 pr-2">
-                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-ground text-growth"><Icon name={typeIcon[b.type]} /></span>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-stage text-lime"><Icon name={typeIcon[b.type]} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="font-mono text-[12.5px] text-muted">{b.code}</p>
                       <h3 className="hyphens-auto break-words text-[18px] font-semibold leading-tight tracking-[-0.01em]" lang="de">{b.name}</h3>

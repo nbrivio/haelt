@@ -31,8 +31,8 @@ function Rapport() {
           <Button variant="primary" onClick={() => window.print()}><Icon name="export" size={20} />Drucken oder als PDF</Button>
         </div>
       </div>
-      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-[#0A2724] shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between border-b-2 border-[#0A2724] pb-5">
+      <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-print-ink shadow-[0_1px_0_#0001,0_12px_40px_#0A272414] print:max-w-none print:p-0 print:shadow-none">
+        <header className="flex items-start justify-between border-b-2 border-print-ink pb-5">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Monatsrapport Hauswartung</p>
             <h1 className="mt-2 font-display text-[30px] font-normal leading-none tracking-[-0.03em]">{r.label}</h1>
@@ -42,7 +42,7 @@ function Rapport() {
           <img src="/brand/logos/wordmark-ground.svg" alt="a—real" width={84} height={24} className="mt-1" />
         </header>
 
-        <section className="grid grid-cols-4 border-b border-[#0A272433] py-5">
+        <section className="grid grid-cols-4 border-b border-print-ink/20 py-5">
           {[[r.orders.completed, "Aufträge erledigt", r.orders.avgDays !== null ? `Ø ${fmtNumber(r.orders.avgDays)} Tage` : ""],
             [r.orders.openAtEnd, r.current ? "offen" : "offen am Monatsende", r.orders.overdueAtEnd ? `${r.orders.overdueAtEnd} überfällig` : "keine überfällig"],
             [r.controls.runs, "Kontrollen", [r.controls.planned ? `${r.controls.done} von ${r.controls.planned} geplant` : null, `${r.controls.defects} Mängel`].filter(Boolean).join(" · ")],
@@ -60,7 +60,7 @@ function Rapport() {
         <Block title="Ersatz nötig" empty="Kein Gerät braucht Ersatz." rows={r.replacementDue.map((a) => [a.tag, a.name])} head={["Inventar", "Gerät"]} />
         {(r.reorder.length > 0 || r.materialUsed.length > 0) && <Block title="Material" empty="" rows={[...r.materialUsed.map((m) => [m.name, `${fmtNumber(m.amount)} ${m.unit} entnommen`]), ...r.reorder.map((i) => [i.name, `nachbestellen (Bestand ${fmtNumber(i.quantity)} ${i.unit})`])]} head={["Material", ""]} />}
 
-        <footer className="mt-8 flex justify-between border-t border-[#0A272433] pt-3 text-[10px]">
+        <footer className="mt-8 flex justify-between border-t border-print-ink/20 pt-3 text-[10px]">
           <span>{org.name} · {r.label}</span><span>Erstellt {fmtDateTime(new Date().toISOString())} von {me.displayName}</span>
         </footer>
       </article>
@@ -74,8 +74,8 @@ function Block({ title, rows, head, empty }: { title: string; rows: ReactNode[][
       <h2 className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.08em]">{title}</h2>
       {rows.length === 0 ? <p className="text-[12px]">{empty}</p> : (
         <table className="w-full border-collapse text-left text-[12px]">
-          <thead><tr>{head.map((h) => <th key={h} className="border-b border-[#0A2724] py-1 pr-3 font-semibold">{h}</th>)}</tr></thead>
-          <tbody>{rows.map((r, i) => <tr key={i} className="align-top">{r.map((c, j) => <td key={j} className="tnum border-b border-[#0A27241f] py-1.5 pr-3">{c}</td>)}</tr>)}</tbody>
+          <thead><tr>{head.map((h) => <th key={h} className="border-b border-print-ink py-1 pr-3 font-semibold">{h}</th>)}</tr></thead>
+          <tbody>{rows.map((r, i) => <tr key={i} className="align-top">{r.map((c, j) => <td key={j} className="tnum border-b border-print-ink/10 py-1.5 pr-3">{c}</td>)}</tr>)}</tbody>
         </table>
       )}
     </section>

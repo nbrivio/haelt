@@ -66,7 +66,7 @@ export function WhoWorks({ repo, org, members, current, mode, onPick, onCancel }
                 <button ref={i === 0 ? first : undefined} type="button" onClick={() => onPick(m.id)}
                   className={cx("flex min-h-[76px] w-full items-center gap-4 rounded-lg border px-4 py-3 text-left transition-colors duration-[120ms] hover:bg-stage-2 active:bg-stage-2",
                     last ? "border-lime" : "border-stage-line")}>
-                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", last ? "bg-lime text-[#0A2724]" : "bg-stage-2")}>{initials(m.displayName)}</span>
+                  <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[15px] font-semibold", last ? "bg-lime text-on-lime" : "bg-stage-2")}>{initials(m.displayName)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[18px] font-semibold leading-tight">{m.displayName}</span>
                     <span className="block truncate text-[13.5px] text-stage-muted">{roleLabel[m.role]}{n > 0 ? ` · ${n} offen` : ""}{last ? " · zuletzt hier" : ""}</span>

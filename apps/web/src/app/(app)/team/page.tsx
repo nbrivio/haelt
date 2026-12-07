@@ -78,7 +78,7 @@ export default function TeamPage() {
             const started = mine.filter((o) => o.status === "inProgress").length;
             return (
               <li key={m.id} className="flex items-center gap-4 px-3 py-4">
-                <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[14.5px] font-semibold", m.id === me.id ? "bg-lime text-[#0A2724]" : "bg-surface-2 text-ink")}>{initials(m.displayName)}</span>
+                <span className={cx("grid h-12 w-12 shrink-0 place-items-center rounded-full text-[14.5px] font-semibold", m.id === me.id ? "bg-lime text-on-lime" : "bg-surface-2 text-ink")}>{initials(m.displayName)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold leading-snug">{m.displayName}{m.id === me.id && <span className="font-normal text-muted"> · du</span>}</span>
                   <span className="block text-[13.5px] text-muted">{roleLabel[m.role]}</span>

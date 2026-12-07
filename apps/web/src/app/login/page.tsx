@@ -53,7 +53,7 @@ function Form() {
       </label>
       {error && <p role="alert" className="-mt-3 text-[14.5px] font-semibold text-hazard">{errors[error]}</p>}
       <div className="mt-1 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-ground px-7 text-[16px] font-semibold text-concrete transition-[background-color,transform] duration-[120ms] hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-[#0A2724] dark:hover:bg-lime-hover">
+        <button type="submit" disabled={busy} className="inline-flex min-h-14 min-w-40 items-center justify-center gap-2 rounded-md bg-stage px-7 text-[16px] font-semibold text-stage-text transition-[background-color,transform] duration-[120ms] hover:bg-stage-2 active:scale-[0.98] disabled:opacity-60 dark:bg-lime dark:text-on-lime dark:hover:bg-lime-hover">
           {busy ? "Einen Moment" : <>Anmelden<Icon name="arrow-right" size={20} /></>}
         </button>
       </div>
@@ -66,7 +66,7 @@ function Form() {
 }
 
 /** Gestrichelte Hilfslinie wie auf einem Plan. */
-const dash = "border-dashed border-ink/15 dark:border-concrete/15";
+const dash = "border-dashed border-ink/15 dark:border-stage-text/15";
 
 export default function LoginPage() {
   return (
@@ -89,7 +89,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-10 px-6 lg:my-auto lg:px-12">
-          <p className="flex items-center gap-2 font-mono text-[12.5px] text-muted"><span aria-hidden className="h-2 w-2 bg-ground dark:bg-lime" />Zugang</p>
+          <p className="flex items-center gap-2 font-mono text-[12.5px] text-muted"><span aria-hidden className="h-2 w-2 bg-stage dark:bg-lime" />Zugang</p>
           <h1 className="mt-4 font-display text-[42px] font-normal leading-[0.95] tracking-[-0.035em] lg:text-[62px]">Anmelden</h1>
           <p className="mt-5 max-w-sm text-[16px] leading-relaxed text-muted">Mit der E-Mail-Adresse, die für dich im Team eingetragen ist.</p>
           <Suspense fallback={null}><Form /></Suspense>

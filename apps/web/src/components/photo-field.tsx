@@ -29,7 +29,7 @@ export function PhotoField({ files, onChange, label = "Foto", optional = true, r
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={u} alt={`Foto ${n + 1}`} className="h-24 w-24 rounded-md border border-line object-cover" />
             <button type="button" aria-label={`Foto ${n + 1} entfernen`} onClick={() => onChange(files.filter((_, i) => i !== n))}
-              className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border border-ground bg-surface text-ink shadow-sm hover:bg-selected">
+              className="absolute -right-2 -top-2 grid h-8 w-8 place-items-center rounded-full border border-stage bg-surface text-ink shadow-sm hover:bg-selected">
               <Icon name="close" size={16} />
             </button>
           </span>
