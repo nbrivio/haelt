@@ -24,7 +24,7 @@ export default function WinterPage() {
     <>
       <div className="print:hidden">
         <BerichtKopf current="winterdienst" title="Winterdienst" eyebrow={`Saison ${startYear}/${String(startYear + 1).slice(2)}`}
-          actions={<button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-[14.5px] font-semibold text-print-ink hover:bg-lime-hover"><Icon name="export" size={20} />Drucken oder PDF</button>} />
+          actions={<button type="button" onClick={() => window.print()} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-body font-semibold text-on-lime hover:bg-lime-hover md:border md:border-stage-line md:bg-transparent md:text-lime md:hover:bg-stage-2"><Icon name="export" size={20} />Drucken oder PDF</button>} />
       </div>
       <KopfInhalt>
       <article className="print-area mx-auto max-w-[210mm] bg-white px-[16mm] py-[14mm] text-print-ink border border-line print:max-w-none print:border-0 print:p-0">

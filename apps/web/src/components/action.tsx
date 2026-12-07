@@ -11,7 +11,8 @@ type Tone = "primary" | "quiet" | "lime" | "stage";
 const tones: Record<Tone, string> = {
   primary: "bg-primary text-on-primary hover:bg-[color-mix(in_srgb,var(--ar-ui-primary)_88%,var(--ar-ui-on-primary))]",
   quiet: "border border-control text-ink hover:bg-selected",
-  lime: "bg-lime text-on-lime hover:bg-lime-hover",
+  // Lime nur, solange im Kopf kein «Melden» in Lime steht: ab Tablet trägt der Kopf die eine Hauptaktion (System 2.1)
+  lime: "bg-lime text-on-lime hover:bg-lime-hover md:border md:border-stage-line md:bg-transparent md:text-lime md:hover:bg-stage-2",
   stage: "border border-stage-line text-stage-text hover:bg-stage-2",
 };
 const base = "group relative inline-grid h-12 w-12 shrink-0 place-items-center rounded-full transition-[background-color,transform] duration-120 ease-[var(--ar-easing)] active:scale-90";

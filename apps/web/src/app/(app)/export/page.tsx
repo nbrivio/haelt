@@ -66,7 +66,7 @@ function Export() {
   return (
     <>
       <BerichtKopf current="export" title="Export"
-        actions={<button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-body font-semibold text-on-lime hover:bg-lime-hover">
+        actions={<button type="button" onClick={() => save("alles", "xlsx")} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-lime px-5 text-body font-semibold text-on-lime hover:bg-lime-hover md:border md:border-stage-line md:bg-transparent md:text-lime md:hover:bg-stage-2">
           <Icon name="export" size={20} />Alles als Excel
         </button>} />
       <KopfInhalt><div className="max-w-4xl">
